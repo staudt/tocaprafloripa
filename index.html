@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Toca pra Floripa</title>
+  <link rel="stylesheet" href="/src/ui/hud.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="game"></canvas>
+
+    <!-- ================= HUD ================= -->
+    <div id="hud" class="hud hidden">
+
+      <!-- topo esquerda: etapa -->
+      <div class="hud-etapa panel skew">
+        <div class="etapa-linha1">ETAPA <b id="etapa-num">1</b><span class="de">/5</span></div>
+        <div class="etapa-linha2" id="etapa-nome">PORTO ALEGRE → VIAMÃO</div>
+      </div>
+
+      <!-- topo centro: trilho de progresso -->
+      <div class="hud-rota panel">
+        <div class="rota-rail">
+          <div class="rota-fill" id="rota-fill"></div>
+          <div class="rota-dots" id="rota-dots"></div>
+        </div>
+        <div class="rota-labels" id="rota-labels"></div>
+      </div>
+
+      <!-- baixo direita: velocidade -->
+      <div class="hud-vel panel skew">
+        <div class="vel-linha">
+          <span id="vel-num">0</span><span class="vel-un">km/h</span>
+          <span class="vel-sep">/</span><span id="vel-marcha">1</span>
+        </div>
+        <div class="vel-barra" id="vel-barra"></div>
+      </div>
+
+      <!-- baixo direita acima: turbo -->
+      <div class="hud-turbo">
+        <div class="turbo-label">TURBO</div>
+        <div class="turbo-trilho"><div class="turbo-fill" id="turbo-fill"></div></div>
+      </div>
+
+      <!-- baixo esquerda: minimapa -->
+      <div class="hud-mapa">
+        <canvas id="minimapa" width="180" height="180"></canvas>
+      </div>
+
+      <!-- balões de fala -->
+      <div class="hud-falas" id="hud-falas"></div>
+
+      <!-- placa de chegada em cidade -->
+      <div class="hud-marco" id="hud-marco"></div>
+    </div>
+
+    <!-- ================= DEBUG ================= -->
+    <pre id="debug" class="debug hidden"></pre>
+
+    <!-- ================= TELA INICIAL ================= -->
+    <div id="menu" class="menu">
+      <div class="menu-sol"></div>
+      <div class="menu-box">
+        <h1 class="menu-titulo"><span>TOCA</span> PRA <em>FLORIPA</em></h1>
+        <p class="menu-sub">Porto Alegre → Litoral de Santa Catarina</p>
+        <button id="btn-jogar" class="menu-btn">BORA</button>
+        <div class="menu-ajuda">
+          <div><kbd>←</kbd> <kbd>→</kbd> ou <kbd>A</kbd> <kbd>D</kbd> &nbsp;guiar</div>
+          <div><kbd>↑</kbd> / <kbd>W</kbd> &nbsp;acelerar &nbsp;·&nbsp; <kbd>↓</kbd> / <kbd>S</kbd> &nbsp;frear</div>
+          <div><kbd>espaço</kbd> &nbsp;turbo &nbsp;·&nbsp; <kbd>F3</kbd> &nbsp;debug</div>
+        </div>
+        <div class="menu-rodape">é só sentar e dirigir. não tem como perder.</div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

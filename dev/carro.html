@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Garagem — Toca pra Floripa</title>
+  <style>
+    html,body{margin:0;height:100%;background:#2a1838;overflow:hidden;
+      font-family:system-ui,sans-serif;color:#fff6ef}
+    canvas{display:block}
+    #info{position:fixed;left:14px;top:12px;font-size:13px;line-height:1.7;
+      background:rgba(0,0,0,.45);padding:10px 14px;border-radius:6px}
+    b{color:#ffd21e}
+  </style>
+</head>
+<body>
+  <div id="info"></div>
+  <script type="module">
+    import * as THREE from 'three'
+    import { criaUno, CORES_UNO } from '/src/entities/car/unoMille.js'
+    import * as pop from '/src/entities/car/populares.js'
+
+    const q = new URLSearchParams(location.search)
+    const qual = q.get('carro') ?? 'uno'
+    const ang = Number(q.get('ang') ?? 215) * Math.PI / 180   // 0 = de frente, 180 = de trás
+    const elev = Number(q.get('elev') ?? 14) * Math.PI / 180
+    const dist = Number(q.get('dist') ?? 8)
+
+    const fabricas = {
+      uno: () => criaUno({ cor: CORES_UNO[q.get('cor') ?? 1].cor }),
+      fusca: () => pop.criaFusca(), brasilia: () => pop.criaBrasilia(),
+      kombi: () => pop.criaKombi(), chevette: () => pop.criaChevette(),
+      opala: () => pop.criaOpala(), caminhao: () => pop.criaCaminhao(),
+    }
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true })
+    renderer.setSize(innerWidth, innerHeight)
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+    renderer.outputColorSpace = THREE.SRGBColorSpace
+    document.body.appendChild(renderer.domElement)
+
+    const scene = new THREE.Scene()
+    scene.background = new THREE.Color(0x8a4a7a)
+
+    const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.1, 200)
+
+    scene.add(new THREE.HemisphereLight(0xffb8d4, 0x6a4a75, 1.5))
+    scene.add(new THREE.AmbientLight(0xffd9c0, 0.45))
+    const sol = new THREE.DirectionalLight(0xffd2a0, 2.2)
+    sol.position.set(6, 9, 7); scene.add(sol)
+    const contra = new THREE.DirectionalLight(0x8fd0ff, 0.7)
+    contra.position.set(-7, 4, -6); scene.add(contra)
+
+    const chao = new THREE.Mesh(
+      new THREE.CircleGeometry(40, 48).rotateX(-Math.PI / 2),
+      new THREE.MeshLambertMaterial({ color: 0x4a3356 }))
+    scene.add(chao)
+    scene.add(new THREE.GridHelper(20, 20, 0x7a5a8a, 0x5a3f6a))
+
+    const carro = (fabricas[qual] ?? fabricas.uno)()
+    scene.add(carro)
+
+    const cx = new THREE.Box3().setFromObject(carro)
+    const tam = cx.getSize(new THREE.Vector3())
+    const centro = cx.getCenter(new THREE.Vector3())
+    let tris = 0
+    carro.traverse(o => { if (o.isMesh && o.geometry) {
+      const g = o.geometry
+      tris += (g.index ? g.index.count : g.attributes.position.count) / 3
+    }})
+    document.getElementById('info').innerHTML =
+      `<b>${qual}</b> · ${tris.toLocaleString()} triângulos<br>` +
+      `comprimento <b>${tam.z.toFixed(2)}</b> m · largura <b>${tam.x.toFixed(2)}</b> m · altura <b>${tam.y.toFixed(2)}</b> m<br>` +
+      `base em y = <b>${cx.min.y.toFixed(3)}</b> m<br>` +
+      `?carro=uno|fusca|brasilia|kombi|chevette|opala|caminhao &amp;ang=&amp;elev=&amp;dist=`
+
+    camera.position.set(
+      centro.x + Math.sin(ang) * Math.cos(elev) * dist,
+      centro.y + Math.sin(elev) * dist + 0.4,
+      centro.z + Math.cos(ang) * Math.cos(elev) * dist)
+    camera.lookAt(centro.x, centro.y, centro.z)
+
+    addEventListener('resize', () => {
+      renderer.setSize(innerWidth, innerHeight)
+      camera.aspect = innerWidth / innerHeight
+      camera.updateProjectionMatrix()
+    })
+    renderer.render(scene, camera)
+    window.__pronto = true
+  </script>
+</body>
+</html>
