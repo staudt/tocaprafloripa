@@ -169,8 +169,8 @@ export function criaUno({ cor = 0xe9e6de, placa = 'IPD 7721', comFamilia = true 
 
   // calha de chuva, na quina do teto — detalhe que grita "Uno"
   for (const sx of [-1, 1]) {
-    lata.push(caixa(0.03, 0.028, 1.20, 0x2b2631,
-      { x: sx * (TETO_LADO - 0.006), y: TETO - 0.026, z: 0.56, variacao: 0 }))
+    lata.push(caixa(0.026, 0.024, 1.14, 0x2b2631,
+      { x: sx * (TETO_LADO + 0.004), y: TETO - 0.034, z: 0.52, variacao: 0 }))
   }
 
   // ================================================== vãos de roda
@@ -288,7 +288,7 @@ export function criaUno({ cor = 0xe9e6de, placa = 'IPD 7721', comFamilia = true 
   ))
 
   // ================================================== por dentro
-  lata.push(caixa(1.30, 0.045, 1.95, 0x2a2531, { y: 1.398, z: 0.58 }))  // forro do teto
+  lata.push(caixa(1.26, 0.04, 1.08, 0x2a2531, { y: 1.368, z: 0.56 }))  // forro do teto
   lata.push(caixa(1.24, 0.05, 1.45, 0x16121b, { y: 0.885, z: 0.38 }))   // assoalho
   lata.push(caixa(1.26, 0.20, 0.10, 0x241e2c, { y: 0.915, z: 1.32 }))   // encosto de trás
   lata.push(caixa(1.24, 0.04, 0.50, 0x1b1622, { y: 1.000, z: 1.58 }))   // tampão do porta-malas
