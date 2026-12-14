@@ -171,6 +171,7 @@ export class Hud {
 
     this.elTurbo.style.width = `${player.turbo}%`
     this.elTurbo.classList.toggle('ativo', player.turboAtivo)
+    this.elTurbo.classList.toggle('resfriando', player.resfriando > 0)
 
     const prog = Math.min(1, player.s / this.track.comprimento)
     this.elRotaFill.style.width = `${prog * 100}%`

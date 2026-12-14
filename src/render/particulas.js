@@ -281,6 +281,7 @@ export class MarcasDePneu {
 const BRANCO = [0.97, 0.96, 1.0]
 const FOGO = [1.0, 0.72, 0.22]
 const FOGO2 = [1.0, 0.95, 0.72]
+const FULIGEM = [0.44, 0.41, 0.46]
 
 // Pontos de contato das quatro rodas, no espaço do modelo do Uno.
 // No enquadramento normal as rodas de trás ficam abaixo da borda de baixo do
@@ -293,7 +294,13 @@ const RODAS = [
   new THREE.Vector3(-0.705, 0.015, -1.18),  // dianteira esquerda
   new THREE.Vector3(0.705, 0.015, -1.18),   // dianteira direita
 ]
-const PONTEIRA = new THREE.Vector3(0.56, 0.372, 1.99)
+// Escapamento: o modelo põe a ponteira na ESQUERDA do carro (unoMille.js), e
+// é desse lado que a labareda tem que sair. A altura da ponteira, porém, cai
+// fora do quadro com a câmera tão perto, e nascendo colada na lataria o teste
+// de profundidade come a baforada inteira. Então ela nasce logo atrás do
+// para-choque e um palmo pra fora do flanco esquerdo, e sobe: o que se vê é o
+// rastro quente lambendo o canto esquerdo do Uno.
+const PONTEIRA = new THREE.Vector3(-0.86, 0.36, 2.02)
 
 const _r = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]
 const _pt = new THREE.Vector3()
@@ -358,21 +365,63 @@ export class FumacaDePneu {
         )
       }
     }
-    // labareda curta na ponteira do escapamento, bem na cara da câmera
-    if (this.chama > 0) {
-      this.chama = Math.max(0, this.chama - dt)
+    // A baforada nasce uns 30 cm atrás do para-choque, em ar livre: nascendo
+    // colada na ponteira ela subia pela carroceria e o teste de profundidade
+    // comia ela inteira. Estouro de uma vez só na hora de engatar (um
+    // punhado por quadro dependia do framerate e às vezes não saía nada), e
+    // depois uns respingos enquanto o turbo pega.
+    if (entrouTurbo) {
       _pt.copy(PONTEIRA).applyMatrix4(m)
-      for (let k = 0; k < 2; k++) {
+      for (let k = 0; k < 12; k++) {
         this.p.emite(
-          _pt.x, _pt.y + 0.05, _pt.z,
-          vCarX * 0.92 + trasX * (1.2 + Math.random() * 2.4), 0.7 + Math.random() * 0.8,
-          vCarZ * 0.92 + trasZ * (1.2 + Math.random() * 2.4),
-          k ? FOGO2 : FOGO,
-          0.11 + Math.random() * 0.1, 0.26 + Math.random() * 0.16,
-          { cresce: 0.8, sobe: 1.4, pico: 0.95 },
+          _pt.x, _pt.y + 0.02, _pt.z,
+          vCarX * 0.94 + trasX * (0.9 + Math.random() * 2.6), 1.4 + Math.random() * 1.1,
+          vCarZ * 0.94 + trasZ * (0.9 + Math.random() * 2.6),
+          k % 3 ? FOGO : FOGO2,
+          0.13 + Math.random() * 0.13, 0.55 + Math.random() * 0.3,
+          { cresce: 0.55, sobe: 1.1, pico: 1 },
         )
       }
     }
+    if (this.chama > 0) {
+      this.chama = Math.max(0, this.chama - dt)
+      this.accFogo = (this.accFogo ?? 0) + dt * 26
+      const nf = Math.min(5, Math.floor(this.accFogo))
+      this.accFogo -= nf
+      if (nf > 0) _pt.copy(PONTEIRA).applyMatrix4(m)
+      for (let k = 0; k < nf; k++) {
+        this.p.emite(
+          _pt.x, _pt.y + 0.02, _pt.z,
+          vCarX * 0.94 + trasX * (0.9 + Math.random() * 2.2), 1.3 + Math.random() * 1.0,
+          vCarZ * 0.94 + trasZ * (0.9 + Math.random() * 2.2),
+          k % 3 ? FOGO : FOGO2,
+          0.1 + Math.random() * 0.11, 0.5 + Math.random() * 0.3,
+          { cresce: 0.5, sobe: 1.0, pico: 0.95 },
+        )
+      }
+    } else { this.accFogo = 0 }
+
+    // ---------------- turbo resfriando ----------------
+    // Depois de secar o turbo o motor fica um tempo tossindo fuligem pela
+    // ponteira: é o aviso de que não adianta apertar de novo ainda.
+    const esfria = player.resfriando ?? 0
+    if (esfria > 0.001) {
+      this.accEsc = (this.accEsc ?? 0) + dt * (10 + esfria * 26)
+      const ne = Math.min(4, Math.floor(this.accEsc))
+      this.accEsc -= ne
+      if (ne > 0) _pt.copy(PONTEIRA).applyMatrix4(m)
+      for (let k = 0; k < ne; k++) {
+        this.p.emite(
+          _pt.x, _pt.y + 0.03, _pt.z,
+          vCarX * 0.9 + trasX * (0.8 + Math.random() * 1.6),
+          1.2 + Math.random() * 1.0,
+          vCarZ * 0.9 + trasZ * (0.8 + Math.random() * 1.6),
+          FULIGEM,
+          0.11 + Math.random() * 0.12, 1.1 + Math.random() * 0.7,
+          { cresce: 0.55, sobe: 0.9, pico: 0.34 + esfria * 0.34 },
+        )
+      }
+    } else { this.accEsc = 0 }
 
     // ---------------- marcas no chão ----------------
     // borracha só pega no asfalto; na terra o que fica é poeira

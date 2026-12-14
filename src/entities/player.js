@@ -29,6 +29,7 @@ export const TUNING = {
   turboCarga: 6.5,       // por segundo cruzando
   turboVMax: 1.13,
   turboPot: 1.8,
+  turboResfria: 3.2,     // s de descanso depois de secar a barra
 
   // ---- lateral ----
   esterco: 13.5,         // m/s de velocidade lateral máxima parado
@@ -56,11 +57,11 @@ export const TUNING = {
   maoFreio: 5.5,          // m/s² que o freio de mão tira
   derivaArrasto: 9,       // m/s² de raspagem quando atravessado
   derivaDeslize: 0.55,    // quanto a deriva empurra o carro pra fora de verdade
-  contraEsterco: 0.55,
+  contraEsterco: 0.55,    // quanto o volante contrário mata a deriva
   // Só visual: o carro gira em volta de um ponto à frente do centro, perto do
   // eixo dianteiro, então quem sai é a traseira. Girando no centro o nariz
   // varria tanto quanto a traseira e não parecia derrapagem.
-  pivoDeriva: 1.15,    // quanto o volante contrário mata a deriva
+  pivoDeriva: 1.75,       // m à frente do centro: quase na ponta do capô
 
   // ---- visual ----
   rolagem: 0.0115,
@@ -87,6 +88,8 @@ export class Player {
     this.dip = 0
     this.turbo = TUNING.turboMax
     this.turboAtivo = false
+    this.resfria = 0          // s que ainda faltam de descanso
+    this.resfriando = 0       // 1 → 0 ao longo do descanso (pra fumaça e o HUD)
     this.foraDaPista = false
     this.deriva = 0           // ângulo de derrapagem, rad (+ = traseira indo pra esquerda)
     this.derrapando = 0       // 0..1, pra fumaça e som
@@ -147,14 +150,20 @@ export class Player {
     this._fotografa()
 
     // ---------------- turbo ----------------
-    const querTurbo = input.boost && this.turbo > 1 && this.v > T.vMax * 0.22
+    // Secou a barra? O motor descansa: não engata de novo e nem recarrega
+    // enquanto tosse fuligem pelo escapamento.
+    if (this.resfria > 0) this.resfria = Math.max(0, this.resfria - dt)
+    const querTurbo = input.boost && this.resfria <= 0 && this.turbo > 0
+      && this.v > T.vMax * 0.22
     this.turboAtivo = querTurbo
     if (querTurbo) {
       this.turbo = Math.max(0, this.turbo - T.turboGasto * dt)
-    } else {
+      if (this.turbo <= 0) this.resfria = T.turboResfria
+    } else if (this.resfria <= 0) {
       const carrega = input.throttle > 0.1 ? T.turboCarga : T.turboCarga * 0.45
       this.turbo = Math.min(T.turboMax, this.turbo + carrega * dt)
     }
+    this.resfriando = this.resfria > 0 ? this.resfria / T.turboResfria : 0
 
     // ---------------- fora da pista ----------------
     const zona = zonaEm(tr.etapa, this.s)

@@ -137,6 +137,12 @@ html, body {
   box-shadow: 0 0 10px rgba(63,217,255,.7);
 }
 .turbo-fill.ativo { background: linear-gradient(90deg, #fff, #ffd21e); }
+/* secou: a barra recarrega só depois do descanso, e avisa piscando */
+.turbo-fill.resfriando {
+  background: linear-gradient(90deg, #6b4350, #a65b55);
+  box-shadow: none; animation: turboFrio .55s ease-in-out infinite alternate;
+}
+@keyframes turboFrio { from { opacity: .35 } to { opacity: .8 } }
 
 /* ---------- minimapa ---------- */
 .hud-mapa {

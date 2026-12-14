@@ -265,5 +265,5 @@ loop.start()
 
 // ---------------------------------------------------------------- atalhos de dev
 if (import.meta.env?.DEV) {
-  window.__jogo = { player, track, etapa, camRig, TUNING, renderer, scene, transito, clima, particulas, marcas, camera }
+  window.__jogo = { player, track, etapa, camRig, TUNING, renderer, scene, transito, clima, particulas, marcas, camera, uno }
 }

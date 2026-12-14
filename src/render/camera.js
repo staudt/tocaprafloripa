@@ -8,7 +8,7 @@ import * as THREE from 'three'
  */
 
 export const CAM = {
-  atras: 2.70,           // m atrás do carro — perto, o carro manda na tela
+  atras: 2.35,           // m atrás do carro — perto, o carro manda na tela
   altura: 2.05,          // m acima da pista — alto o bastante pra ver a estrada
   olharFrente: 17,       // m à frente do carro que a câmera mira
   olharAltura: 0.20,     // mira baixa: joga o horizonte pra cima do quadro
@@ -27,7 +27,8 @@ export const CAM = {
   antecipaForca: 680,   // metros de desvio da mira por rad/m de curvatura
 
   tremorBase: 0.035,
-  recuo: 0.8,            // afasta um pouquinho com a velocidade
+  recuo: 0.3,            // afasta um tiquinho com a velocidade (era o que
+                         // ia afastando o Uno conforme a viagem embalava)
 
   // Pisa-fundo: a câmera recua e sobe um pouco enquanto o turbo está ligado.
   // Além do empurrão, é isso que descobre a traseira do Uno — e com ela a
