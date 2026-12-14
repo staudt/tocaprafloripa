@@ -18,8 +18,12 @@ HUD amarelo/quase-preto.
 
 ## Regras de ouro
 
-1. **Nenhum asset externo.** Todo o 3D é construído em código, as texturas saem
-   de `<canvas>` e o som é WebAudio puro. Não adicione `.glb`, `.png`, `.mp3`.
+1. **Asset externo só com licença livre e registrado.** Pode usar, de
+   preferência CC0, anotando a origem num `CREDITOS.md` ao lado. Hoje o 3D é
+   construído em código e as texturas saem de `<canvas>` (é isso que dá o
+   visual low-poly); o som vem de gravações CC0 em `public/sfx/`, em WAV
+   (MP3/AAC põem enchimento e o laço soluça). Os scripts que cortaram os laços
+   estão em `dev/sfx/`.
 2. **Tudo vive em `(s, x)`** — distância ao longo da pista e desvio lateral em
    metros. Posição de mundo só na hora de desenhar, via `track.getFrame(s)`.
 3. **Ângulo**: use sempre `anguloDoRumo(rumo)` de `src/world/track.js` para
@@ -41,7 +45,8 @@ Não dá pra julgar este jogo lendo o código. Sempre:
 - `npm run dev`, e tire foto com o puppeteer-core instalado no scratchpad
   (`shot.mjs`, `garagem.mjs` — veja o histórico de sessões).
 - `?s=10200` pula pro metro da etapa · `?auto=1` pilota sozinho ·
-  `?cor=d2322c` pinta o Uno · `F3` mostra os números crus.
+  `?cor=d2322c` pinta o Uno · `?cam=3` abre numa câmera ·
+  `F3` mostra os números crus.
 - `dev/carro.html?carro=uno&ang=22&elev=12&dist=6` é a garagem. `ang=0` é por
   trás, `180` de frente.
 - Mexeu na física? Rode o teste headless de física antes de olhar na tela —
@@ -98,9 +103,9 @@ src/
   world/     track.js (matemática) · trackBuilder.js (malhas) · scenery.js
              props.js (39 peças) · sky.js (céu + clima) · stages/
   entities/  player.js (condução) · traffic.js · car/ (Uno + populares)
-  render/    camera.js
+  render/    camera.js (as quatro câmeras) · particulas.js
   ui/        hud.js · dialogue.js · hud.css
-  audio/     engine.js
+  audio/     engine.js (mistura os laços gravados pelo giro, piso, pneu e chuva)
   data/      falas.js
 ```
 
@@ -111,4 +116,9 @@ src/
 - Condução estilo Horizon Chase **com derrapagem** por cima: dá pra brincar,
   mas continua impossível de perder o controle de vez.
 - `Shift` / `espaço` é o "pisa fundo" — o usuário gosta especificamente disso.
+- Quatro câmeras, no `C` ou nos números `1`–`4`: perseguição (rodinha do mouse
+  aproxima), cabine (mouse olha em volta), roda (presa no flanco esquerdo) e
+  cinema (câmeras de beira de estrada que pegam o carro passando). As duas
+  presas no carro leem `uno.matrixWorld`, então ela precisa estar atualizada
+  antes de `camRig.update`.
 - O dia passa: amanhecer → dia → entardecer → noite, com chuva de vez em quando.

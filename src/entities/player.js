@@ -20,6 +20,12 @@ export const TUNING = {
   // ---- marchas ----
   marchas: [0.16, 0.32, 0.51, 0.72, 0.95],   // fração de vMax em que troca
   histerese: 0.88,
+  // giro de verdade, só pro som: a marcha leva o motor até rpmTroca e, na
+  // troca, o giro cai pela razão entre as marchas (1→2 cai pra metade)
+  rpmLenta: 900,
+  rpmTroca: 5000,
+  rpmCorte: 6200,
+  rpmArrancada: 2100,    // embreagem patinando na saída, pé no fundo
   dipTroca: 0.26,        // s de queda de torque ao trocar
   dipForca: 0.42,
 
@@ -102,6 +108,8 @@ export class Player {
     this.guinada = 0
     this.tremor = 0
     this.aceleracao = 0
+    this.pedal = 0            // 0..1, quanto de acelerador neste passo
+    this.piso = 0             // 0..1, quanto de terra debaixo das rodas
     this.trocou = false
     this.bateu = 0
     // fotografia do passo anterior, pro desenho interpolar
@@ -142,6 +150,15 @@ export class Player {
     const fim = T.marchas[g] * T.vMax
     return Math.max(0.08, Math.min(1, (this.v - ini) / Math.max(1, fim - ini)))
   }
+  /** giro do motor em rpm, pro som: proporcional à roda na marcha engatada */
+  get rotacao() {
+    const T = TUNING
+    const fim = T.marchas[this.marcha - 1] * T.vMax
+    let r = this.v / fim * T.rpmTroca
+    // em primeira, saindo devagar, a embreagem segura o giro lá em cima
+    if (this.marcha === 1) r = Math.max(r, T.rpmLenta + (T.rpmArrancada - T.rpmLenta) * this.pedal)
+    return Math.min(T.rpmCorte, Math.max(T.rpmLenta, r))
+  }
 
   update(dt, input) {
     const T = TUNING
@@ -181,6 +198,8 @@ export class Player {
     // ---------------- aderência da superfície ----------------
     const molhado = this.molhado ?? 0            // 0..1, vem do clima
     const terra = Math.min(1, (zona.terra ? 0.9 : 0) + quaoFora * 0.9)
+    this.piso = terra
+    this.pedal = input.throttle
     const seco = T.aderencia.asfalto * (1 - terra) + T.aderencia.terra * Math.min(1, terra)
     const umido = T.aderencia.molhado * (1 - terra) + T.aderencia.terraMolhada * Math.min(1, terra)
     this.aderencia = seco * (1 - molhado) + umido * molhado
