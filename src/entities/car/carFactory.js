@@ -73,7 +73,7 @@ export function texturaTexto(itens, { w = 512, h = 128, bg = null } = {}) {
  *   hw = meia-largura na cintura, tw = meia-largura no teto
  *   yb = base, ys = linha de cintura, yt = topo
  */
-function anel({ hw, tw, yb, ys, yt }) {
+export function anel({ hw, tw, yb, ys, yt }) {
   const sub = yb + (ys - yb) * 0.22
   const alto = ys + (yt - ys) * 0.58
   return [
@@ -87,7 +87,7 @@ function anel({ hw, tw, yb, ys, yt }) {
  * Constrói a carroceria costurando secções ao longo de Z (do nariz pra trás)
  * e tampando as duas pontas. Resulta facetado — é o que a gente quer.
  */
-export function corpo(secoes, cor, { variacao = 0.05 } = {}) {
+export function corpo(secoes, cor, { variacao = 0.05, semTampaTras = false } = {}) {
   const aneis = secoes.map((s) => ({ z: s.z, p: anel(s) }))
   const N = 12
   const pos = []
@@ -119,7 +119,7 @@ export function corpo(secoes, cor, { variacao = 0.05 } = {}) {
     }
   }
   tampa(aneis[0], true)
-  tampa(aneis[aneis.length - 1], false)
+  if (!semTampaTras) tampa(aneis[aneis.length - 1], false)
 
   const g = new THREE.BufferGeometry()
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
@@ -166,8 +166,12 @@ export function sombra(comp, larg) {
  * Monta um carro a partir de um descritor e devolve um Object3D com
  * .userData.rodas = { fe, fd, te, td } pra animação.
  */
-export function montaCarro({ lataGeo, luzGeo, vidros = [], decalques = [], rodas, comp, larg }) {
+export function montaCarro({ lataGeo, luzGeo, vidros = [], decalques = [], rodas, comp, larg,
+  vidroCor, vidroOpacidade }) {
   const m = matsCarro()
+  // Carro do jogador usa vidro mais claro: é por ele que se vê a família.
+  if (vidroCor !== undefined) m.vidro.color.setHex(vidroCor)
+  if (vidroOpacidade !== undefined) m.vidro.opacity = vidroOpacidade
   const grupo = new THREE.Group()
 
   const lata = new THREE.Mesh(lataGeo, m.lata)

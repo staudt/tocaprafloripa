@@ -138,11 +138,23 @@ export class Track {
     )
   }
 
-  /** Largura da pista (meia-largura do asfalto) em s — pode variar por etapa. */
+  /**
+   * Meia-largura do asfalto em s. Cada zona pode ter a sua, e a transição
+   * entre zonas é suave — senão a pista daria um pulo de largura.
+   */
   meiaLargura(s) {
-    const e = this.etapa
-    if (!e.largura) return 9
-    if (typeof e.largura === 'function') return e.largura(s)
-    return e.largura
+    const z = this.etapa.zonas
+    if (!z) return this.etapa.largura ?? 7.5
+    let i = 0
+    while (i < z.length - 1 && s >= z[i].ate) i++
+    const padrao = this.etapa.largura ?? 7.5
+    const atual = z[i].largura ?? padrao
+    if (i === 0) return atual
+    const ini = z[i - 1].ate
+    const FADE = 220
+    if (s - ini >= FADE) return atual
+    const antes = z[i - 1].largura ?? padrao
+    const t = (s - ini) / FADE
+    return antes + (atual - antes) * (t * t * (3 - 2 * t))
   }
 }

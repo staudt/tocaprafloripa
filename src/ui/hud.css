@@ -59,7 +59,7 @@ html, body {
 /* ---------- rota ---------- */
 .hud-rota {
   position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
-  padding: 12px 26px 10px; min-width: 460px;
+  padding: 11px 24px 9px; min-width: 520px; max-width: 46vw;
   border-radius: 3px;
 }
 .rota-rail {
@@ -86,9 +86,12 @@ html, body {
 .rota-labels { position: relative; height: 16px; margin-top: 9px; }
 .rota-label {
   position: absolute; transform: translateX(-50%);
-  font-size: 11px; letter-spacing: .12em; white-space: nowrap;
+  font-size: 9px; letter-spacing: .02em; white-space: nowrap;
   color: rgba(255,246,239,.6);
 }
+/* as pontas encostam na borda do painel; encosta elas pra dentro */
+.rota-label:first-child { transform: translateX(-12%); }
+.rota-label:last-child { transform: translateX(-88%); }
 .rota-label.ativo { color: var(--amarelo); }
 
 /* ---------- velocímetro ---------- */
@@ -147,42 +150,50 @@ html, body {
 #minimapa { width: 100%; height: 100%; display: block; }
 
 /* ---------- balões de fala ---------- */
-.hud-falas {
-  position: absolute; left: 50%; bottom: 20%;
-  transform: translateX(-50%);
-  width: min(560px, 76vw);
-  display: flex; flex-direction: column; align-items: center; gap: 10px;
-}
+/* os balões saem de dentro do carro: a posição vem do assento de quem fala */
+.hud-falas { position: absolute; inset: 0; }
 .balao {
-  position: relative;
+  position: absolute;
+  left: 50%; top: 50%;
+  transform: translate(-50%, -100%);
+  transform-origin: 50% 115%;
+  max-width: min(420px, 62vw); width: max-content;
   background: var(--branco); color: #26182a;
-  padding: 13px 20px 14px; border-radius: 16px;
+  padding: 11px 18px 12px; border-radius: 16px;
+  margin-top: -26px;
   font-family: "Nunito", "Segoe UI", system-ui, sans-serif;
-  font-weight: 800; font-size: 17px; line-height: 1.32;
+  font-weight: 800; font-size: 16px; line-height: 1.3;
   text-align: center;
-  box-shadow: 0 7px 0 rgba(0,0,0,.3);
-  animation: balaoIn .28s cubic-bezier(.2,1.5,.5,1);
+  box-shadow: 0 6px 0 rgba(0,0,0,.3);
+  animation: balaoIn .26s cubic-bezier(.2,1.5,.5,1);
 }
 .balao::after {
   content: ''; position: absolute; bottom: -11px; left: 50%;
   margin-left: -10px; border: 11px solid transparent;
   border-top-color: var(--branco); border-bottom: 0;
 }
-.balao.saindo { animation: balaoOut .25s ease forwards; }
+.balao.saindo { animation: balaoOut .22s ease forwards; }
 .balao-quem {
-  display: block; font-size: 10px; letter-spacing: .16em;
+  display: block; font-size: 11px; letter-spacing: .13em;
   text-transform: uppercase; color: #b4568a; margin-bottom: 3px;
   font-family: "Archivo Black", Impact, sans-serif;
 }
-.balao.pai   .balao-quem { color: #3f7fd0; }
-.balao.mae   .balao-quem { color: #d04f7f; }
-.balao.irmao .balao-quem { color: #2fa36b; }
+.balao.pai   .balao-quem { color: #2f6fc4; }
+.balao.mae   .balao-quem { color: #c9407a; }
+.balao.guri  .balao-quem { color: #1f8f5c; }
+.balao.guria .balao-quem { color: #c4661a; }
+.balao.vo    .balao-quem { color: #7a5ab8; }
 .balao.radio { background: #2b1b33; color: #ffe9c9; }
 .balao.radio::after { border-top-color: #2b1b33; }
 .balao.radio .balao-quem { color: var(--amarelo); }
 
-@keyframes balaoIn  { from { opacity: 0; transform: translateY(16px) scale(.88); } }
-@keyframes balaoOut { to   { opacity: 0; transform: translateY(-10px) scale(.95); } }
+@keyframes balaoIn  {
+  from { opacity: 0; transform: translate(-50%, -100%) scale(.82); }
+  to   { opacity: 1; transform: translate(-50%, -100%) scale(1); }
+}
+@keyframes balaoOut {
+  to { opacity: 0; transform: translate(-50%, -118%) scale(.95); }
+}
 
 /* ---------- marco de cidade ---------- */
 .hud-marco {
@@ -287,6 +298,10 @@ html, body {
   color: rgba(255,246,239,.6);
 }
 
+@media (max-width: 1180px) {
+  .hud-rota { min-width: 0; width: 42vw; padding: 9px 16px 8px; }
+  .rota-label { font-size: 8px; }
+}
 @media (max-width: 760px) {
   .hud-rota { display: none; }
   #vel-num { font-size: 40px; min-width: 84px; }

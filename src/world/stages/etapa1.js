@@ -13,47 +13,84 @@ export const etapa1 = {
   nome: 'PORTO ALEGRE → VIAMÃO',
   nomeCurto: 'POA → VIAMÃO',
   semente: 1987,
-  paleta: 'entardecer',
-  largura: 7.5,
+  horaInicial: 6.1,          // sai de casa cedo, como toda família que vai pra praia
   comecaEm: 0,
+
+  // chuva autoral: pega os gurís bem no meio do nada
+  clima: [
+    { de: 15600, ate: 18200, chuva: 1.0, rampa: 500 },
+    { de: 21000, ate: 22400, chuva: 0.45, rampa: 350 },
+  ],
 
   // marcos mostrados no trilho de progresso do HUD
   marcos: [
     { s: 0, nome: 'POA' },
-    { s: 2600, nome: 'CANOAS' },
-    { s: 5600, nome: 'COXILHAS' },
+    { s: 4300, nome: 'COXILHAS' },
     { s: 9400, nome: 'VIAMÃO' },
-    { s: 13900, nome: 'LITORAL' },
+    { s: 15200, nome: 'A VOLTA' },
+    { s: 19400, nome: 'POA 2' },
+    { s: 23000, nome: 'CANOAS' },
   ],
 
   // placas de boas-vindas que aparecem em tela cheia
   entradas: [
     { s: 120, titulo: 'Porto Alegre', sub: 'CAPITAL · RS' },
-    { s: 2700, titulo: 'Canoas', sub: 'TRÂNSITO ETERNO' },
-    { s: 9400, titulo: 'Viamão', sub: 'TERRA DE NINGUÉM' },
+    { s: 4400, titulo: 'Coxilhas', sub: 'ISSO AQUI É O RS' },
+    { s: 9450, titulo: 'Viamão', sub: 'TERRA DE NINGUÉM' },
+    { s: 15300, titulo: 'Meia-volta', sub: 'O PAI NÃO ADMITE' },
+    { s: 19450, titulo: 'Porto Alegre', sub: 'OUTRA VEZ' },
+    { s: 23050, titulo: 'Canoas', sub: 'OBRA DESDE 1994' },
   ],
 
+  // Cada zona define a cara do trecho: largura, chão, acostamento, guard-rail,
+  // quanto trânsito tem e de que conversa a família está no clima.
+  //   transito     densidade (0 = estrada vazia, 3 = engarrafamento)
+  //   transitoMax  teto de carros ao mesmo tempo
+  //   transitoRitmo multiplica a velocidade do trânsito (0.3 = pare-e-seque)
   zonas: [
-    {
-      ate: 2300, tema: 'urbano', chao: 0x5c5566, relevo: 0.12,
+    { ate: 2300, tema: 'urbano', chao: 0x5c5566, relevo: 0.12, largura: 7.5,
       acostamento: 3.2, guardrail: true,
-    },
-    {
-      ate: 4300, tema: 'avenida', chao: 0x6b6a58, relevo: 0.25,
+      transito: 1.5, transitoMax: 12, transitoRitmo: 0.85, faixas: 3,
+      conversa: 'cidade' },
+
+    { ate: 4300, tema: 'avenida', chao: 0x6b6a58, relevo: 0.25, largura: 7.0,
       acostamento: 4.0, guardrail: true,
-    },
-    {
-      ate: 8300, tema: 'campo', chao: 0x5e7a45, relevo: 1.0,
+      transito: 1.2, transitoMax: 11, transitoRitmo: 0.9, faixas: 3,
+      conversa: 'avenida' },
+
+    { ate: 8300, tema: 'campo', chao: 0x5e7a45, relevo: 1.0, largura: 7.5,
       acostamento: 5.0, guardrail: true,
-    },
-    {
-      ate: 9300, tema: 'periferia', chao: 0x7a6a4a, relevo: 0.75,
+      transito: 0.55, transitoMax: 8, transitoRitmo: 1.1, faixas: 3,
+      conversa: 'campo' },
+
+    { ate: 9300, tema: 'periferia', chao: 0x7a6a4a, relevo: 0.75, largura: 6.6,
       acostamento: 4.5, guardrail: false,
-    },
-    {
-      ate: 99999, tema: 'deserto', chao: 0xa9793f, relevo: 0.9,
+      transito: 0.4, transitoMax: 6, transitoRitmo: 0.9, faixas: 2,
+      conversa: 'deserto' },
+
+    // Viamão: estrada de terra ruim e quase ninguém
+    { ate: 15200, tema: 'deserto', chao: 0xa9793f, relevo: 0.9, largura: 6.2,
       acostamento: 6.0, guardrail: false, terra: true,
-    },
+      transito: 0.18, transitoMax: 4, transitoRitmo: 0.75, faixas: 2,
+      conversa: 'deserto' },
+
+    // a volta, de cara feia e na chuva
+    { ate: 19400, tema: 'volta', chao: 0x6e7a52, relevo: 0.8, largura: 7.2,
+      acostamento: 4.5, guardrail: true,
+      transito: 0.9, transitoMax: 10, transitoRitmo: 1.0, faixas: 3,
+      conversa: 'campo' },
+
+    // Porto Alegre de novo, agora parado
+    { ate: 23000, tema: 'engarrafamento', chao: 0x58515f, relevo: 0.1, largura: 7.5,
+      acostamento: 2.6, guardrail: true,
+      transito: 3.2, transitoMax: 16, transitoRitmo: 0.34, faixas: 3,
+      conversa: 'engarrafamento' },
+
+    // Canoas: pista estreita e obra eterna
+    { ate: 99999, tema: 'canoas', chao: 0x6b6a58, relevo: 0.2, largura: 5.4,
+      acostamento: 2.2, guardrail: true,
+      transito: 1.9, transitoMax: 12, transitoRitmo: 0.6, faixas: 2,
+      conversa: 'avenida' },
   ],
 
 
@@ -66,7 +103,7 @@ export const etapa1 = {
   cenario: [
     // ============================ POSTES E MOBILIÁRIO (toda a etapa)
     { prop: 'poste', lado: 'ambos', off: 15, cada: 58, de: 0, ate: 4300, apontaPista: true },
-    { prop: 'posteLuz', lado: 'centro', off: 0, cada: 90, de: 400, ate: 4300 },
+    { prop: 'posteLuz', lado: 'ambos', off: 16.5, cada: 115, de: 400, ate: 4300, apontaPista: true },
     { prop: 'poste', lado: 'dir', off: 17, cada: 110, de: 4300, ate: 9300, apontaPista: true },
     { prop: 'marcoKm', lado: 'dir', off: 13, cada: 1000, de: 1000, ate: 13500 },
     { prop: 'placaSeta', lado: 'esq', off: 14, cada: 420, de: 4600, ate: 8200, chance: 0.6 },
@@ -177,8 +214,67 @@ export const etapa1 = {
                fundo: '#7a3b1f', cor: '#ffe9c9', cor2: '#ff7a3d' } },
     { prop: 'placaRodovia', s: 13200, lado: 'dir', off: 18,
       texto: { linhas: ['Litoral SC', 'Torres  142 km'] } },
-    { prop: 'palmeira', lado: 'ambos', off: 22, espalha: 7, cada: 30, de: 13300, ate: 13900,
-      escala: [0.9, 1.3], giroAleatorio: true },
+    { prop: 'placaRodovia', s: 14900, lado: 'dir', off: 18,
+      texto: { linhas: ['RETORNO', 'Porto Alegre  ←'] } },
+
+    // ============================ A VOLTA (15200 – 19400) — na chuva, de cara feia
+    { prop: 'arvore', lado: 'ambos', off: 24, espalha: 26, cada: 26, de: 15200, ate: 19400,
+      escala: [0.8, 1.35], jitter: 0.6, giroAleatorio: true, chance: 0.8 },
+    { prop: 'eucalipto', lado: 'ambos', off: 21, espalha: 7, cada: 23, de: 15400, ate: 17600,
+      escala: [0.85, 1.2], jitter: 0.4, chance: 0.75 },
+    { prop: 'cerca', lado: 'ambos', off: 20, cada: 6, de: 15300, ate: 19400, chance: 0.85 },
+    { prop: 'capim', lado: 'ambos', off: 15, espalha: 5, cada: 11, de: 15200, ate: 19400,
+      escala: [0.7, 1.3], chance: 0.7, giroAleatorio: true },
+    { prop: 'casebre', lado: 'ambos', off: 62, espalha: 38, cada: 180, de: 15600, ate: 19400,
+      jitter: 0.6, giroAleatorio: true, chance: 0.8 },
+    { prop: 'poste', lado: 'dir', off: 16, cada: 95, de: 15200, ate: 19400, apontaPista: true },
+    { prop: 'marcoKm', lado: 'dir', off: 13, cada: 1000, de: 15500, ate: 24500 },
+    { prop: 'posto', s: 17200, lado: 'dir', off: 30 },
+    { prop: 'outdoor', s: 16400, lado: 'dir', off: 29,
+      texto: { estilo: 'outdoor', linhas: ['VOCÊ ESTÁ INDO', 'PRO LADO ERRADO'],
+               fundo: '#6b2d3a', cor: '#ffe9c9', cor2: '#ffd21e' } },
+    { prop: 'placaRodovia', s: 18600, lado: 'dir', off: 17,
+      texto: { linhas: ['Porto Alegre  9 km', 'Litoral  →  120 km'] } },
+    { prop: 'igreja', s: 17900, lado: 'esq', off: 64 },
+    { prop: 'caixaDagua', s: 16900, lado: 'dir', off: 56 },
+
+    // ============================ POA DE NOVO (19400 – 23000) — parado
+    { prop: 'predio', lado: 'ambos', off: 30, espalha: 22, cada: 23, de: 19400, ate: 23100,
+      jitter: 0.5, giroAleatorio: true },
+    { prop: 'predio', lado: 'ambos', off: 68, espalha: 34, cada: 31, de: 19400, ate: 23100,
+      jitter: 0.6, giroAleatorio: true, chance: 0.85 },
+    { prop: 'predioAlto', lado: 'ambos', off: 94, espalha: 44, cada: 150, de: 19500, ate: 23000,
+      jitter: 0.7, giroAleatorio: true },
+    { prop: 'poste', lado: 'ambos', off: 13.5, cada: 52, de: 19400, ate: 24700, apontaPista: true },
+    { prop: 'muro', lado: 'ambos', off: 17, cada: 8, de: 19500, ate: 20600, chance: 0.8 },
+    { prop: 'viaduto', lado: 'centro', off: 0, cada: 560, de: 19800, ate: 23000 },
+    { prop: 'telefone', lado: 'dir', off: 13, cada: 280, de: 19600, ate: 24600, chance: 0.6 },
+    { prop: 'galpao', lado: 'esq', off: 38, cada: 200, de: 19800, ate: 23000, chance: 0.7,
+      giroAleatorio: true },
+    { prop: 'arvore', lado: 'ambos', off: 18, espalha: 4, cada: 46, de: 19400, ate: 23000,
+      escala: [0.65, 0.95], chance: 0.6, giroAleatorio: true },
+    { prop: 'outdoor', s: 20800, lado: 'dir', off: 26,
+      texto: { estilo: 'outdoor', linhas: ['PACIÊNCIA', 'É UMA VIRTUDE'],
+               fundo: '#243f7a', cor: '#ffffff', cor2: '#7df0ff' } },
+    { prop: 'posto', s: 22100, lado: 'esq', off: 28, giro: Math.PI },
+
+    // ============================ CANOAS (23000 →) — estreita e em obra
+    { prop: 'defensa', lado: 'ambos', off: 8.6, cada: 4, de: 23000, ate: 24700 },
+    { prop: 'placaSeta', lado: 'esq', off: 11, cada: 160, de: 23100, ate: 24600 },
+    { prop: 'galpao', lado: 'ambos', off: 28, espalha: 10, cada: 85, de: 23000, ate: 24700,
+      jitter: 0.4, giroAleatorio: true },
+    { prop: 'predio', lado: 'ambos', off: 52, espalha: 26, cada: 44, de: 23000, ate: 24700,
+      jitter: 0.6, giroAleatorio: true, chance: 0.8 },
+    { prop: 'pilhaPneus', lado: 'ambos', off: 11, espalha: 2, cada: 90, de: 23200, ate: 24600,
+      chance: 0.7, giroAleatorio: true },
+    { prop: 'tambor', lado: 'dir', off: 10.5, espalha: 1.5, cada: 48, de: 23100, ate: 24600,
+      chance: 0.7 },
+    { prop: 'caixaDagua', s: 23700, lado: 'dir', off: 48 },
+    { prop: 'outdoor', s: 24000, lado: 'dir', off: 24,
+      texto: { estilo: 'outdoor', linhas: ['OBRAS NA PISTA', 'DESDE 1994'],
+               fundo: '#a8601c', cor: '#2b1030', cor2: '#ffffff' } },
+    { prop: 'placaRodovia', s: 24400, lado: 'dir', off: 14,
+      texto: { linhas: ['Gravataí  18 km', 'Osório  86 km'] } },
   ],
 
   segmentos: [
@@ -228,5 +324,37 @@ export const etapa1 = {
     { len: 560, curva: 1.4, subida: 0.015 },
     { len: 420, curva: -4.8, subida: 0 },
     { len: 600, curva: 0.6, subida: -0.02 },
+
+    // ---------- a meia-volta: o pai finalmente aceita (sem dizer nada) ----------
+    { len: 300, curva: 0, subida: 0 },
+    { len: 420, curva: 6.2, subida: 0.01 },      // o retorno
+    { len: 380, curva: 5.8, subida: -0.01 },
+    { len: 520, curva: -1.0, subida: 0.02 },
+
+    // ---------- voltando pra capital, agora na chuva ----------
+    { len: 640, curva: -2.8, subida: -0.03 },
+    { len: 480, curva: 0, subida: 0.04 },
+    { len: 560, curva: 3.2, subida: -0.02 },
+    { len: 420, curva: -1.6, subida: 0.015 },
+    { len: 580, curva: 2.0, subida: -0.035 },
+    { len: 500, curva: 0, subida: 0 },
+
+    // ---------- engarrafamento de Porto Alegre ----------
+    { len: 440, curva: -1.8, subida: 0.01 },
+    { len: 380, curva: 1.2, subida: 0 },
+    { len: 520, curva: 0, subida: -0.015 },
+    { len: 460, curva: -2.2, subida: 0.02 },
+    { len: 400, curva: 1.6, subida: 0 },
+    { len: 480, curva: 0, subida: 0 },
+    { len: 420, curva: 2.4, subida: -0.01 },
+    { len: 460, curva: -1.0, subida: 0 },
+
+    // ---------- Canoas, estreita e esburacada ----------
+    { len: 380, curva: 2.8, subida: 0 },
+    { len: 320, curva: -3.4, subida: 0.015 },
+    { len: 440, curva: 1.4, subida: -0.01 },
+    { len: 360, curva: -2.0, subida: 0 },
+    { len: 520, curva: 2.2, subida: 0.01 },
+    { len: 400, curva: 0, subida: 0 },
   ],
 }

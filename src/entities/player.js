@@ -43,10 +43,26 @@ export const TUNING = {
   foraEsterco: 0.72,
   margemFora: 4,         // m além do acostamento onde trava de vez
 
+  // ---- derrapagem ----
+  // A ideia: dá pra brincar de atravessar o carro, mas é impossível rodar.
+  // A deriva é um ângulo (rad) que cresce com a carga lateral e volta sozinho.
+  aderencia: { asfalto: 1, terra: 0.58, molhado: 0.72, terraMolhada: 0.46 },
+  limiteDeriva: 0.52,     // carga lateral a partir da qual o pneu solta (no asfalto seco)
+  ganhoDeriva: 1.65,      // rad de deriva por unidade de carga excedente
+  derivaMax: 0.62,        // ~36° — bonito e ainda legível
+  tauDerivaSobe: 0.16,
+  tauDerivaDesce: 0.30,
+  maoCarga: 0.85,         // quanto o freio de mão soma de carga lateral
+  maoFreio: 5.5,          // m/s² que o freio de mão tira
+  derivaArrasto: 9,       // m/s² de raspagem quando atravessado
+  derivaDeslize: 0.55,    // quanto a deriva empurra o carro pra fora de verdade
+  contraEsterco: 0.55,    // quanto o volante contrário mata a deriva
+
   // ---- visual ----
   rolagem: 0.0115,
   guinada: 0.75,
   arfagem: 0.016,
+  derivaVisual: 1.0,      // multiplicador da guinada por deriva
 }
 
 const expSmooth = (atual, alvo, tau, dt) =>
@@ -68,6 +84,9 @@ export class Player {
     this.turbo = TUNING.turboMax
     this.turboAtivo = false
     this.foraDaPista = false
+    this.deriva = 0           // ângulo de derrapagem, rad (+ = traseira indo pra esquerda)
+    this.derrapando = 0       // 0..1, pra fumaça e som
+    this.aderencia = 1
     this.rodaAng = 0
     this.rodaEsterco = 0
     // visuais suavizados
@@ -78,6 +97,30 @@ export class Player {
     this.aceleracao = 0
     this.trocou = false
     this.bateu = 0
+    // fotografia do passo anterior, pro desenho interpolar
+    this.ant = { s, x: 0, rolagem: 0, arfagem: 0, guinada: 0, rodaAng: 0, rodaEsterco: 0, deriva: 0 }
+  }
+
+  /** guarda onde o carro estava antes deste passo */
+  _fotografa() {
+    const a = this.ant
+    a.s = this.s; a.x = this.x; a.rolagem = this.rolagem; a.arfagem = this.arfagem
+    a.guinada = this.guinada; a.rodaAng = this.rodaAng
+    a.rodaEsterco = this.rodaEsterco; a.deriva = this.deriva
+  }
+
+  /** estado desenhável, misturando o passo anterior com o atual (alfa 0..1) */
+  interpola(alfa, out = {}) {
+    const a = this.ant, m = (p, q) => p + (q - p) * alfa
+    out.s = m(a.s, this.s)
+    out.x = m(a.x, this.x)
+    out.rolagem = m(a.rolagem, this.rolagem)
+    out.arfagem = m(a.arfagem, this.arfagem)
+    out.guinada = m(a.guinada, this.guinada)
+    out.rodaAng = m(a.rodaAng, this.rodaAng)
+    out.rodaEsterco = m(a.rodaEsterco, this.rodaEsterco)
+    out.deriva = m(a.deriva, this.deriva)
+    return out
   }
 
   get kmh() { return this.v * 3.6 }
@@ -97,6 +140,7 @@ export class Player {
     const T = TUNING
     const tr = this.track
     this.trocou = false
+    this._fotografa()
 
     // ---------------- turbo ----------------
     const querTurbo = input.boost && this.turbo > 1 && this.v > T.vMax * 0.22
@@ -121,6 +165,13 @@ export class Player {
       ? Math.min(1, (Math.abs(this.x) - borda) / Math.max(1.5, limite - borda))
       : 0
 
+    // ---------------- aderência da superfície ----------------
+    const molhado = this.molhado ?? 0            // 0..1, vem do clima
+    const terra = Math.min(1, (zona.terra ? 0.9 : 0) + quaoFora * 0.9)
+    const seco = T.aderencia.asfalto * (1 - terra) + T.aderencia.terra * Math.min(1, terra)
+    const umido = T.aderencia.molhado * (1 - terra) + T.aderencia.terraMolhada * Math.min(1, terra)
+    this.aderencia = seco * (1 - molhado) + umido * molhado
+
     // ---------------- longitudinal ----------------
     const vMax = this.vMaxAtual * (1 - quaoFora * (1 - T.foraVMax))
     let pot = T.potencia * (this.turboAtivo ? T.turboPot : 1)
@@ -136,6 +187,7 @@ export class Player {
     }
     a -= T.arrasto * (this.v / T.vMax) ** 2 * 1.0
     a -= input.brake * T.freio
+    if (input.freioMao) a -= T.maoFreio
     a -= quaoFora * T.foraArrasto
     a -= subida * 20                      // ladeira pesa de verdade num 1.0
 
@@ -165,7 +217,34 @@ export class Player {
 
     const k = tr.curvaturaEm(this.s)
     const empurra = k * this.v * this.v * T.centrifuga
-    const deslize = this.vLat - empurra
+
+    // ---------------- derrapagem ----------------
+    // carga lateral: o quanto se está pedindo do pneu agora
+    const fvD = Math.min(1.2, this.v / T.vMax)
+    let carga = Math.abs(this.vLat) / T.esterco * fvD * 1.5
+      + Math.abs(empurra) / T.esterco * 0.8
+      + input.brake * Math.abs(input.steer) * 0.45 * fvD
+    if (input.freioMao && this.v > 6) carga += T.maoCarga * (0.4 + fvD)
+
+    const sobra = carga - T.limiteDeriva * Math.max(0.3, this.aderencia)
+    // de que lado o carro atravessa: pro lado contrário ao que ele está indo
+    const lado = Math.sign(this.vLat + empurra * 0.6)   // 0 em linha reta: escorrega reto
+    let alvoD = sobra > 0 ? Math.min(T.derivaMax, sobra * T.ganhoDeriva) * lado : 0
+    // volante contrário recolhe o carro
+    if (Math.sign(input.steer) === -Math.sign(this.deriva) && input.steer !== 0) {
+      alvoD *= 1 - Math.abs(input.steer) * T.contraEsterco
+    }
+    const subindo = Math.abs(alvoD) > Math.abs(this.deriva)
+    this.deriva = expSmooth(this.deriva, alvoD,
+      subindo ? T.tauDerivaSobe : T.tauDerivaDesce, dt)
+    if (this.v < 3) this.deriva *= Math.max(0, 1 - dt * 5)
+    this.derrapando = Math.min(1, Math.abs(this.deriva) / (T.derivaMax * 0.5))
+
+    // atravessado, o carro escorrega pra fora e raspa velocidade
+    const escorrega = this.deriva * this.v * T.derivaDeslize
+    this.v = Math.max(0, this.v - Math.abs(this.deriva) * T.derivaArrasto * dt)
+
+    const deslize = this.vLat - empurra + escorrega
 
     this.x += deslize * dt
 
@@ -189,11 +268,15 @@ export class Player {
     this.rolagem = expSmooth(this.rolagem, rolAlvo, 0.13, dt)
     this.arfagem = expSmooth(this.arfagem, -this.aceleracao * T.arfagem * 0.1, 0.18, dt)
     const guiAlvo = Math.atan2(deslize, Math.max(7, this.v)) * T.guinada
+      + this.deriva * T.derivaVisual
     this.guinada = expSmooth(this.guinada, guiAlvo, 0.1, dt)
-    this.rodaEsterco = expSmooth(this.rodaEsterco, (this.vLat / T.esterco) * 0.52, 0.09, dt)
+    // as rodas da frente apontam pro contrário da deriva: contra-esterço
+    this.rodaEsterco = expSmooth(this.rodaEsterco,
+      (this.vLat / T.esterco) * 0.52 - this.deriva * 0.7, 0.09, dt)
     this.rodaAng += (this.v / 0.29) * dt     // raio do pneu ~0,29 m
 
     const tremAlvo = quaoFora * 0.85 + Math.max(0, fv - 0.78) * 0.9 + this.bateu * 0.5
+      + this.derrapando * 0.35
     this.tremor = expSmooth(this.tremor, tremAlvo, 0.07, dt)
   }
 }

@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { animaRodas } from './car/carFactory.js'
 import { anguloDoRumo } from '../world/track.js'
+import { zonaEm } from '../world/trackBuilder.js'
 
 /**
  * Trânsito de boa. Carros populares mais lentos que você, pra ultrapassar.
@@ -13,10 +14,11 @@ const ATRAS = 70         // m atrás onde morrem
 const MAX = 11
 
 export class Transito {
-  constructor(scene, track, populares, { densidade = 1 } = {}) {
+  constructor(scene, track, populares, { etapa = null, densidade = 1 } = {}) {
     this.scene = scene
     this.track = track
     this.populares = populares
+    this.etapa = etapa
     this.densidade = densidade
     this.ativos = []
     this.pool = new Map()     // id -> [Object3D livres]
@@ -54,16 +56,29 @@ export class Transito {
     for (let i = 0; i < 6; i++) this._nasce(s + 120 + i * 65)
   }
 
-  _faixasLivres(s) {
+  /** o que a zona manda: densidade, teto de carros e velocidade do trânsito */
+  _regime(s) {
+    const z = this.etapa ? zonaEm(this.etapa, s) : null
+    return {
+      densidade: (z?.transito ?? 1) * this.densidade,
+      max: z?.transitoMax ?? MAX,
+      ritmo: z?.transitoRitmo ?? 1,     // multiplica a velocidade dos carros
+      faixas: z?.faixas ?? 3,
+    }
+  }
+
+  _faixasLivres(s, n) {
     const hw = this.track.meiaLargura(s)
     const faixas = []
-    const n = 3
+    n = n ?? this._regime(s).faixas
     for (let i = 0; i < n; i++) faixas.push(-hw + (hw * 2) * ((i + 0.5) / n))
     return faixas
   }
 
   _nasce(s) {
-    if (this.ativos.length >= MAX) return
+    const reg = this._regime(s)
+    if (this.ativos.length >= reg.max) return
+    if (reg.densidade <= 0.01) return
     const defs = this.populares
     const def = defs[(Math.random() * defs.length) | 0]
     const faixas = this._faixasLivres(s)
@@ -74,9 +89,10 @@ export class Transito {
     const x = cand[(Math.random() * cand.length) | 0]
     const [v0, v1] = def.vel
     const obj = this._pega(def)
+    const ritmo = reg.ritmo
     this.ativos.push({
-      def, obj, s, x,
-      v: v0 + Math.random() * (v1 - v0),
+      def, obj, s, x, sAnt: s, xAnt: x, angAnt: 0,
+      v: (v0 + Math.random() * (v1 - v0)) * ritmo,
       alvoX: x,
       deriva: 2 + Math.random() * 6,
       t: Math.random() * 10,
@@ -90,12 +106,14 @@ export class Transito {
     // ---- nascimento espaçado por distância percorrida ----
     while (this.proxS < player.s + ADIANTE) {
       this._nasce(this.proxS)
-      this.proxS += (55 + Math.random() * 130) / Math.max(0.35, this.densidade)
+      const d = Math.max(0.12, this._regime(this.proxS).densidade)
+      this.proxS += (34 + Math.random() * 120) / d
     }
 
     const fr = this._fr
     for (let i = this.ativos.length - 1; i >= 0; i--) {
       const c = this.ativos[i]
+      c.sAnt = c.s; c.xAnt = c.x; c.angAnt = c.ang
       c.t += dt
       c.s += c.v * dt
 
@@ -133,19 +151,30 @@ export class Transito {
         continue
       }
 
-      // ---- coloca no mundo ----
       tr.getFrame(c.s, fr)
-      c.obj.position.set(
-        fr.x + fr.rightX * c.x,
-        fr.y,
-        fr.z + fr.rightZ * c.x,
-      )
-      const desvio = Math.atan2(dx * 0.25, Math.max(6, c.v))
-      c.ang += (anguloDoRumo(fr.rumo) - desvio - c.ang) * Math.min(1, dt * 9)
-      c.obj.rotation.set(0, c.ang, 0)
-      // acompanha a ladeira
-      c.obj.rotation.x = -Math.atan(fr.subida)
-      animaRodas(c.obj, (c.s / 0.3) % (Math.PI * 2), desvio * 0.7)
+      c.desvio = Math.atan2(dx * 0.25, Math.max(6, c.v))
+      c.ang += (anguloDoRumo(fr.rumo) - c.desvio - c.ang) * Math.min(1, dt * 9)
+    }
+  }
+
+  /** Coloca os carros no mundo, interpolando entre dois passos da simulação. */
+  desenha(alfa) {
+    const tr = this.track
+    const fr = this._fr
+    for (const c of this.ativos) {
+      const s = c.sAnt + (c.s - c.sAnt) * alfa
+      const x = c.xAnt + (c.x - c.xAnt) * alfa
+      let ang = c.ang
+      // interpola o ângulo pelo caminho curto
+      let d = c.ang - c.angAnt
+      while (d > Math.PI) d -= Math.PI * 2
+      while (d < -Math.PI) d += Math.PI * 2
+      ang = c.angAnt + d * alfa
+
+      tr.getFrame(s, fr)
+      c.obj.position.set(fr.x + fr.rightX * x, fr.y, fr.z + fr.rightZ * x)
+      c.obj.rotation.set(-Math.atan(fr.subida), ang, 0)
+      animaRodas(c.obj, (s / 0.3) % (Math.PI * 2), (c.desvio ?? 0) * 0.7)
     }
   }
 

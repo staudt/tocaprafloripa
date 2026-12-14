@@ -1,77 +1,180 @@
-import { FALAS, QUEM } from '../data/falas.js'
+import * as THREE from 'three'
+import { CONVERSAS, ROTEIRO } from '../data/conversas.js'
+import { zonaEm } from '../world/trackBuilder.js'
 
 /**
- * Fila de balões de fala disparados por distância.
- * Nunca mostra dois ao mesmo tempo; se o jogador passar voando por vários
- * gatilhos, eles entram na fila e saem em ritmo de conversa.
+ * As conversas da família.
+ *
+ * Os balões saem de dentro do carro, cada um do lugar de quem fala: o pai
+ * dirigindo, a mãe na frente, e os dois guris atrás. A posição do assento é
+ * projetada na tela todo quadro, então o balão acompanha o carro.
+ *
+ * O que se fala é sorteado: cada região tem um saco de conversas embaralhado,
+ * e quando acaba, embaralha de novo. Duas viagens nunca são iguais.
+ * Por cima disso existe o ROTEIRO, que são as falas que sempre acontecem
+ * naquele ponto — a história da viagem.
  */
 
-const DUR_BASE = 1.9
-const DUR_POR_CHAR = 0.045
-const INTERVALO = 0.32
-const MAX_FILA = 3
+export const QUEM = {
+  pai:   { nome: 'PAI', classe: 'pai', assento: [-0.33, 1.08, 0.12] },
+  mae:   { nome: 'MÃE', classe: 'mae', assento: [0.33, 1.08, 0.12] },
+  guri:  { nome: 'O GURI', classe: 'guri', assento: [-0.33, 1.06, 0.86] },
+  guria: { nome: 'A GURIA', classe: 'guria', assento: [0.33, 1.06, 0.86] },
+  radio: { nome: 'RÁDIO', classe: 'radio', assento: [0, 0.98, -0.35] },
+  vo:    { nome: 'VÓ (NO TELEFONE)', classe: 'vo', assento: [0.33, 1.14, 0.12] },
+}
+
+const DUR_BASE = 1.45
+const DUR_POR_CHAR = 0.055
+const ENTRE_FALAS = 0.28
+const ENTRE_CONVERSAS = [5.5, 13]      // segundos de silêncio entre conversas
+const CHANCE_QUALQUER = 0.38           // o resto vem da região
+
+function embaralha(arr, rand) {
+  const a = arr.slice()
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]]
+  }
+  return a
+}
 
 export class Dialogo {
-  constructor(etapaId, el) {
-    this.falas = (FALAS[etapaId] ?? []).slice().sort((a, b) => a.s - b.s)
+  constructor({ etapa, el, carro, camera, rand = Math.random }) {
+    this.etapa = etapa
     this.el = el
-    this.prox = 0
-    this.fila = []
-    this.atual = null
+    this.carro = carro
+    this.camera = camera
+    this.rand = rand
+
+    this.sacos = {}                    // região -> conversas ainda não usadas
+    this.roteiro = (ROTEIRO[etapa.id] ?? []).slice().sort((a, b) => a.s - b.s)
+    this.proxRoteiro = 0
+
+    this.fila = []                     // falas da conversa em andamento
+    this.balao = null
+    this.quemAtual = null
     this.tempo = 0
-    this.pausa = 0
+    this.espera = 3.0
+    this._v = new THREE.Vector3()
   }
 
-  /** pula gatilhos atrás da posição inicial (útil com ?s=NNNN) */
   sincroniza(s) {
-    this.prox = 0
-    while (this.prox < this.falas.length && this.falas[this.prox].s < s) this.prox++
+    this.proxRoteiro = 0
+    while (this.proxRoteiro < this.roteiro.length && this.roteiro[this.proxRoteiro].s < s) {
+      this.proxRoteiro++
+    }
   }
 
-  update(dt, s) {
-    while (this.prox < this.falas.length && this.falas[this.prox].s <= s) {
-      const f = this.falas[this.prox++]
-      if (this.fila.length < MAX_FILA) this.fila.push(f)
+  _saco(regiao) {
+    if (!this.sacos[regiao]?.length) {
+      const fonte = CONVERSAS[regiao] ?? CONVERSAS.qualquer ?? []
+      this.sacos[regiao] = embaralha(fonte, this.rand)
+    }
+    return this.sacos[regiao]
+  }
+
+  /** De que a família está a fim de falar agora. */
+  _regiao(s, clima) {
+    const chuva = clima?.chuva ?? 0
+    const escuro = clima?.escuridao ?? 0
+    const r = this.rand()
+    if (chuva > 0.5 && r < 0.45) return 'chuva'
+    if (escuro > 0.6 && r < 0.4) return 'noite'
+    if (r < CHANCE_QUALQUER) return 'qualquer'
+    return zonaEm(this.etapa, s).conversa ?? 'qualquer'
+  }
+
+  update(dt, s, clima) {
+    // ---- o roteiro manda: corta o que estiver rolando ----
+    if (this.proxRoteiro < this.roteiro.length && this.roteiro[this.proxRoteiro].s <= s) {
+      const m = this.roteiro[this.proxRoteiro++]
+      this._fecha()
+      this.fila = m.falas.slice()
+      this.espera = 0
+      this.tempo = 0
     }
 
-    if (this.atual) {
+    if (this.balao) {
       this.tempo -= dt
-      if (this.tempo <= 0) this._fecha()
-      return
+      if (this.tempo <= 0) {
+        this._fecha()
+        // pausa curta entre falas da mesma conversa, longa entre conversas
+        this.espera = this.fila.length ? ENTRE_FALAS : this._proximaEspera()
+      }
+      else { this._posiciona(); return }
     }
 
-    if (this.pausa > 0) { this.pausa -= dt; return }
-    if (this.fila.length) this._abre(this.fila.shift())
+    if (this.espera > 0) { this.espera -= dt; return }
+
+    if (!this.fila.length) {
+      const saco = this._saco(this._regiao(s, clima))
+      const c = saco.pop()
+      if (!c) return
+      this.fila = c.falas.slice()
+    }
+
+    const f = this.fila.shift()
+    if (f) this._abre(f)
   }
 
   _abre(f) {
-    const q = QUEM[f.quem] ?? QUEM.motorista
+    const q = QUEM[f.quem] ?? QUEM.pai
     const div = document.createElement('div')
     div.className = `balao ${q.classe}`
-    if (q.nome) {
-      const b = document.createElement('b')
-      b.className = 'balao-quem'
-      b.textContent = q.nome
-      div.appendChild(b)
-    }
+    const b = document.createElement('b')
+    b.className = 'balao-quem'
+    b.textContent = q.nome
+    div.appendChild(b)
     div.appendChild(document.createTextNode(f.txt))
     this.el.appendChild(div)
-    this.atual = div
+    this.balao = div
+    this.quemAtual = q
     this.tempo = DUR_BASE + f.txt.length * DUR_POR_CHAR
+    this._posiciona()
+  }
+
+  /** Projeta o assento de quem fala na tela e põe o balão logo acima. */
+  _posiciona() {
+    if (!this.balao || !this.quemAtual) return
+    const a = this.quemAtual.assento
+    this._v.set(a[0], a[1], a[2])
+    this.carro.localToWorld(this._v)
+    this._v.project(this.camera)
+
+    const W = this.el.clientWidth || window.innerWidth
+    const H = this.el.clientHeight || window.innerHeight
+    let x = (this._v.x * 0.5 + 0.5) * W
+    let y = (-this._v.y * 0.5 + 0.5) * H
+
+    // se o carro sair da tela, o balão encosta na beirada em vez de ser
+    // cortado: a margem é a metade real do balão, não um palpite
+    const mx = this.balao.offsetWidth / 2 + 14
+    const my = this.balao.offsetHeight + 14
+    x = Math.max(mx, Math.min(W - mx, x))
+    y = Math.max(my + 76, Math.min(H - 150, y))
+
+    this.balao.style.left = `${x}px`
+    this.balao.style.top = `${y}px`
   }
 
   _fecha() {
-    const d = this.atual
-    this.atual = null
-    this.pausa = INTERVALO
+    const d = this.balao
+    this.balao = null
+    this.quemAtual = null
     if (!d) return
     d.classList.add('saindo')
-    setTimeout(() => d.remove(), 260)
+    setTimeout(() => d.remove(), 240)
+  }
+
+  _proximaEspera() {
+    const [a, b] = ENTRE_CONVERSAS
+    return a + this.rand() * (b - a)
   }
 
   limpa() {
     this.el.replaceChildren()
-    this.atual = null
+    this.balao = null
     this.fila.length = 0
   }
 }

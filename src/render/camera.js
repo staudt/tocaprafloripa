@@ -8,14 +8,15 @@ import * as THREE from 'three'
  */
 
 export const CAM = {
-  atras: 4.9,            // m atrás do carro
-  altura: 2.0,           // m acima da pista
-  olharFrente: 16,       // m à frente do carro que a câmera mira
-  olharAltura: 1.35,
+  atras: 4.15,           // m atrás do carro — perto, o carro manda na tela
+  altura: 2.25,          // m acima da pista — alto o bastante pra ver a estrada
+  olharFrente: 19,       // m à frente do carro que a câmera mira
+  olharAltura: 1.05,     // mira baixa: joga o horizonte pra cima do quadro
 
   suaveLento: 0.20,      // tempo de resposta parado
   suaveRapido: 0.085,    // tempo de resposta a toda
   seguirLateral: 0.74,   // 1 = cola no carro, 0 = fica no meio da pista
+  colaEm: 11,            // metros de desvio onde o seguimento já é total
 
   fovBase: 55,
   fovTopo: 76,
@@ -26,7 +27,7 @@ export const CAM = {
   antecipaForca: 680,   // metros de desvio da mira por rad/m de curvatura
 
   tremorBase: 0.035,
-  recuo: 1.9,            // afasta um pouco com a velocidade
+  recuo: 1.1,            // afasta um pouquinho com a velocidade
 }
 
 const _p = new THREE.Vector3()
@@ -59,9 +60,13 @@ export class CameraPerseguicao {
 
     // ---- alvo no espaço da pista ----
     const sCam = player.s - CAM.atras - CAM.recuo * fv
-    const xCam = player.x * CAM.seguirLateral
+    // Longe do meio da pista a câmera cola no carro: com o seguimento parcial
+    // fixo, no limite do fora-de-pista o Uno saía pela beirada da tela.
+    const longe = Math.min(1, Math.abs(player.x) / CAM.colaEm)
+    const seguir = CAM.seguirLateral + (1 - CAM.seguirLateral) * longe * longe
+    const xCam = player.x * seguir
     tr.mundo(sCam, xCam, _alvo)
-    _alvo.y += CAM.altura + fv * 0.25
+    _alvo.y += CAM.altura + fv * 0.18
 
     // ---- ponto de mira: à frente do carro, puxado pela curva que vem ----
     const sMira = player.s + CAM.olharFrente + fv * 6

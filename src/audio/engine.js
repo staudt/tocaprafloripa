@@ -80,6 +80,21 @@ export class Som {
     terra.start()
     this.ganhoTerra = terraG
 
+    // ---------------- cantada de pneu ----------------
+    // Dois picos bem estreitos no mesmo ruído: um grave que dá o corpo do
+    // arrasto e um agudo que dá o guincho. A frequência sobe com o ângulo de
+    // derrapagem, então pneu deslizando de leve chia e atravessado grita.
+    const pneu = ctx.createBufferSource()
+    pneu.buffer = buf; pneu.loop = true
+    const pneuF = ctx.createBiquadFilter()
+    pneuF.type = 'bandpass'; pneuF.frequency.value = 1100; pneuF.Q.value = 9
+    const pneuF2 = ctx.createBiquadFilter()
+    pneuF2.type = 'bandpass'; pneuF2.frequency.value = 2300; pneuF2.Q.value = 14
+    const pneuG = ctx.createGain(); pneuG.gain.value = 0
+    pneu.connect(pneuF); pneuF.connect(pneuF2); pneuF2.connect(pneuG); pneuG.connect(mestre)
+    pneu.start()
+    this.ganhoPneu = pneuG; this.filtroPneu = pneuF; this.filtroPneu2 = pneuF2
+
     this.ligado = true
   }
 
@@ -125,6 +140,13 @@ export class Som {
     suave(this.filtroVento.frequency, 420 + fv * 1500, 0.15)
 
     suave(this.ganhoTerra.gain, player.foraDaPista ? 0.07 + fv * 0.09 : 0, 0.07)
+
+    // pneu só canta se estiver deslizando E andando
+    const desliza = Math.max(0, ((player.derrapando ?? 0) - 0.18) / 0.82)
+    const canta = desliza * Math.min(1, player.v / 11) * (player.foraDaPista ? 0.45 : 1)
+    suave(this.ganhoPneu.gain, canta * 0.105, canta > 0.02 ? 0.04 : 0.11)
+    suave(this.filtroPneu.frequency, 820 + desliza * 620, 0.08)
+    suave(this.filtroPneu2.frequency, 1750 + desliza * 1250 + fv * 240, 0.08)
   }
 
   mudo(v) {

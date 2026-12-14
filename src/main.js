@@ -3,9 +3,9 @@ import { Loop } from './core/loop.js'
 import { Input } from './core/input.js'
 import { Debug } from './core/debug.js'
 import { Track, anguloDoRumo } from './world/track.js'
-import { constroiPista } from './world/trackBuilder.js'
+import { constroiPista, zonaEm } from './world/trackBuilder.js'
 import { constroiCenario } from './world/scenery.js'
-import { Ceu } from './world/sky.js'
+import { Clima } from './world/clima.js'
 import { etapa1 } from './world/stages/etapa1.js'
 import { PROPS } from './world/props.js'
 import { Player, TUNING } from './entities/player.js'
@@ -14,6 +14,7 @@ import { criaUno, CORES_UNO } from './entities/car/unoMille.js'
 import { POPULARES } from './entities/car/populares.js'
 import { animaRodas, texturaTexto } from './entities/car/carFactory.js'
 import { CameraPerseguicao } from './render/camera.js'
+import { Particulas, FumacaDePneu } from './render/particulas.js'
 import { Hud } from './ui/hud.js'
 import { Dialogo, Marcos } from './ui/dialogue.js'
 import { Som } from './audio/engine.js'
@@ -22,6 +23,8 @@ import { Som } from './audio/engine.js'
 const params = new URLSearchParams(location.search)
 const sInicial = Number(params.get('s') ?? 0) || 0
 const corEscolhida = params.get('cor')
+const horaPedida = params.has('hora') ? Number(params.get('hora')) : null
+const chuvaPedida = params.has('chuva') ? Number(params.get('chuva')) : null
 const autoPiloto = params.get('auto') === '1'   // só pra tirar foto e conferir cenário
 
 // ---------------------------------------------------------------- renderer
@@ -48,7 +51,9 @@ redimensiona()
 // ---------------------------------------------------------------- mundo
 const etapa = etapa1
 const track = new Track(etapa)
-const ceu = new Ceu(scene, etapa.paleta)
+const clima = new Clima(scene, { hora: horaPedida ?? etapa.horaInicial ?? 5.4, etapa })
+if (horaPedida !== null) clima.horaTravada = true
+if (chuvaPedida !== null) { clima.chuva = chuvaPedida; clima.chuvaTravada = true }
 
 const pista = constroiPista(track, etapa)
 scene.add(pista)
@@ -93,15 +98,67 @@ const uno = criaUno({ cor: corUno })
 uno.rotation.order = 'YXZ'
 scene.add(uno)
 
+// mancha de luz dos faróis no asfalto — truque barato, nada de shadow map
+const farois = (() => {
+  const cv = document.createElement('canvas')
+  cv.width = 128; cv.height = 256
+  const c = cv.getContext('2d')
+  const g = c.createLinearGradient(0, 0, 0, 256)
+  g.addColorStop(0, 'rgba(255,240,205,0)')
+  g.addColorStop(0.35, 'rgba(255,240,205,0.85)')
+  g.addColorStop(1, 'rgba(255,240,205,0)')
+  c.fillStyle = g
+  c.beginPath(); c.moveTo(64, 256); c.lineTo(128, 0); c.lineTo(0, 0); c.closePath(); c.fill()
+  const tex = new THREE.CanvasTexture(cv)
+  tex.colorSpace = THREE.SRGBColorSpace
+  const geo = new THREE.PlaneGeometry(11, 30).rotateX(-Math.PI / 2)
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+    map: tex, transparent: true, depthWrite: false, opacity: 0.4,
+    blending: THREE.AdditiveBlending, fog: true,
+  }))
+  m.renderOrder = 4
+  m.visible = false
+  scene.add(m)
+  return m
+})()
+
+const _fFar = {}
+function posicionaFarois(fr) {
+  track.getFrame(player.s + 13, _fFar)
+  farois.position.set(
+    _fFar.x + _fFar.rightX * player.x * 0.8,
+    _fFar.y + 0.06,
+    _fFar.z + _fFar.rightZ * player.x * 0.8,
+  )
+  farois.rotation.y = anguloDoRumo(_fFar.rumo) + player.deriva * 0.5
+}
+
+/** cor da poeira levantada, conforme a zona */
+const _poeira = { cor: [0.78, 0.62, 0.42], terra: false }
+function corPoeira(s) {
+  const z = zonaEm(etapa, s)
+  const c = new THREE.Color(z.chao)
+  _poeira.cor[0] = Math.min(1, c.r * 1.5 + 0.25)
+  _poeira.cor[1] = Math.min(1, c.g * 1.5 + 0.22)
+  _poeira.cor[2] = Math.min(1, c.b * 1.5 + 0.2)
+  _poeira.terra = !!z.terra
+  return _poeira
+}
+
 const camRig = new CameraPerseguicao(camera, track)
 camRig.encaixa(player)
 
-const transito = new Transito(scene, track, POPULARES, { densidade: 1 })
+const particulas = new Particulas(scene, 240)
+const fumaca = new FumacaDePneu(particulas)
+
+const transito = new Transito(scene, track, POPULARES, { etapa })
 transito.reinicia(sInicial)
 
 // ---------------------------------------------------------------- interface
 const hud = new Hud(etapa, track)
-const dialogo = new Dialogo(etapa.id, document.getElementById('hud-falas'))
+const dialogo = new Dialogo({
+  etapa, el: document.getElementById('hud-falas'), carro: uno, camera,
+})
 const marcos = new Marcos(etapa.entradas, document.getElementById('hud-marco'))
 dialogo.sincroniza(sInicial)
 marcos.sincroniza(sInicial)
@@ -127,33 +184,46 @@ function update(dt) {
     input.throttle = 1
     input.brake = 0
   }
+  player.molhado = clima.molhado
   player.update(dt, input)
   if (player.trocou) som.trocaMarcha()
   transito.update(dt, player, som)
-  dialogo.update(dt, player.s)
+  dialogo.update(dt, player.s, clima)
   marcos.update(dt, player.s)
   som.update(dt, player)
 }
 
-function render(dt) {
-  // ---- posiciona o Uno ----
-  track.getFrame(player.s, _fr)
+const _vis = {}
+
+function render(dt, alfa) {
+  // ---- posiciona o Uno, interpolando entre dois passos da simulação ----
+  const v = player.interpola(rodando ? alfa : 1, _vis)
+  track.getFrame(v.s, _fr)
   uno.position.set(
-    _fr.x + _fr.rightX * player.x,
+    _fr.x + _fr.rightX * v.x,
     _fr.y,
-    _fr.z + _fr.rightZ * player.x,
+    _fr.z + _fr.rightZ * v.x,
   )
   uno.rotation.set(
-    -Math.atan(_fr.subida) + player.arfagem,
-    anguloDoRumo(_fr.rumo) - player.guinada,
-    player.rolagem,
+    -Math.atan(_fr.subida) + v.arfagem,
+    anguloDoRumo(_fr.rumo) - v.guinada,
+    v.rolagem,
   )
-  animaRodas(uno, player.rodaAng, player.rodaEsterco)
+  animaRodas(uno, v.rodaAng, v.rodaEsterco)
+  transito.desenha(rodando ? alfa : 1)
 
   camRig.update(dt, player, TUNING.vMax)
-  ceu.update(dt, camera, _fr.rumo)
+  clima.update(dt, camera, player, _fr.rumo)
+  fumaca.update(dt, player, track, _fr, corPoeira(player.s))
+  particulas.update(dt)
+  farois.visible = clima.escuridao > 0.35
+  if (farois.visible) {
+    farois.material.opacity = Math.min(0.5, (clima.escuridao - 0.35) * 1.1)
+    posicionaFarois(_fr)
+  }
 
   renderer.render(scene, camera)
+  dialogo._posiciona()
   hud.update(dt, player)
   debug.extra.transito = transito.quantidade
   debug.update(loop, player, renderer, track)
@@ -185,5 +255,5 @@ loop.start()
 
 // ---------------------------------------------------------------- atalhos de dev
 if (import.meta.env?.DEV) {
-  window.__jogo = { player, track, etapa, camRig, TUNING, renderer, scene, transito }
+  window.__jogo = { player, track, etapa, camRig, TUNING, renderer, scene, transito, clima, particulas }
 }

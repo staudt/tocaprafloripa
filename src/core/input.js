@@ -10,7 +10,8 @@ const KEYS = {
   dir:   ['ArrowRight', 'KeyD'],
   acel:  ['ArrowUp', 'KeyW'],
   freio: ['ArrowDown', 'KeyS'],
-  boost: ['Space', 'ShiftLeft'],
+  boost: ['Space', 'ShiftLeft', 'ShiftRight'],
+  mao:   ['KeyZ', 'KeyK', 'ControlLeft'],
 }
 
 export class Input {
@@ -20,8 +21,9 @@ export class Input {
     this.throttle = 0
     this.brake = 0
     this.boost = false
+    this.freioMao = false
     this.onDebugToggle = null
-    this._touch = { steer: 0, acel: false, freio: false }
+    this._touch = { steer: 0, acel: false, freio: false, mao: false }
 
     this._kd = (e) => {
       if (e.code === 'F3') { e.preventDefault(); this.onDebugToggle?.(); return }
@@ -73,13 +75,14 @@ export class Input {
   }
 
   update() {
-    let steer = 0, throttle = 0, brake = 0, boost = false
+    let steer = 0, throttle = 0, brake = 0, boost = false, mao = false
 
     if (this._any(KEYS.esq)) steer -= 1
     if (this._any(KEYS.dir)) steer += 1
     if (this._any(KEYS.acel)) throttle = 1
     if (this._any(KEYS.freio)) brake = 1
     if (this._any(KEYS.boost)) boost = true
+    if (this._any(KEYS.mao)) mao = true
 
     // gamepad
     const pads = navigator.getGamepads?.() || []
@@ -89,7 +92,8 @@ export class Input {
       if (Math.abs(ax) > 0.15) steer += ax
       throttle = Math.max(throttle, p.buttons[7]?.value ?? 0, p.buttons[0]?.pressed ? 1 : 0)
       brake = Math.max(brake, p.buttons[6]?.value ?? 0, p.buttons[1]?.pressed ? 1 : 0)
-      if (p.buttons[2]?.pressed || p.buttons[5]?.pressed) boost = true
+      if (p.buttons[0]?.pressed || p.buttons[5]?.pressed) boost = true
+      if (p.buttons[1]?.pressed || p.buttons[4]?.pressed) mao = true
       if (p.buttons[14]?.pressed) steer -= 1
       if (p.buttons[15]?.pressed) steer += 1
       break
@@ -103,5 +107,6 @@ export class Input {
     this.throttle = Math.min(1, throttle)
     this.brake = Math.min(1, brake)
     this.boost = boost
+    this.freioMao = mao || this._touch.mao
   }
 }
