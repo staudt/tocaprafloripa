@@ -22,6 +22,7 @@ import { Som } from './audio/engine.js'
 const params = new URLSearchParams(location.search)
 const sInicial = Number(params.get('s') ?? 0) || 0
 const corEscolhida = params.get('cor')
+const autoPiloto = params.get('auto') === '1'   // só pra tirar foto e conferir cenário
 
 // ---------------------------------------------------------------- renderer
 const canvas = document.getElementById('game')
@@ -117,6 +118,15 @@ let rodando = false
 function update(dt) {
   if (!rodando) return
   input.update()
+  if (autoPiloto) {
+    // mantém o carro no eixo contrapondo a força centrífuga — serve pra
+    // percorrer a etapa sem ninguém no volante
+    const k = track.curvaturaEm(player.s)
+    const empurra = k * player.v * player.v * TUNING.centrifuga
+    input.steer = Math.max(-1, Math.min(1, -player.x * 0.55 + empurra / 5))
+    input.throttle = 1
+    input.brake = 0
+  }
   player.update(dt, input)
   if (player.trocou) som.trocaMarcha()
   transito.update(dt, player, som)

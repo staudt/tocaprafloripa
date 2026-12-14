@@ -1,3 +1,5 @@
+import { zonaEm } from '../world/trackBuilder.js'
+
 /**
  * Modelo de condução "Horizon Chase": o desvio lateral é guiado direto, com
  * inércia, e a curva empurra pra fora. Não tem rodopio, não tem batida, não tem
@@ -107,12 +109,16 @@ export class Player {
     }
 
     // ---------------- fora da pista ----------------
+    const zona = zonaEm(tr.etapa, this.s)
     const hw = tr.meiaLargura(this.s)
-    const acost = 4.5
+    const acost = zona.acostamento ?? 4.5
     const borda = hw + acost * 0.55
+    // o guard-rail segura de verdade; sem ele, dá pra ir pro mato
+    const limite = zona.guardrail ? hw + acost + 0.45 : hw + acost + T.margemFora
     this.foraDaPista = Math.abs(this.x) > borda
+    // a penalidade cresce de forma parelha entre a borda do asfalto e o limite
     const quaoFora = this.foraDaPista
-      ? Math.min(1, (Math.abs(this.x) - borda) / (acost * 0.6 + 3))
+      ? Math.min(1, (Math.abs(this.x) - borda) / Math.max(1.5, limite - borda))
       : 0
 
     // ---------------- longitudinal ----------------
@@ -163,12 +169,12 @@ export class Player {
 
     this.x += deslize * dt
 
-    // limite macio: resiste cada vez mais depois do acostamento
-    const limite = hw + acost + T.margemFora
+    // limite macio: resiste cada vez mais, nunca é uma parede
     if (Math.abs(this.x) > limite) {
       const excesso = Math.abs(this.x) - limite
-      this.x -= Math.sign(this.x) * Math.min(excesso, excesso * 12 * dt + 0.02)
-      this.vLat *= 0.82
+      this.x -= Math.sign(this.x) * Math.min(excesso, excesso * 14 * dt + 0.02)
+      this.vLat *= 0.78
+      if (zona.guardrail) this.v = Math.max(this.v * 0.99, this.v - 1.2 * dt)
       this.bateu = Math.min(1, this.bateu + dt * 4)
     } else {
       this.bateu = Math.max(0, this.bateu - dt * 3)

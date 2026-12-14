@@ -227,15 +227,22 @@ html, body {
 }
 .menu.saindo { opacity: 0; pointer-events: none; }
 .menu-sol {
-  position: absolute; bottom: -22vh; left: 50%;
-  width: 62vh; height: 62vh; margin-left: -31vh;
+  position: absolute; bottom: -30vh; left: 50%;
+  width: 54vh; height: 54vh; margin-left: -27vh;
   border-radius: 50%;
   background: repeating-linear-gradient(
-    180deg, #ffe24a 0 7%, rgba(255,226,74,0) 7% 9.5%);
-  filter: blur(.4px);
-  box-shadow: 0 0 120px 40px rgba(255,170,90,.45);
+    180deg, rgba(255,226,74,.75) 0 7%, rgba(255,226,74,0) 7% 10%);
+  filter: blur(.5px);
+  box-shadow: 0 0 110px 30px rgba(255,170,90,.3);
 }
-.menu-box { position: relative; text-align: center; padding: 0 24px; }
+/* véu escuro pro texto do menu ter contraste em cima do sol */
+.menu::after {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(ellipse 60% 55% at 50% 42%,
+    rgba(40,14,52,.55), rgba(40,14,52,0) 70%);
+  pointer-events: none;
+}
+.menu-box { position: relative; z-index: 2; text-align: center; padding: 0 24px; }
 .menu-titulo {
   margin: 0; font-size: clamp(44px, 9vw, 104px); line-height: .92;
   font-style: italic; letter-spacing: -.02em;
@@ -261,7 +268,10 @@ html, body {
 .menu-btn:hover { transform: skewX(-8deg) translateY(-2px); box-shadow: 0 9px 0 #b97f00, 0 0 46px rgba(255,210,30,.7); }
 .menu-btn:active { transform: skewX(-8deg) translateY(4px); box-shadow: 0 3px 0 #b97f00; }
 .menu-ajuda {
-  margin-top: 34px; font-family: "Nunito", system-ui, sans-serif;
+  display: table; margin: 30px auto 0;
+  padding: 14px 26px; border-radius: 10px;
+  background: rgba(30,12,42,.42);
+  backdrop-filter: blur(3px); font-family: "Nunito", system-ui, sans-serif;
   font-weight: 700; font-size: 13px; line-height: 2;
   color: rgba(255,246,239,.88);
 }
