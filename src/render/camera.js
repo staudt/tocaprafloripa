@@ -70,7 +70,11 @@ const OLHA_MAX_Y = 0.42       // rad pra cima/baixo
 // um palmo pra fora do flanco esquerdo, na altura do meio da roda dianteira.
 const NA_RODA = new THREE.Vector3(-1.2, 0.5, -0.66)
 
-const PERTO_CABINE = 0.12     // plano próximo: dentro do carro o teto é perto
+// Plano próximo. As duas câmeras presas ao carro ficam a um palmo da lataria:
+// com o padrão de 50 cm o plano corta a carroceria e abre um buraco por onde
+// se vê o carro por dentro — era isso que parecia "transparência" na visão da
+// roda. Perto de verdade, nada é cortado.
+const PERTO_COLADO = 0.1
 const PERTO_PADRAO = 0.5
 
 const _p = new THREE.Vector3()
@@ -138,7 +142,8 @@ export class Cameras {
       entrada.rodinha = 0
     }
 
-    const perto = this.id === 'cabine' ? PERTO_CABINE : PERTO_PADRAO
+    const colado = this.id === 'cabine' || this.id === 'roda'
+    const perto = colado ? PERTO_COLADO : PERTO_PADRAO
     if (this.cam.near !== perto) {
       this.cam.near = perto
       this.cam.updateProjectionMatrix()
@@ -283,7 +288,9 @@ export class Cameras {
     if (!carro) return
     this.cam.position.copy(_p.copy(NA_RODA).applyMatrix4(carro.matrixWorld))
     this.cam.quaternion.copy(carro.quaternion)
-    this.cam.rotateY(0.07)      // um tiquinho virada pra dentro, pra pegar o capô
+    // giro positivo em Y vira pra FORA do carro: o Uno fica segurando a borda
+    // direita e quem manda no quadro é a estrada, que é o que vende a corrida
+    this.cam.rotateY(0.05)
     this.cam.rotateX(-0.03)
     this._fov(66 + 16 * Math.min(1, fv) + (player.turboAtivo ? 6 : 0), dt, 4)
   }
@@ -297,7 +304,8 @@ export class Cameras {
    * sequência de planos, o que facilita conferir a coisa.
    */
   _cinema(dt, player, fv) {
-    if (!this.tomada || player.s > this.tomada.ate || this.tomada.vida > 11) {
+    const velha = this.tomada
+    if (!velha || velha.vida > velha.dura || (!velha.segue && player.s > velha.ate)) {
       this._novaTomada(player)
     }
     const t = this.tomada
@@ -305,7 +313,9 @@ export class Cameras {
 
     // a câmera caminha devagar enquanto grava, pra tomada não ficar morta
     t.lateral += t.deriva * dt
-    this.track.mundo(t.s, t.lateral, _p)
+    // tomada presa no chão tem um s fixo; a que segue anda junto com o carro
+    const s = t.segue ? player.s + t.off : t.s
+    this.track.mundo(s, t.lateral, _p)
     _p.y += t.altura
     this.cam.position.copy(_p)
 
@@ -330,30 +340,52 @@ export class Cameras {
     const n = ++this.nTomada
     const r = ruido(n), r2 = ruido(n * 7 + 3), r3 = ruido(n * 13 + 11)
     const lado = r2 < 0.5 ? -1 : 1
-    // Rasante no acostamento, plano médio na beira, ou grua. Os dois primeiros
-    // ficam DENTRO da primeira fileira de árvores (elas começam por volta dos
-    // 17 m do eixo) e a grua fica alta o bastante pra olhar por cima delas:
-    // sem isso o eucalipto tapa o carro no meio da tomada.
-    const tipo = r3 < 0.36 ? 0 : r3 < 0.8 ? 1 : 2
-    const t = { vida: 0, deriva: (r - 0.5) * 2.2 * lado }
-    if (tipo === 0) {
-      t.s = player.s + 34 + r * 22
-      t.lateral = lado * (8.5 + r2 * 3.5)
-      t.altura = 0.4 + r * 0.25
+    const r4 = ruido(n * 29 + 7)
+    // Cinco planos. O chão da beira da estrada é cheio de coisa plantada —
+    // cerca, guard-rail, poste, árvore — então ou a câmera fica BAIXA e
+    // DENTRO de tudo (no acostamento, onde não se planta nada), ou fica ALTA
+    // o bastante pra olhar por cima. O meio-termo é justamente onde o poste
+    // tapa o carro, e é por isso que ele não existe aqui.
+    const t = { vida: 0, deriva: (r - 0.5) * 2.2 * lado, segue: false, lente: 1 }
+    if (r3 < 0.2) {
+      // rasante: no acostamento, por dentro do guard-rail, quase no chão
+      t.s = player.s + 32 + r * 20
+      t.lateral = lado * (5.5 + r2 * 2.7)
+      t.altura = 0.42 + r * 0.3
       t.lente = 1.15
-      t.ate = t.s + 22
-    } else if (tipo === 1) {
-      t.s = player.s + 60 + r * 45
-      t.lateral = lado * (10.5 + r2 * 5)
-      t.altura = 2.1 + r * 2.6
-      t.lente = 1
-      t.ate = t.s + 55
-    } else {
+      t.dura = 6
+      t.ate = t.s + 20
+    } else if (r3 < 0.44) {
+      // beira alta: acima da cerca e do poste, ainda por dentro das árvores
+      t.s = player.s + 55 + r * 45
+      t.lateral = lado * (9 + r2 * 7)
+      t.altura = 5.5 + r * 4
+      t.dura = 8
+      t.ate = t.s + 50
+    } else if (r3 < 0.64) {
+      // grua: bem por cima do eucalipto, olhando a estrada de viés
       t.s = player.s + 65 + r * 50
       t.lateral = lado * (14 + r2 * 20)
-      t.altura = 19 + r * 13
+      t.altura = 21 + r * 14
       t.lente = 0.82
+      t.dura = 9
       t.ate = t.s + 85
+    } else if (r3 < 0.84) {
+      // drone atrás: anda junto com o carro, vendo ele ir embora
+      t.segue = true
+      t.off = -(30 + r * 42)
+      t.lateral = (r2 - 0.5) * 22
+      t.altura = 8 + r4 * 11
+      t.deriva *= 0.3
+      t.dura = 8.5
+    } else {
+      // quase a prumo: o carro passa por baixo e a câmera roda a cabeça junto
+      t.s = player.s + 55 + r * 45
+      t.lateral = lado * (2 + r2 * 8)
+      t.altura = 30 + r4 * 16
+      t.lente = 0.9
+      t.dura = 7.5
+      t.ate = t.s + 35
     }
     this.tomada = t
     this.iniciada = false
