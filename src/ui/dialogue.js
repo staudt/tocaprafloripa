@@ -152,12 +152,17 @@ export class Dialogo {
     const a = q.assento
     this._v.set(q.lado * SAI_PRO_LADO, a[1] + 0.18, a[2])
     this.carro.localToWorld(this._v)
+    // Dentro do carro — ou com ele atrás da câmera, no cinema — a âncora não
+    // vale: a projeção vira do avesso e a fala sai voando pelo canto. Nesses
+    // casos ela só encosta no rodapé, do lado de quem fala.
+    const perto = this._v.distanceTo(this.camera.position) < 1.8
     this._v.project(this.camera)
 
     const W = this.el.clientWidth || window.innerWidth
     const H = this.el.clientHeight || window.innerHeight
-    let x = (this._v.x * 0.5 + 0.5) * W
-    let y = (-this._v.y * 0.5 + 0.5) * H
+    const solta = perto || this._v.z > 1 || !Number.isFinite(this._v.x)
+    let x = solta ? (q.lado < 0 ? W * 0.34 : W * 0.66) : (this._v.x * 0.5 + 0.5) * W
+    let y = solta ? H - 150 : (-this._v.y * 0.5 + 0.5) * H
 
     // a borda de dentro do texto fica na âncora e ele cresce pra fora, então
     // o clamp é por borda, não pelo meio
@@ -170,6 +175,7 @@ export class Dialogo {
 
     this.balao.style.left = `${x}px`
     this.balao.style.top = `${y}px`
+    this.balao.classList.toggle('solta', solta)
   }
 
   _fecha() {

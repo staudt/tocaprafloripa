@@ -4,6 +4,8 @@
  *   throttle  0 .. 1
  *   brake     0 .. 1
  *   boost     bool
+ * Fora do volante ainda saem daqui a rodinha do mouse e a posição dele, que
+ * as câmeras usam pra aproximar e pra olhar em volta.
  */
 const KEYS = {
   esq:   ['ArrowLeft', 'KeyA'],
@@ -12,6 +14,7 @@ const KEYS = {
   freio: ['ArrowDown', 'KeyS'],
   boost: ['Space', 'ShiftLeft', 'ShiftRight'],
   mao:   ['KeyZ', 'KeyK', 'ControlLeft'],
+  camera: ['KeyC'],
 }
 
 export class Input {
@@ -23,19 +26,39 @@ export class Input {
     this.boost = false
     this.freioMao = false
     this.onDebugToggle = null
+    this.onCamera = null
+    // rodinha: acumulado de eventos. Quem usa consome e ZERA (as câmeras
+    // fazem isso), senão o mesmo giro valeria em todo quadro.
+    this.rodinha = 0
+    this.mouse = { x: 0, y: 0 }     // -1..1 na janela, 0 = meio
     this._touch = { steer: 0, acel: false, freio: false, mao: false }
+    this._padCam = false
 
     this._kd = (e) => {
       if (e.code === 'F3') { e.preventDefault(); this.onDebugToggle?.(); return }
       if (this._isGameKey(e.code)) e.preventDefault()
+      // só na descida da tecla: o autorrepeat trocaria de câmera sem parar
+      if (!this.down.has(e.code)) {
+        if (e.code === 'KeyC') this.onCamera?.(null)
+        const d = /^Digit([1-4])$/.exec(e.code)
+        if (d) this.onCamera?.(Number(d[1]) - 1)
+      }
       this.down.add(e.code)
     }
     this._ku = (e) => this.down.delete(e.code)
     this._blur = () => this.down.clear()
 
+    this._wheel = (e) => { e.preventDefault(); this.rodinha += e.deltaY }
+    this._mm = (e) => {
+      this.mouse.x = (e.clientX / innerWidth) * 2 - 1
+      this.mouse.y = (e.clientY / innerHeight) * 2 - 1
+    }
+
     el.addEventListener('keydown', this._kd)
     el.addEventListener('keyup', this._ku)
     el.addEventListener('blur', this._blur)
+    el.addEventListener('wheel', this._wheel, { passive: false })
+    el.addEventListener('mousemove', this._mm)
 
     this._setupTouch()
   }
@@ -65,7 +88,12 @@ export class Input {
       // no toque o acelerador fica sempre ligado — é um jogo de passear
       this._touch.acel = pointers.size > 0 || acel
     }
-    const set = (e) => { pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); apply() }
+    // só dedo e caneta: no desktop o mouse é da câmera, e um clique perdido
+    // na tela não pode sair acelerando o carro
+    const set = (e) => {
+      if (e.pointerType === 'mouse') return
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); apply()
+    }
     const del = (e) => { pointers.delete(e.pointerId); apply() }
     canvas.addEventListener('pointerdown', set)
     canvas.addEventListener('pointermove', (e) => { if (pointers.has(e.pointerId)) set(e) })
@@ -96,6 +124,9 @@ export class Input {
       if (p.buttons[1]?.pressed || p.buttons[4]?.pressed) mao = true
       if (p.buttons[14]?.pressed) steer -= 1
       if (p.buttons[15]?.pressed) steer += 1
+      const cam = !!p.buttons[3]?.pressed
+      if (cam && !this._padCam) this.onCamera?.(null)
+      this._padCam = cam
       break
     }
 

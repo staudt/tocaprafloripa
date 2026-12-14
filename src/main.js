@@ -13,7 +13,7 @@ import { Transito } from './entities/traffic.js'
 import { criaUno, CORES_UNO } from './entities/car/unoMille.js'
 import { POPULARES } from './entities/car/populares.js'
 import { animaRodas, texturaTexto } from './entities/car/carFactory.js'
-import { CameraPerseguicao } from './render/camera.js'
+import { Cameras, VISOES } from './render/camera.js'
 import { Particulas, FumacaDePneu, MarcasDePneu } from './render/particulas.js'
 import { Hud } from './ui/hud.js'
 import { Dialogo, Marcos } from './ui/dialogue.js'
@@ -26,6 +26,7 @@ const corEscolhida = params.get('cor')
 const horaPedida = params.has('hora') ? Number(params.get('hora')) : null
 const chuvaPedida = params.has('chuva') ? Number(params.get('chuva')) : null
 const autoPiloto = params.get('auto') === '1'   // só pra tirar foto e conferir cenário
+const camPedida = params.has('cam') ? Number(params.get('cam')) - 1 : null
 
 // ---------------------------------------------------------------- renderer
 const canvas = document.getElementById('game')
@@ -145,8 +146,8 @@ function corPoeira(s) {
   return _poeira
 }
 
-const camRig = new CameraPerseguicao(camera, track)
-camRig.encaixa(player)
+const camRig = new Cameras(camera, track)
+camRig.encaixa(player, uno)
 
 const particulas = new Particulas(scene, 560)
 const marcas = new MarcasDePneu(scene)
@@ -167,6 +168,11 @@ marcos.sincroniza(sInicial)
 const input = new Input()
 const debug = new Debug()
 input.onDebugToggle = () => debug.alterna()
+input.onCamera = (i) => {
+  const v = camRig.troca(i)
+  hud.avisaCamera(v)
+}
+if (camPedida !== null) camRig.troca(camPedida)
 const som = new Som()
 
 // ---------------------------------------------------------------- simulação
@@ -191,7 +197,7 @@ function update(dt) {
   transito.update(dt, player, som)
   dialogo.update(dt, player.s, clima)
   marcos.update(dt, player.s)
-  som.update(dt, player)
+  som.update(dt, player, clima)
 }
 
 const _vis = {}
@@ -218,10 +224,11 @@ function render(dt, alfa) {
   animaRodas(uno, v.rodaAng, v.rodaEsterco)
   transito.desenha(rodando ? alfa : 1)
 
-  camRig.update(dt, player, TUNING.vMax)
-  clima.update(dt, camera, player, _fr.rumo)
-  // a fumaça lê as rodas da matriz do carro, então ela precisa estar pronta
+  // a fumaça lê as rodas da matriz do carro, e as câmeras presas ao Uno
+  // (cabine, roda) leem a mesma matriz: ela precisa estar pronta antes
   uno.updateMatrixWorld()
+  camRig.update(dt, player, TUNING.vMax, uno, input)
+  clima.update(dt, camera, player, _fr.rumo)
   fumaca.update(dt, player, uno, _fr, corPoeira(player.s))
   particulas.ajustaEscala(camera, renderer.domElement.height)
   particulas.update(dt)
@@ -265,5 +272,5 @@ loop.start()
 
 // ---------------------------------------------------------------- atalhos de dev
 if (import.meta.env?.DEV) {
-  window.__jogo = { player, track, etapa, camRig, TUNING, renderer, scene, transito, clima, particulas, marcas, camera, uno }
+  window.__jogo = { player, track, etapa, camRig, VISOES, TUNING, renderer, scene, transito, clima, particulas, marcas, camera, uno, som, input }
 }

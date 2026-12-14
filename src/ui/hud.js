@@ -17,6 +17,7 @@ export class Hud {
     this.elEtapaNome = document.getElementById('etapa-nome')
     this.elFalas = document.getElementById('hud-falas')
     this.elMarco = document.getElementById('hud-marco')
+    this.elCamera = document.getElementById('hud-camera')
     this.mapa = document.getElementById('minimapa')
     this.ctx = this.mapa.getContext('2d')
 
@@ -30,6 +31,21 @@ export class Hud {
   }
 
   mostra() { this.raiz.classList.remove('hidden') }
+
+  /** Nome da câmera recém-escolhida, por uns segundos no pé da tela. */
+  avisaCamera(visao) {
+    const el = this.elCamera
+    if (!el) return
+    el.replaceChildren(document.createTextNode(visao.nome))
+    if (visao.dica) {
+      const i = document.createElement('i')
+      i.textContent = visao.dica
+      el.appendChild(i)
+    }
+    el.classList.add('on')
+    clearTimeout(this._tCamera)
+    this._tCamera = setTimeout(() => el.classList.remove('on'), 2600)
+  }
 
   _montaSegmentos() {
     this.segs = []

@@ -237,6 +237,27 @@ html, body {
 @keyframes marcoIn  { from { opacity: 0; transform: translate(-50%,-50%) scale(.6); } }
 @keyframes marcoOut { to   { opacity: 0; transform: translate(-50%,-80%) scale(1.1); } }
 
+/* ---------- aviso de câmera ---------- */
+.hud-camera {
+  position: absolute; left: 50%; bottom: 12vh;
+  transform: translateX(-50%);
+  font-size: 15px; letter-spacing: .22em;
+  color: var(--amarelo);
+  text-shadow: 0 3px 0 rgba(0,0,0,.6), 0 0 18px rgba(0,0,0,.8);
+  white-space: nowrap; pointer-events: none;
+  opacity: 0; transition: opacity .3s ease;
+}
+.hud-camera.on { opacity: 1; }
+.hud-camera i {
+  display: block; margin-top: 5px;
+  font-style: normal; font-size: 11px; letter-spacing: .14em;
+  color: rgba(255,246,239,.7);
+}
+
+/* a fala que perdeu a âncora no carro (visão de dentro, carro fora do quadro)
+   encosta no rodapé e abre mão da linha-guia */
+.balao.solta::after { display: none; }
+
 /* ---------- debug ---------- */
 .debug {
   position: absolute; top: 112px; left: 24px;
