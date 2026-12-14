@@ -14,7 +14,7 @@ import { criaUno, CORES_UNO } from './entities/car/unoMille.js'
 import { POPULARES } from './entities/car/populares.js'
 import { animaRodas, texturaTexto } from './entities/car/carFactory.js'
 import { CameraPerseguicao } from './render/camera.js'
-import { Particulas, FumacaDePneu } from './render/particulas.js'
+import { Particulas, FumacaDePneu, MarcasDePneu } from './render/particulas.js'
 import { Hud } from './ui/hud.js'
 import { Dialogo, Marcos } from './ui/dialogue.js'
 import { Som } from './audio/engine.js'
@@ -148,8 +148,9 @@ function corPoeira(s) {
 const camRig = new CameraPerseguicao(camera, track)
 camRig.encaixa(player)
 
-const particulas = new Particulas(scene, 240)
-const fumaca = new FumacaDePneu(particulas)
+const particulas = new Particulas(scene, 560)
+const marcas = new MarcasDePneu(scene)
+const fumaca = new FumacaDePneu(particulas, marcas)
 
 const transito = new Transito(scene, track, POPULARES, { etapa })
 transito.reinicia(sInicial)
@@ -219,8 +220,12 @@ function render(dt, alfa) {
 
   camRig.update(dt, player, TUNING.vMax)
   clima.update(dt, camera, player, _fr.rumo)
-  fumaca.update(dt, player, track, _fr, corPoeira(player.s))
+  // a fumaça lê as rodas da matriz do carro, então ela precisa estar pronta
+  uno.updateMatrixWorld()
+  fumaca.update(dt, player, uno, _fr, corPoeira(player.s))
+  particulas.ajustaEscala(camera, renderer.domElement.height)
   particulas.update(dt)
+  marcas.update(dt)
   farois.visible = clima.escuridao > 0.35
   if (farois.visible) {
     farois.material.opacity = Math.min(0.5, (clima.escuridao - 0.35) * 1.1)
@@ -260,5 +265,5 @@ loop.start()
 
 // ---------------------------------------------------------------- atalhos de dev
 if (import.meta.env?.DEV) {
-  window.__jogo = { player, track, etapa, camRig, TUNING, renderer, scene, transito, clima, particulas }
+  window.__jogo = { player, track, etapa, camRig, TUNING, renderer, scene, transito, clima, particulas, marcas, camera }
 }

@@ -28,6 +28,16 @@ export const CAM = {
 
   tremorBase: 0.035,
   recuo: 0.8,            // afasta um pouquinho com a velocidade
+
+  // Pisa-fundo: a câmera recua e sobe um pouco enquanto o turbo está ligado.
+  // Além do empurrão, é isso que descobre a traseira do Uno — e com ela a
+  // fumaça dos pneus e as marcas no asfalto, que no enquadramento normal
+  // ficam abaixo da borda de baixo da tela.
+  turboAtras: 1.75,
+  turboAltura: 0.42,
+  turboSoco: 0.75,       // metros extras no primeiro instante
+  derrapaAtras: 1.05,    // o mesmo recuo, menor, quando o Uno escorrega
+  derrapaAltura: 0.26,
 }
 
 const _p = new THREE.Vector3()
@@ -45,6 +55,10 @@ export class CameraPerseguicao {
     this.fov = CAM.fovBase
     this.iniciada = false
     this.sacudida = new THREE.Vector3()
+    this.turboSuave = 0
+    this.derrapaSuave = 0
+    this.soco = 0
+    this._turboAntes = false
     this._t = 0
   }
 
@@ -59,14 +73,28 @@ export class CameraPerseguicao {
     const fv = Math.min(1.25, player.v / (vMaxRef || 53))
 
     // ---- alvo no espaço da pista ----
+    // recuo do turbo: entra rápido, volta devagar
+    if (player.turboAtivo && !this._turboAntes) this.soco = 1
+    this._turboAntes = player.turboAtivo
+    this.soco *= Math.exp(-dt / 0.26)
+    const tauT = player.turboAtivo ? 0.11 : 0.42
+    this.turboSuave += ((player.turboAtivo ? 1 : 0) - this.turboSuave) * (1 - Math.exp(-dt / tauT))
+    // o mesmo truque, mais contido, quando o carro escorrega: é o que deixa
+    // ver a fumaça e as marcas durante a derrapada
+    const dAlvo = Math.min(1, Math.max(0, (player.derrapando ?? 0) - 0.25) / 0.6)
+    this.derrapaSuave += (dAlvo - this.derrapaSuave) * (1 - Math.exp(-dt / (dAlvo > this.derrapaSuave ? 0.14 : 0.4)))
+    const tb = this.turboSuave
+    const db = this.derrapaSuave
+
     const sCam = player.s - CAM.atras - CAM.recuo * fv
+      - CAM.turboAtras * tb - CAM.turboSoco * this.soco - CAM.derrapaAtras * db
     // Longe do meio da pista a câmera cola no carro: com o seguimento parcial
     // fixo, no limite do fora-de-pista o Uno saía pela beirada da tela.
     const longe = Math.min(1, Math.abs(player.x) / CAM.colaEm)
     const seguir = CAM.seguirLateral + (1 - CAM.seguirLateral) * longe * longe
     const xCam = player.x * seguir
     tr.mundo(sCam, xCam, _alvo)
-    _alvo.y += CAM.altura + fv * 0.18
+    _alvo.y += CAM.altura + fv * 0.18 + CAM.turboAltura * tb + CAM.derrapaAltura * db
 
     // ---- ponto de mira: à frente do carro, puxado pela curva que vem ----
     const sMira = player.s + CAM.olharFrente + fv * 6
