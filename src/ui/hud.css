@@ -155,45 +155,59 @@ html, body {
 .balao {
   position: absolute;
   left: 50%; top: 50%;
-  /* a borda de DENTRO do texto fica na ancora: quem fala da esquerda cresce
-     pra esquerda, quem fala da direita cresce pra direita */
-  transform: translate(var(--tx, -50%), -50%);
-  max-width: min(272px, 30vw); width: max-content;
+  /* a borda de DENTRO do texto fica na ancora (o flanco do carro) e o texto
+     se afasta dela, abrindo espaco pra linha-guia */
+  transform: translate(var(--tx, -50%), var(--ty, -50%));
+  max-width: min(252px, 28vw); width: max-content;
   font-family: "Nunito", "Segoe UI", system-ui, sans-serif;
-  font-weight: 800; font-size: 16px; line-height: 1.22;
+  font-weight: 800; font-size: 15.5px; line-height: 1.22;
   color: #fff7f0;
+  --cor: #ffb3d4;
+  padding-bottom: 3px;
+  border-bottom: 2.5px solid var(--cor);
   /* sem caixa: contorno no proprio texto. paint-order poe o traco ATRAS do
      preenchimento, senao o contorno come a letra por dentro */
   paint-order: stroke fill;
   -webkit-text-stroke: 3.4px rgba(10,5,14,.86);
   text-shadow: 0 2px 5px rgba(0,0,0,.55);
+  filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.65));
   pointer-events: none;
   animation: balaoIn .24s cubic-bezier(.2,1.5,.5,1);
 }
-.balao.esq { --tx: -100%; text-align: right; }
-.balao.dir { --tx: 0%;    text-align: left; }
+/* linha-guia: sai da ponta de dentro do sublinhado e desce ate o carro */
+.balao::after {
+  content: ''; position: absolute; bottom: -2.5px;
+  width: 30px; height: 2.5px; background: var(--cor);
+}
+.balao.esq {
+  --tx: calc(-100% - 26px); --ty: calc(-50% - 20px); text-align: right;
+}
+.balao.dir {
+  --tx: 26px; --ty: calc(-50% - 20px); text-align: left;
+}
+.balao.esq::after { left: 100%; transform-origin: 0 50%; transform: rotate(32deg); }
+.balao.dir::after { right: 100%; transform-origin: 100% 50%; transform: rotate(-32deg); }
 .balao.saindo { animation: balaoOut .22s ease forwards; }
 .balao-quem {
   display: block; font-size: 11.5px; letter-spacing: .04em;
   text-transform: uppercase; margin-bottom: 1px;
   font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
-  font-weight: 800; line-height: 1.2; color: #ffb3d4;
+  font-weight: 800; line-height: 1.2; color: var(--cor);
   -webkit-text-stroke: 3px rgba(10,5,14,.86);
 }
-.balao.pai   .balao-quem { color: #8ec0ff; }
-.balao.mae   .balao-quem { color: #ff9ac8; }
-.balao.guri  .balao-quem { color: #6cf0ad; }
-.balao.guria .balao-quem { color: #ffb268; }
-.balao.vo    .balao-quem { color: #cfb4ff; }
-.balao.radio .balao-quem { color: var(--amarelo); }
-.balao.radio { color: #ffeccf; font-style: italic; }
+.balao.pai   { --cor: #8ec0ff; }
+.balao.mae   { --cor: #ff9ac8; }
+.balao.guri  { --cor: #6cf0ad; }
+.balao.guria { --cor: #ffb268; }
+.balao.vo    { --cor: #cfb4ff; }
+.balao.radio { --cor: var(--amarelo); color: #ffeccf; font-style: italic; }
 
 @keyframes balaoIn  {
-  from { opacity: 0; transform: translate(var(--tx, -50%), -50%) scale(.86); }
-  to   { opacity: 1; transform: translate(var(--tx, -50%), -50%) scale(1); }
+  from { opacity: 0; transform: translate(var(--tx, -50%), var(--ty, -50%)) scale(.86); }
+  to   { opacity: 1; transform: translate(var(--tx, -50%), var(--ty, -50%)) scale(1); }
 }
 @keyframes balaoOut {
-  to { opacity: 0; transform: translate(var(--tx, -50%), -62%) scale(.96); }
+  to { opacity: 0; transform: translate(var(--tx, -50%), calc(var(--ty, -50%) - 12px)) scale(.96); }
 }
 
 /* ---------- marco de cidade ---------- */

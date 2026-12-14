@@ -21,12 +21,12 @@
 
     const q = new URLSearchParams(location.search)
     const qual = q.get('carro') ?? 'uno'
-    const ang = Number(q.get('ang') ?? 215) * Math.PI / 180   // 0 = de frente, 180 = de trás
+    const ang = Number(q.get('ang') ?? 215) * Math.PI / 180   // 0 = por trás, 180 = de frente
     const elev = Number(q.get('elev') ?? 14) * Math.PI / 180
     const dist = Number(q.get('dist') ?? 8)
 
     const fabricas = {
-      uno: () => criaUno({ cor: CORES_UNO[q.get('cor') ?? 1].cor }),
+      uno: () => criaUno({ cor: CORES_UNO[q.get('cor') ?? 0].cor }),
       fusca: () => pop.criaFusca(), brasilia: () => pop.criaBrasilia(),
       kombi: () => pop.criaKombi(), chevette: () => pop.criaChevette(),
       opala: () => pop.criaOpala(), caminhao: () => pop.criaCaminhao(),

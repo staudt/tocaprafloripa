@@ -27,8 +27,9 @@ export const QUEM = {
 }
 
 // Quanto a fala sai pro lado, em metros no espaço do carro. O Uno tem 1,58 m
-// de largura, então 1,75 já passa da lataria.
-const SAI_PRO_LADO = 1.75
+// de largura, então 1,02 encosta no flanco: é de lá que sai a linha-guia, e o
+// texto se afasta dela em pixel pelo CSS.
+const SAI_PRO_LADO = 1.02
 
 const DUR_BASE = 1.45
 const DUR_POR_CHAR = 0.055

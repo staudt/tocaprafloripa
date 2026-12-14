@@ -8,10 +8,10 @@ import * as THREE from 'three'
  */
 
 export const CAM = {
-  atras: 3.30,           // m atrás do carro — perto, o carro manda na tela
-  altura: 1.66,          // m acima da pista — alto o bastante pra ver a estrada
+  atras: 3.05,           // m atrás do carro — perto, o carro manda na tela
+  altura: 2.00,          // m acima da pista — alto o bastante pra ver a estrada
   olharFrente: 17,       // m à frente do carro que a câmera mira
-  olharAltura: 1.05,     // mira baixa: joga o horizonte pra cima do quadro
+  olharAltura: 0.30,     // mira baixa: joga o horizonte pra cima do quadro
 
   suaveLento: 0.20,      // tempo de resposta parado
   suaveRapido: 0.085,    // tempo de resposta a toda
