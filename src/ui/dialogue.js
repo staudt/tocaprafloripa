@@ -15,14 +15,20 @@ import { zonaEm } from '../world/trackBuilder.js'
  * naquele ponto — a história da viagem.
  */
 
+// `lado` é de que lado do carro a fala aparece: quem senta na esquerda fala
+// pra esquerda. Assim o texto nunca cobre a pista nem o próprio Uno.
 export const QUEM = {
-  pai:   { nome: 'PAI', classe: 'pai', assento: [-0.33, 1.08, 0.12] },
-  mae:   { nome: 'MÃE', classe: 'mae', assento: [0.33, 1.08, 0.12] },
-  guri:  { nome: 'O GURI', classe: 'guri', assento: [-0.33, 1.06, 0.86] },
-  guria: { nome: 'A GURIA', classe: 'guria', assento: [0.33, 1.06, 0.86] },
-  radio: { nome: 'RÁDIO', classe: 'radio', assento: [0, 0.98, -0.35] },
-  vo:    { nome: 'VÓ (NO TELEFONE)', classe: 'vo', assento: [0.33, 1.14, 0.12] },
+  pai:   { nome: 'PAI', classe: 'pai', assento: [-0.33, 1.08, 0.12], lado: -1 },
+  mae:   { nome: 'MÃE', classe: 'mae', assento: [0.33, 1.08, 0.12], lado: 1 },
+  guri:  { nome: 'O GURI', classe: 'guri', assento: [-0.33, 1.06, 0.86], lado: -1 },
+  guria: { nome: 'A GURIA', classe: 'guria', assento: [0.33, 1.06, 0.86], lado: 1 },
+  radio: { nome: 'RÁDIO', classe: 'radio', assento: [0, 0.98, -0.35], lado: -1 },
+  vo:    { nome: 'VÓ (NO TELEFONE)', classe: 'vo', assento: [0.33, 1.14, 0.12], lado: 1 },
 }
+
+// Quanto a fala sai pro lado, em metros no espaço do carro. O Uno tem 1,58 m
+// de largura, então 1,75 já passa da lataria.
+const SAI_PRO_LADO = 1.75
 
 const DUR_BASE = 1.45
 const DUR_POR_CHAR = 0.055
@@ -121,7 +127,7 @@ export class Dialogo {
   _abre(f) {
     const q = QUEM[f.quem] ?? QUEM.pai
     const div = document.createElement('div')
-    div.className = `balao ${q.classe}`
+    div.className = `balao ${q.classe} ${q.lado < 0 ? 'esq' : 'dir'}`
     const b = document.createElement('b')
     b.className = 'balao-quem'
     b.textContent = q.nome
@@ -134,11 +140,16 @@ export class Dialogo {
     this._posiciona()
   }
 
-  /** Projeta o assento de quem fala na tela e põe o balão logo acima. */
+  /**
+   * Põe a fala ao lado do carro, do lado de quem está falando. A âncora é um
+   * ponto no mundo colado na lataria, não um deslocamento em pixel, então ela
+   * acompanha o carro quando ele derrapa, sobe ladeira ou se afasta.
+   */
   _posiciona() {
     if (!this.balao || !this.quemAtual) return
-    const a = this.quemAtual.assento
-    this._v.set(a[0], a[1], a[2])
+    const q = this.quemAtual
+    const a = q.assento
+    this._v.set(q.lado * SAI_PRO_LADO, a[1] + 0.18, a[2])
     this.carro.localToWorld(this._v)
     this._v.project(this.camera)
 
@@ -147,12 +158,14 @@ export class Dialogo {
     let x = (this._v.x * 0.5 + 0.5) * W
     let y = (-this._v.y * 0.5 + 0.5) * H
 
-    // se o carro sair da tela, o balão encosta na beirada em vez de ser
-    // cortado: a margem é a metade real do balão, não um palpite
-    const mx = this.balao.offsetWidth / 2 + 14
-    const my = this.balao.offsetHeight + 14
-    x = Math.max(mx, Math.min(W - mx, x))
-    y = Math.max(my + 76, Math.min(H - 150, y))
+    // a borda de dentro do texto fica na âncora e ele cresce pra fora, então
+    // o clamp é por borda, não pelo meio
+    const l = this.balao.offsetWidth
+    const h = this.balao.offsetHeight
+    x = q.lado < 0
+      ? Math.max(l + 12, Math.min(W - 12, x))
+      : Math.max(12, Math.min(W - l - 12, x))
+    y = Math.max(h / 2 + 92, Math.min(H - h / 2 - 24, y))
 
     this.balao.style.left = `${x}px`
     this.balao.style.top = `${y}px`
