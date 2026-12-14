@@ -11,8 +11,10 @@ import { rnd } from './geo.js'
  */
 
 const CHUNK = 600
-const NPTS = 10              // pontos de controle do chão por estação (5 de cada lado)
+const NPTS = 14              // pontos de controle do chão por estação (7 de cada lado)
 const LARG_CHAO = 620        // vai longe e vira coxilha, pra não aparecer a borda
+const COR_FORRO = '#5a5c45'  // terra apagada do forro que fica embaixo de tudo
+const FUNDO_FORRO = 10       // m abaixo da pista mais baixa da etapa
 const ALTURA_MORROS = 46     // m, crista dos morros no anel de fora
 
 // ---------------------------------------------------------------- texturas
@@ -73,6 +75,7 @@ export function zonaEm(etapa, s) {
 }
 
 const _cA = new THREE.Color(), _cB = new THREE.Color()
+const AREIA = new THREE.Color('#e3cf9f')
 
 /** cor do chão com transição suave entre zonas vizinhas */
 function corTerreno(etapa, s, out) {
@@ -133,23 +136,34 @@ const morros = (s, lado) => {
  * curva e a malha se dobra (vira uma lasca comprida no horizonte). Então, dali pra
  * fora, o chão é espremido pra caber em ~70 % do raio, e o morro encolhe junto.
  */
-function perfilChao(etapa, s, hw, lado, k) {
-  const ac = zonaEm(etapa, s).acostamento ?? 4.5
+function perfilChao(track, s, hw, lado, k, Y) {
+  const etapa = track.etapa
+  const zona = zonaEm(etapa, s)
+  const ac = zona.acostamento ?? 4.5
   const rel = relevo(s, lado) * mistura(etapa, s, 'relevo', 1)
   const mor = morros(s, lado) * mistura(etapa, s, 'morros', 0.5) * ALTURA_MORROS
   const o = hw + ac
+  // pista dupla: o chão fica chato até depois da pista contrária
+  const cm = lado === 0 ? contramaoEm(track, s) : null
+  const plano = cm ? Math.max(30, cm.fora + 6 - o) : 30
   const pts = [
     [hw, 0],
     [o, -0.16],
-    [o + 30, rel * 0.22],
+    [o + plano, cm ? -0.16 : rel * 0.22],
     [o + 170, rel * 1.5 + mor * 0.06],
     [o + 330, rel * 2.6 + mor * 0.3],
     [LARG_CHAO, rel * 4.2 + mor],
   ]
   const dentro = lado === 1 ? k > 0 : k < 0
-  if (dentro && Math.abs(k) > 1e-5) {
-    const d0 = o + 30
-    const dmax = Math.max(0.7 / Math.abs(k), d0 + 12)
+  const d0 = o + plano
+  // por dentro da curva o chão encolhe pra não cruzar o próprio miolo; e se outro
+  // trecho da pista (a volta de um grampo, por exemplo) passa ali do lado, ele para
+  // na metade do caminho, senão a coxilha de um sobe por cima da estrada do outro
+  let dmax = LARG_CHAO
+  if (dentro && Math.abs(k) > 1e-5) dmax = Math.max(0.7 / Math.abs(k), d0 + 12)
+  const divisa = folgaLateral(track, s, lado)
+  dmax = Math.min(dmax, Math.max(d0 + 12, divisa.folga))
+  {
     const g = Math.min(1, (dmax - d0) / (LARG_CHAO - d0))
     if (g < 1) {
       const hg = Math.pow(g, 0.75)
@@ -159,7 +173,168 @@ function perfilChao(etapa, s, hw, lado, k) {
       }
     }
   }
-  return pts
+  // na divisa a borda desce pra baixo do outro trecho: quem fica mais alto termina
+  // em barranco, sem beirada solta no ar
+  if (divisa.yOutro !== null) {
+    const ult = pts[pts.length - 1]
+    ult[1] = Math.min(ult[1], divisa.yOutro - Y - 4)
+  }
+  return comAgua(pts, track, s, lado, Y)
+}
+
+// ---- folga lateral: até onde o chão de um trecho vai antes de virar chão de outro ----
+//
+// Um mapa grosso do mundo diz, pra cada célula, qual ponto da pista é o mais
+// perto (transformada de distância com rótulo). O chão de um trecho anda pro lado
+// até cair numa célula que é "de outro trecho" — ali é a divisa, e ele para. Assim
+// dois trechos que passam perto (grampo, laço, volta) nunca botam coxilha um em
+// cima da estrada do outro.
+
+const PASSO_FOLGA = 10       // m entre as amostras da pista
+const CELULA_FOLGA = 16      // m de lado de cada célula do mapa
+const PASSO_LADO = 12        // m entre os testes indo pro lado
+const _cacheFolga = new WeakMap()
+
+function mapaDeDono(track) {
+  let m = _cacheFolga.get(track)
+  if (m) return m
+  const n = Math.floor(track.comprimento / PASSO_FOLGA) + 1
+  const xs = new Float32Array(n), zs = new Float32Array(n)
+  const fr = {}
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity
+  for (let i = 0; i < n; i++) {
+    track.getFrame(i * PASSO_FOLGA, fr)
+    xs[i] = fr.x; zs[i] = fr.z
+    x0 = Math.min(x0, fr.x); x1 = Math.max(x1, fr.x)
+    z0 = Math.min(z0, fr.z); z1 = Math.max(z1, fr.z)
+  }
+  const borda = LARG_CHAO + 40
+  x0 -= borda; z0 -= borda; x1 += borda; z1 += borda
+  const W = Math.ceil((x1 - x0) / CELULA_FOLGA) + 1, H = Math.ceil((z1 - z0) / CELULA_FOLGA) + 1
+  const dono = new Int32Array(W * H).fill(-1)
+  const dist = new Float32Array(W * H).fill(Infinity)
+  const cx = (i) => x0 + i * CELULA_FOLGA, cz = (j) => z0 + j * CELULA_FOLGA
+  const prova = (k, i, j, a) => {
+    const d = Math.hypot(cx(i) - xs[a], cz(j) - zs[a])
+    if (d < dist[k]) { dist[k] = d; dono[k] = a }
+  }
+  // semeia: cada amostra marca a célula dela e as vizinhas
+  for (let a = 0; a < n; a++) {
+    const i = Math.round((xs[a] - x0) / CELULA_FOLGA), j = Math.round((zs[a] - z0) / CELULA_FOLGA)
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+      const ii = i + di, jj = j + dj
+      if (ii >= 0 && jj >= 0 && ii < W && jj < H) prova(jj * W + ii, ii, jj, a)
+    }
+  }
+  // duas passadas (ida e volta) espalhando o dono dos vizinhos
+  const passa = (ini, fim, passo) => {
+    for (let j = ini.j; j !== fim.j; j += passo) {
+      for (let i = ini.i; i !== fim.i; i += passo) {
+        const k = j * W + i
+        for (const [di, dj] of [[-passo, 0], [0, -passo], [-passo, -passo], [passo, -passo]]) {
+          const ii = i + di, jj = j + dj
+          if (ii < 0 || jj < 0 || ii >= W || jj >= H) continue
+          const a = dono[jj * W + ii]
+          if (a >= 0) prova(k, i, j, a)
+        }
+      }
+    }
+  }
+  passa({ i: 0, j: 0 }, { i: W, j: H }, 1)
+  passa({ i: W - 1, j: H - 1 }, { i: -1, j: -1 }, -1)
+  m = { dono, W, H, x0, z0, memo: new Map() }
+  _cacheFolga.set(track, m)
+  return m
+}
+
+/**
+ * Até quantos metros pro lado o chão de `s` pode ir sem entrar no chão de outro
+ * trecho (`folga`), e a altura da pista desse outro trecho (`yOutro`, ou null).
+ */
+function folgaLateral(track, s, lado) {
+  const m = mapaDeDono(track)
+  const chave = Math.round(s / 5) * 2 + lado
+  const lembrado = m.memo.get(chave)
+  if (lembrado !== undefined) return lembrado
+  const fr = track.getFrame(s)
+  const sx = lado === 1 ? fr.rightX : -fr.rightX, sz = lado === 1 ? fr.rightZ : -fr.rightZ
+  let folga = LARG_CHAO, yOutro = null
+  for (let d = PASSO_LADO * 2; d <= LARG_CHAO; d += PASSO_LADO) {
+    const i = Math.round((fr.x + sx * d - m.x0) / CELULA_FOLGA)
+    const j = Math.round((fr.z + sz * d - m.z0) / CELULA_FOLGA)
+    if (i < 0 || j < 0 || i >= m.W || j >= m.H) break
+    const a = m.dono[j * m.W + i]
+    if (a < 0) continue
+    // o dono é "a gente" se estiver por perto em s; na quina de curva fechada a
+    // célula pode cair num vizinho de s, então a tolerância cresce com o desvio
+    if (Math.abs(a * PASSO_FOLGA - s) > 60 + d * 0.5) {
+      folga = d - PASSO_LADO / 2   // na divisa: as bordas dos dois se encontram
+      yOutro = track.getFrame(a * PASSO_FOLGA).y
+      break
+    }
+  }
+  const r = { folga, yOutro }
+  m.memo.set(chave, r)
+  return r
+}
+
+/** altura do perfil (relativa) num desvio d qualquer */
+function alturaNoPerfil(pts, d) {
+  if (d <= pts[0][0]) return pts[0][1]
+  for (let i = 1; i < pts.length; i++) {
+    if (d <= pts[i][0]) {
+      const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]
+      return y0 + ((y1 - y0) * (d - x0)) / Math.max(1e-6, x1 - x0)
+    }
+  }
+  return pts[pts.length - 1][1]
+}
+
+/**
+ * Enfia dois pontos a mais no perfil (sempre: a malha conta com NPTS fixo).
+ * Sem água eles caem no meio de trechos retos e não mudam nada. Com água viram
+ * a beira (um tico acima do espelho) e o pé do barranco, e daí pra fora o chão
+ * afunda — o plano d'água, que é chato no mundo, aparece por cima.
+ */
+function comAgua(pts, track, s, lado, Y) {
+  const a = aguaNoLado(track, s, lado)
+  let extras
+  if (a) {
+    const nivelRel = a.agua.nivel - Y
+    const fundo = nivelRel - FUNDO_AGUA
+    const off = Math.max(pts[1][0] + 2, a.off)
+    const b0 = alturaNoPerfil(pts, off), b1 = alturaNoPerfil(pts, off + MARGEM_AGUA)
+    const w = a.peso
+    extras = [
+      [off, b0 + (nivelRel + ACIMA_AGUA - b0) * w, !!a.agua.praia && w > 0.5],
+      [off + MARGEM_AGUA, b1 + (fundo - b1) * w, false],
+    ]
+    // o chão seco entre o acostamento e a beira desce em rampa até a água,
+    // senão um barranco esconde o lago de quem passa (a pista costuma ficar acima)
+    const x1 = pts[1][0], y1 = pts[1][1], yb = nivelRel + ACIMA_AGUA
+    for (let i = 2; i < pts.length; i++) {
+      if (pts[i][0] > off + MARGEM_AGUA) pts[i][1] += (fundo - pts[i][1]) * w
+      else if (pts[i][0] > off) pts[i][0] = off - 0.5          // não atravessa a beira
+      if (pts[i][0] < off) {
+        const u = (pts[i][0] - x1) / Math.max(1, off - x1)
+        const rampa = y1 + (yb - y1) * Math.min(1, u)
+        pts[i][1] += (Math.min(pts[i][1], rampa) - pts[i][1]) * w
+      }
+    }
+    // areia: o pedaço seco antes da beira também é praia
+    if (a.agua.praia && w > 0.5) {
+      for (const p of pts) if (p[0] > off - 40 && p[0] < off) p[2] = true
+    }
+  } else {
+    const m = (i, f) => [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f,
+      pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f]
+    extras = [m(2, 0.33), m(2, 0.66)]
+  }
+  const todos = pts.concat(extras).sort((p, q) => p[0] - q[0])
+  for (let i = 1; i < todos.length; i++) {
+    if (todos[i][0] <= todos[i - 1][0]) todos[i][0] = todos[i - 1][0] + 0.25
+  }
+  return todos
 }
 
 /**
@@ -169,15 +344,221 @@ function perfilChao(etapa, s, hw, lado, k) {
  */
 export function alturaDoChao(track, etapa, s, lateral) {
   const d = Math.abs(lateral)
-  const pts = perfilChao(etapa, s, track.meiaLargura(s), lateral < 0 ? 0 : 1, track.curvaturaEm(s))
+  track.getFrame(s, _frChao)
+  const pts = perfilChao(track, s, track.meiaLargura(s), lateral < 0 ? 0 : 1,
+    track.curvaturaEm(s), _frChao.y)
   if (d <= pts[0][0]) return 0
-  for (let i = 1; i < pts.length; i++) {
-    if (d <= pts[i][0]) {
-      const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]
-      return y0 + ((y1 - y0) * (d - x0)) / (x1 - x0)
+  return alturaNoPerfil(pts, d)
+}
+const _frChao = {}
+
+/** Pontos de controle do chão de um lado ([desvio, altura relativa]), pra ferramenta de conferência. */
+export function perfilDoChao(track, s, lado) {
+  const fr = track.getFrame(s)
+  return perfilChao(track, s, track.meiaLargura(s), lado, track.curvaturaEm(s), fr.y)
+}
+
+// ---------------------------------------------------------------- águas
+
+/*
+ * Lago, rio e mar são dado da etapa:
+ *   aguas: [{ nome, lado: 'esq'|'dir', de, ate, off, largura, tipo, praia, rampa }]
+ *   off     distância do eixo até a beira; número ou [[s, off], ...] (beira que vai e vem)
+ *   largura até onde vai o espelho (pode passar muito do chão, vira horizonte)
+ *   tipo    'lago' | 'rio' | 'mar' — só muda a tinta
+ * O espelho d'água é chato: fica no nível da pista mais baixa do trecho, menos
+ * um pouco. O chão daquele lado afunda depois da beira, com rampa nas pontas.
+ */
+const MARGEM_AGUA = 7        // m de barranco entre a beira e o fundo
+const FUNDO_AGUA = 3.2       // m abaixo do espelho, onde o chão para
+const ACIMA_AGUA = 0.35      // a beira fica um tico acima d'água
+const ABAIXO_PISTA = 1.4     // m entre a pista mais baixa do trecho e o espelho
+const COLUNAS_AGUA = 5       // vértices de través na fita d'água
+
+const TINTA_AGUA = {
+  rio: [1.0, 0.9, 0.74],     // Guaíba, Lagoa dos Patos: barrento
+  lago: [0.9, 0.98, 0.96],
+  mar: [0.78, 0.96, 1.08],
+}
+
+const _cacheAguas = new WeakMap()
+
+/** águas da etapa com o nível de mundo já resolvido */
+export function aguasDe(track) {
+  let lista = _cacheAguas.get(track)
+  if (lista) return lista
+  const fr = {}
+  lista = (track.etapa.aguas ?? []).map((a) => {
+    let minY = Infinity
+    const de = Math.max(0, a.de), ate = Math.min(track.comprimento, a.ate)
+    for (let s = de; s <= ate; s += 16) { track.getFrame(s, fr); minY = Math.min(minY, fr.y) }
+    return {
+      ...a, ladoN: a.lado === 'esq' ? 0 : 1, rampa: a.rampa ?? 180,
+      nivel: minY - (a.abaixo ?? ABAIXO_PISTA),
+    }
+  })
+  _cacheAguas.set(track, lista)
+  return lista
+}
+
+function offAgua(a, s) {
+  if (typeof a.off === 'number') return a.off
+  const p = a.off
+  if (s <= p[0][0]) return p[0][1]
+  for (let i = 1; i < p.length; i++) {
+    if (s <= p[i][0]) {
+      const t = (s - p[i - 1][0]) / (p[i][0] - p[i - 1][0])
+      const u = t * t * (3 - 2 * t)
+      return p[i - 1][1] + (p[i][1] - p[i - 1][1]) * u
     }
   }
-  return pts[pts.length - 1][1]
+  return p[p.length - 1][1]
+}
+
+/** a água mais forte daquele lado em s, com o peso da rampa (0..1) */
+function aguaNoLado(track, s, lado) {
+  let melhor = null
+  for (const a of aguasDe(track)) {
+    if (a.ladoN !== lado || s < a.de || s > a.ate) continue
+    let t = Math.min((s - a.de) / a.rampa, (a.ate - s) / a.rampa)
+    t = Math.max(0, Math.min(1, t))
+    const peso = t * t * (3 - 2 * t)
+    if (!melhor || peso > melhor.peso) melhor = { agua: a, peso, off: offAgua(a, s) }
+  }
+  return melhor && melhor.peso > 0.001 ? melhor : null
+}
+
+/**
+ * Se (s, lateral) cai dentro d'água, devolve o nível do espelho relativo à
+ * pista (o mesmo referencial de `alturaDoChao`). Senão, null.
+ */
+export function aguaEm(track, s, lateral) {
+  const a = aguaNoLado(track, s, lateral < 0 ? 0 : 1)
+  if (!a || a.peso < 0.5 || Math.abs(lateral) < a.off + MARGEM_AGUA * 0.4) return null
+  track.getFrame(s, _frChao)
+  return a.agua.nivel - _frChao.y
+}
+
+/** Espelhos d'água: uma fita chata por água, pintada pela tinta do tipo. */
+function constroiAguas(track, mat) {
+  const saida = []
+  const fr = {}
+  const PASSO = 12
+  for (const a of aguasDe(track)) {
+    const pos = [], col = [], idx = []
+    const sinal = a.ladoN === 0 ? -1 : 1
+    const tinta = TINTA_AGUA[a.tipo ?? 'lago'] ?? TINTA_AGUA.lago
+    const larg = a.largura ?? 1200
+    let k = 0
+    const de = Math.max(0, a.de), ate = Math.min(track.comprimento - 1, a.ate)
+    for (let s = de; s <= ate + PASSO - 1; s += PASSO, k++) {
+      const ss = Math.min(s, ate)
+      track.getFrame(ss, fr)
+      const ini = offAgua(a, ss)
+      let fim = ini + larg
+      // lado de dentro da curva: não passa do centro, senão a fita se dobra
+      const kk = fr.curvatura
+      if ((sinal > 0 ? kk > 0 : kk < 0) && Math.abs(kk) > 1e-5) {
+        fim = Math.min(fim, Math.max(ini + 40, 0.85 / Math.abs(kk)))
+      }
+      // colunas: um fio claro na beira (a marolinha), perto mais escuro, longe pega o céu
+      const laterais = [ini, ini + MARGEM_AGUA + 2, ini + MARGEM_AGUA + 5, ini + (fim - ini) * 0.2, fim]
+      const brilho = [1.35, 1.15, 0.66, 0.74, 0.92]
+      const onda = 1 + Math.sin(ss * 0.031) * 0.05 + Math.sin(ss * 0.0113 + 1.7) * 0.05
+      for (let q = 0; q < COLUNAS_AGUA; q++) {
+        const d = laterais[q] * sinal
+        pos.push(fr.x + fr.rightX * d, a.nivel, fr.z + fr.rightZ * d)
+        const b = brilho[q] * (q > 1 ? onda : 1)
+        col.push(tinta[0] * b, tinta[1] * b, tinta[2] * b)
+      }
+      if (k > 0) {
+        const b = k * COLUNAS_AGUA, p = b - COLUNAS_AGUA
+        for (let q = 0; q < COLUNAS_AGUA - 1; q++) {
+          if (sinal > 0) idx.push(p + q, p + q + 1, b + q, p + q + 1, b + q + 1, b + q)
+          else idx.push(p + q, b + q, p + q + 1, p + q + 1, b + q, b + q + 1)
+        }
+      }
+      if (ss === ate) break
+    }
+    const m = malha({ pos, col, idx }, mat, false)
+    if (m) { m.name = 'agua:' + (a.nome ?? a.tipo); saida.push(m) }
+  }
+  return saida
+}
+
+/**
+ * Cor do espelho d'água: reflete o horizonte, puxado pra um fundo frio. As
+ * tintas por vértice (rio barrento, mar azul) multiplicam por cima.
+ */
+const FUNDO_FRIO = new THREE.Color('#1f6f96')
+const _hsl = {}
+export function corDaAgua(paleta, out) {
+  out.copy(paleta.horizonte).lerp(paleta.baixo, 0.2).lerp(FUNDO_FRIO, 0.62)
+  // a água escurece junto com o dia, mas guarda um pouco do céu
+  out.getHSL(_hsl)
+  out.setHSL(_hsl.h, Math.min(1, _hsl.s * 1.25), _hsl.l * (0.55 + 0.45 * Math.min(1, paleta.luzI / 2)))
+  return out
+}
+
+// ---------------------------------------------------------------- pista contrária
+
+/*
+ * Pista dupla: a zona pode ter `contramao: { canteiro, faixas, densidade, ritmo }`.
+ * A pista do outro sentido fica à esquerda, do outro lado do canteiro, com a
+ * mesma largura da nossa. É só paisagem: ninguém bate em quem vem de lá.
+ */
+
+/** geometria da pista contrária em s, ou null se a zona não tem */
+export function contramaoEm(track, s) {
+  const z = zonaEm(track.etapa, s)
+  if (!z.contramao) return null
+  const hw = track.meiaLargura(s)
+  const ac = z.acostamento ?? 4.5
+  const meia = z.contramao.meiaLargura ?? hw
+  const dentro = hw + ac + (z.contramao.canteiro ?? 4)
+  return {
+    ...z.contramao,
+    dentro,                         // borda perto do canteiro (desvio positivo)
+    fora: dentro + meia * 2,        // borda de fora
+    centro: dentro + meia,
+    meia,
+  }
+}
+
+function constroiContramao(track, matAsfalto) {
+  const asf = { pos: [], uv: [], idx: [] }
+  const fr = {}
+  const saida = []
+  let k = 0
+  const fecha = () => {
+    const m = malha(asf, matAsfalto, true)
+    if (m) { m.renderOrder = 1; m.name = 'contramao'; saida.push(m) }
+    asf.pos = []; asf.uv = []; asf.idx = []; k = 0
+  }
+  for (let s = 0; s <= track.comprimento; s += DS) {
+    const cm = contramaoEm(track, s)
+    if (!cm) { fecha(); continue }
+    if (asf.pos.length / 3 > 4000) {
+      // pedaço cheio: fecha e começa outro repetindo a última estação (costura)
+      const ultP = asf.pos.slice(-6), ultU = asf.uv.slice(-4)
+      fecha()
+      asf.pos.push(...ultP); asf.uv.push(...ultU); k = 1
+    }
+    track.getFrame(s, fr)
+    const y = fr.y - 0.16 + 0.03
+    const a = -cm.fora, b = -cm.dentro
+    asf.pos.push(fr.x + fr.rightX * a, y, fr.z + fr.rightZ * a, fr.x + fr.rightX * b, y, fr.z + fr.rightZ * b)
+    // de trás pra frente pra quem vem: a textura corre ao contrário, igual
+    const v = -s / 9
+    asf.uv.push(0, v, 1, v)
+    if (k > 0) {
+      const q = k * 2, p = q - 2
+      asf.idx.push(p, p + 1, q, p + 1, q + 1, q)
+    }
+    k++
+  }
+  fecha()
+  return saida
 }
 
 // ---------------------------------------------------------------- construção
@@ -251,17 +632,18 @@ export function constroiPista(track, etapa) {
 
       // -------- chão --------
       corTerreno(etapa, s, cor)
-      const esq = perfilChao(etapa, s, hw, 0, fr.curvatura)
-      const dir = perfilChao(etapa, s, hw, 1, fr.curvatura)
+      const esq = perfilChao(track, s, hw, 0, fr.curvatura, Y)
+      const dir = perfilChao(track, s, hw, 1, fr.curvatura, Y)
       // da borda de fora pra dentro à esquerda, depois de dentro pra fora à direita
       const pts = [
-        ...esq.slice(1).reverse().map(([d, h]) => [-d, Y + h]),
-        ...dir.slice(1).map(([d, h]) => [d, Y + h]),
+        ...esq.slice(1).reverse().map(([d, h, areia]) => [-d, Y + h, areia]),
+        ...dir.slice(1).map(([d, h, areia]) => [d, Y + h, areia]),
       ]
-      for (const [off, yy] of pts) {
+      for (const [off, yy, areia] of pts) {
         cha.pos.push(X + rx * off, yy, Z + rz * off)
         const d = 1 + (rand() - 0.5) * 0.09
-        cha.col.push(cor.r * d, cor.g * d, cor.b * d)
+        const c = areia ? AREIA : cor
+        cha.col.push(c.r * d, c.g * d, c.b * d)
       }
       if (k > 0) {
         const b = k * NPTS, p = b - NPTS
@@ -279,10 +661,39 @@ export function constroiPista(track, etapa) {
     if (chaMesh) { chaMesh.renderOrder = 0; grupo.add(chaMesh) }
   }
 
+  // -------- pista do outro sentido, onde a estrada é dupla --------
+  for (const m of constroiContramao(track, matAsfalto)) grupo.add(m)
+
+  // -------- forro: um chão baixo e largo embaixo de tudo --------
+  // Onde as fitas de chão de dois trechos não se encontram (miolo de grampo), o que
+  // aparece pelo buraco é terra lá embaixo, não o céu.
+  {
+    const m = mapaDeDono(track)
+    const fr = {}
+    let minY = Infinity
+    for (let s = 0; s <= track.comprimento; s += 50) minY = Math.min(minY, track.getFrame(s, fr).y)
+    const w = m.W * CELULA_FOLGA + 4000, h = m.H * CELULA_FOLGA + 4000
+    const g = new THREE.PlaneGeometry(w, h, 1, 1).rotateX(-Math.PI / 2)
+    const corForro = new THREE.Color(COR_FORRO)
+    const cols = []
+    for (let i = 0; i < g.attributes.position.count; i++) cols.push(corForro.r, corForro.g, corForro.b)
+    g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3))
+    const forro = new THREE.Mesh(g, matChao)
+    forro.position.set(m.x0 + (m.W * CELULA_FOLGA) / 2, minY - FUNDO_FORRO, m.z0 + (m.H * CELULA_FOLGA) / 2)
+    forro.renderOrder = -1
+    grupo.add(forro)
+  }
+
+  // -------- lagos, rios e mar --------
+  const matAgua = new THREE.MeshBasicMaterial({ vertexColors: true, fog: true })
+  for (const m of constroiAguas(track, matAgua)) grupo.add(m)
+  /** o jogo chama a cada quadro: a água reflete o céu da hora */
+  grupo.userData.atualizaAgua = (paleta) => corDaAgua(paleta, matAgua.color)
+
   grupo.userData.dispose = () => {
     grupo.traverse((o) => o.geometry?.dispose())
     texAsf.dispose(); texTerra.dispose()
-    matAsfalto.dispose(); matTerra.dispose(); matChao.dispose(); matAcost.dispose()
+    matAsfalto.dispose(); matTerra.dispose(); matChao.dispose(); matAcost.dispose(); matAgua.dispose()
   }
   return grupo
 }

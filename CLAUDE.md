@@ -31,8 +31,15 @@ HUD amarelo/quase-preto.
    three vai ao contrário; é fácil errar o sinal.
 4. **Convenção dos modelos**: nariz em −Z, traseira em +Z, +X é a direita do
    carro, chão em y = 0.
-5. **Cenário é dado, não código.** Peças novas entram em `src/world/props.js`;
-   onde elas ficam é o array `cenario` da etapa.
+5. **Cenário é dado, não código.** Peças novas entram em `src/world/props.js`
+   (os marcos grandes moram em `src/world/marcos/`, um arquivo por região, e são
+   registrados no `FABRICAS` do props.js); onde elas ficam é o array `cenario`
+   da etapa. Regra com `marco: 'id'` vira malha própria, com menos névoa, e
+   pode ter `vivos` (partes que se mexem). Prop só entra n'água com `agua: true`.
+   Lago, rio e mar são o array `aguas` da etapa; o trânsito é `frota`, `onda`
+   e `contramao` na zona. Prédio tem a fachada em +Z: `fachadaPraPista: true`
+   vira ela pra estrada dos dois lados. Os ajudantes de modelagem (`barra`,
+   `ripa`, `pano`, `janelasAcesas`…) ficam em `src/world/kit.js`.
 6. **As constantes de condução ficam todas em `TUNING`** (`src/entities/player.js`).
    Nada de número mágico espalhado.
 7. Cor por vértice + `flatShading` em tudo que é cenário, pra cair em dois
@@ -44,11 +51,21 @@ Não dá pra julgar este jogo lendo o código. Sempre:
 
 - `npm run dev`, e tire foto com o puppeteer-core instalado no scratchpad
   (`shot.mjs`, `garagem.mjs` — veja o histórico de sessões).
-- `?s=10200` pula pro metro da etapa · `?auto=1` pilota sozinho ·
+- `?etapa=2` abre noutra etapa (a ordem está em `src/world/stages/index.js`;
+  cada etapa tem `horaInicial`/`horaFinal` e um `cartaoFim` que aparece na
+  troca) · `?s=10200` pula pro metro da etapa · `?auto=1` pilota sozinho ·
   `?cor=d2322c` pinta o Uno · `?cam=3` abre numa câmera ·
   `F3` mostra os números crus.
 - `dev/carro.html?carro=uno&ang=22&elev=12&dist=6` é a garagem. `ang=0` é por
   trás, `180` de frente.
+- `dev/marcos.html?marco=cataVento&ang=200&noite=1` é a vitrine de qualquer
+  peça do cenário · `?marco=gasometro` no jogo começa 800 m antes dele.
+- `node dev/enquadramento.mjs` diz por quantos metros cada marco fica no
+  quadro antes de passar. Abaixo de 600 m a estrada não aponta pra ele: mexa
+  nos segmentos, não no marco.
+- `node dev/sobreposicao.mjs` acusa chão de um trecho boiando por cima de
+  outro. Mexeu nos segmentos? Rode. Sobra só costura (poucos pontos por
+  trecho); centenas de pontos é pista passando por cima de pista.
 - Mexeu na física? Rode o teste headless de física antes de olhar na tela —
   ele mede 0–100, topo, resposta do volante, centrífuga, ladeira e fora-de-pista.
 
@@ -57,22 +74,22 @@ Não dá pra julgar este jogo lendo o código. Sempre:
 A ideia é que cada trecho tenha cara própria — estrada, trânsito, cenário e
 conversa diferentes.
 
-| # | Trecho | Ideia |
-|---|---|---|
-| 1 | **Porto Alegre** | cidade funda, prédios colados, saída pelo Guaíba |
-| 2 | **Viamão** | a curva errada; deserto Mad Max, estrada de terra, pouco trânsito |
-| 3 | **volta pra Porto Alegre** | engarrafamento pesado, pare-e-siga |
-| 4 | **Canoas** | pista estreita, obra eterna |
-| 5 | **Cachoeirinha** | — |
-| 6 | **Freeway (Gravataí → Osório)** | várias faixas, rápido e cheio de carro |
-| 7 | **Maquiné** | serra, curvas, mata |
-| 8 | **Tramandaí e as praias** | litoral norte, reta, veraneio |
-| 9 | **Torres** | as torres de pedra, fronteira |
-| 10 | **Sombrio** | entra em SC |
-| 11 | **Tubarão** | — |
-| 12 | **Praia do Rosa** | costa bonita, curvas |
-| 13 | **Palhoça** | — |
-| 14 | **ponte pra Florianópolis** | chegada |
+| # | Trecho | Ideia | Marcos |
+|---|---|---|---|
+| 1 | **Porto Alegre** | cidade funda e variada, saída pela orla do Guaíba | Beira-Rio na beira d'água, Gasômetro, Mercado, Catedral, Casa de Cultura, Viaduto da Borges, antenas do Morro Santa Teresa |
+| 2 | **Viamão** | a curva errada; deserto Mad Max, estrada de terra, quase ninguém | Igreja Matriz, Lagoa dos Patos e Farol de Itapuã ("o mar!") |
+| 3 | **volta pra Porto Alegre** | engarrafamento pesado, pare-e-siga | Trensurb do lado, Rodoviária, Arena do Grêmio e Ponte do Guaíba |
+| 4 | **Canoas** | BR-116 cheia e lenta, obra eterna | Aeroporto Salgado Filho com avião baixando, Laçador na entrada dele |
+| 5 | **Cachoeirinha** | movimentado | ponte do Rio Gravataí, banhado, fábricas, cegonha |
+| 6 | **Freeway (Gravataí → Osório)** | várias faixas, cheio mas fluindo | pedágio, arrozais, Lagoa dos Barros, Parque Eólico, Morro de Osório |
+| 7 | **Maquiné** | serra, curvas, mata | a parada pra comer (entre etapas), bananal, Lagoa dos Quadros, túnel |
+| 8 | **Tramandaí e as praias** | litoral norte, reta, veraneio | plataforma de pesca, barra do rio, dunas, guaritas |
+| 9 | **Torres** | as torres de pedra, fronteira | torres de basalto, Morro do Farol, Ilha dos Lobos, ponte do Mampituba |
+| 10 | **Sombrio** | entra em SC | arrozais, Lagoa do Sombrio |
+| 11 | **Tubarão** | — | termelétrica, Ponte Anita Garibaldi, botos de Laguna |
+| 12 | **Praia do Rosa** | costa bonita, curvas | costões, baleia, surfe |
+| 13 | **Palhoça** | engarrafamento de chegada | Morro do Cambirela |
+| 14 | **ponte pra Florianópolis** | chegada, de noite | Hercílio Luz acesa ao lado |
 
 Dá pra agrupar vários num mesmo "etapa" enquanto o jogo é pequeno; o que não
 pode é perder a ordem nem o caráter de cada um.
@@ -101,7 +118,7 @@ Uma fala pode ter resposta (`resposta`), formando um bate-papo curto.
 src/
   core/      laço de passo fixo, entrada, debug
   world/     track.js (matemática) · trackBuilder.js (malhas) · scenery.js
-             props.js (39 peças) · sky.js (céu + clima) · stages/
+             props.js (peças) · marcos/ (marcos por região) · clima.js · stages/
   entities/  player.js (condução) · traffic.js · car/ (Uno + populares)
   render/    camera.js (as quatro câmeras) · particulas.js
   ui/        hud.js · dialogue.js · hud.css
@@ -122,3 +139,8 @@ src/
   presas no carro leem `uno.matrixWorld`, então ela precisa estar atualizada
   antes de `camRig.update`.
 - O dia passa: amanhecer → dia → entardecer → noite, com chuva de vez em quando.
+- A parada pra comer em Maquiné acontece **entre etapas**: a 2 termina entrando
+  na parada, a 3 começa saindo dela de barriga cheia. Ninguém para dirigindo.
+- Estádio aparece com nome e cor do clube, nunca escudo; piada de Gre-Nal é
+  sempre espelhada (o pai é "da Suíça").
+- Pista contrária (`contramao`) é só paisagem: ninguém bate em quem vem.

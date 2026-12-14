@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Marcos — Toca pra Floripa</title>
+  <style>
+    html,body{margin:0;height:100%;background:#2a1838;overflow:hidden;
+      font-family:system-ui,sans-serif;color:#fff6ef}
+    canvas{display:block}
+    #info{position:fixed;left:14px;top:12px;font-size:13px;line-height:1.7;
+      background:rgba(0,0,0,.45);padding:10px 14px;border-radius:6px;max-width:60ch}
+    b{color:#ffd21e}
+  </style>
+</head>
+<body>
+  <div id="info"></div>
+  <script type="module">
+    // Vitrine de uma peça do cenário, sozinha, como a garagem faz com os carros.
+    //   ?marco=gasometro&ang=30&elev=12&dist=0   (dist 0 = enquadra sozinho)
+    //   &noite=1 acende só o emissivo, pra ver janela e luz
+    import * as THREE from 'three'
+    import { PROPS, ALTURA_PROP } from '/src/world/props.js'
+    import { rnd } from '/src/world/geo.js'
+
+    const q = new URLSearchParams(location.search)
+    const qual = q.get('marco') ?? 'gasometro'
+    const ang = Number(q.get('ang') ?? 215) * Math.PI / 180   // 0 = por trás, 180 = de frente
+    const elev = Number(q.get('elev') ?? 14) * Math.PI / 180
+    const noite = q.get('noite') === '1'
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true })
+    renderer.setSize(innerWidth, innerHeight)
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
+    renderer.outputColorSpace = THREE.SRGBColorSpace
+    document.body.appendChild(renderer.domElement)
+
+    const scene = new THREE.Scene()
+    scene.background = new THREE.Color(noite ? 0x10142e : 0x8a4a7a)
+    const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.5, 6000)
+
+    scene.add(new THREE.HemisphereLight(0xffb8d4, 0x6a4a75, noite ? 0.25 : 1.5))
+    scene.add(new THREE.AmbientLight(0xffd9c0, noite ? 0.1 : 0.45))
+    const sol = new THREE.DirectionalLight(0xffd2a0, noite ? 0.2 : 2.2)
+    sol.position.set(6, 9, 7); scene.add(sol)
+
+    // ?arquivo=poa carrega src/world/marcos/poa.js direto (peça ainda não registrada)
+    let fab = PROPS[qual]
+    if (q.get('arquivo')) {
+      const mod = await import(new URL(`../src/world/marcos/${q.get("arquivo")}.js`, location.href).href)
+      const f = mod[qual]
+      if (f) fab = (rand, opts) => {
+        const original = Math.random
+        Math.random = rand
+        try { return f(rand, opts) } finally { Math.random = original }
+      }
+    }
+    const info = document.getElementById('info')
+    if (!fab) {
+      info.innerHTML = `<b>${qual}</b> não existe.<br>` + Object.keys(PROPS).join(' · ')
+      window.__pronto = true
+      throw new Error('marco desconhecido')
+    }
+    const r = fab(rnd(7), {})
+    const fosco = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })
+    const emissivo = new THREE.MeshBasicMaterial({ vertexColors: true })
+    const peca = new THREE.Group()
+    if (r.fosco) peca.add(new THREE.Mesh(r.fosco, fosco))
+    if (r.emissivo) peca.add(new THREE.Mesh(r.emissivo, emissivo))
+    const vivos = []
+    for (const v of r.vivos ?? []) {
+      const pivo = new THREE.Group()
+      pivo.position.set(v.pivo?.x ?? 0, v.pivo?.y ?? 0, v.pivo?.z ?? 0)
+      if (v.fosco) pivo.add(new THREE.Mesh(v.fosco, fosco))
+      if (v.emissivo) pivo.add(new THREE.Mesh(v.emissivo, emissivo))
+      peca.add(pivo)
+      vivos.push({ pivo, update: v.update })
+    }
+    scene.add(peca)
+
+    const cx = new THREE.Box3().setFromObject(peca)
+    const tam = cx.getSize(new THREE.Vector3())
+    const centro = cx.getCenter(new THREE.Vector3())
+    const raio = Math.max(tam.x, tam.y, tam.z)
+
+    const chao = new THREE.Mesh(
+      new THREE.CircleGeometry(raio * 1.6, 48).rotateX(-Math.PI / 2),
+      new THREE.MeshLambertMaterial({ color: 0x4a3356 }))
+    chao.position.y = -0.02
+    scene.add(chao)
+    const grade = new THREE.GridHelper(Math.ceil(raio * 2 / 10) * 10, Math.ceil(raio * 2 / 10), 0x7a5a8a, 0x5a3f6a)
+    scene.add(grade)
+
+    let tris = 0
+    peca.traverse(o => { if (o.isMesh && o.geometry) {
+      const g = o.geometry
+      tris += (g.index ? g.index.count : g.attributes.position.count) / 3
+    }})
+    info.innerHTML =
+      `<b>${qual}</b> · ${Math.round(tris).toLocaleString()} triângulos` +
+      (vivos.length ? ` · ${vivos.length} parte(s) viva(s)` : '') + `<br>` +
+      `largura <b>${tam.x.toFixed(1)}</b> m · fundo <b>${tam.z.toFixed(1)}</b> m · altura <b>${tam.y.toFixed(1)}</b> m` +
+      (ALTURA_PROP[qual] ? ` (tabela: ${ALTURA_PROP[qual]})` : '') + `<br>` +
+      `base em y = <b>${cx.min.y.toFixed(2)}</b> m · frente em +Z<br>` +
+      `?marco=nome &amp;ang= &amp;elev= &amp;dist= &amp;noite=1`
+
+    const dist = Number(q.get('dist') ?? 0) || raio * 1.9
+    camera.position.set(
+      centro.x + Math.sin(ang) * Math.cos(elev) * dist,
+      centro.y + Math.sin(elev) * dist,
+      centro.z + Math.cos(ang) * Math.cos(elev) * dist)
+    camera.lookAt(centro.x, centro.y, centro.z)
+
+    addEventListener('resize', () => {
+      renderer.setSize(innerWidth, innerHeight)
+      camera.aspect = innerWidth / innerHeight
+      camera.updateProjectionMatrix()
+    })
+    const ctx = { escuridao: noite ? 1 : 0, clima: null }
+    let t = 0, ultimo = performance.now()
+    function quadro(agora) {
+      const dt = Math.min(0.05, (agora - ultimo) / 1000); ultimo = agora; t += dt
+      for (const v of vivos) v.update?.(v.pivo, t, dt, ctx)
+      renderer.render(scene, camera)
+      requestAnimationFrame(quadro)
+    }
+    requestAnimationFrame(quadro)
+    window.__pronto = true
+  </script>
+</body>
+</html>

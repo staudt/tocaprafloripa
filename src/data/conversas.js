@@ -247,6 +247,12 @@ export const CONVERSAS = {
       { quem: 'mae', txt: 'Sem o mar.' },
     ] },
     { falas: [
+      { quem: 'guri', txt: 'O Trensurb passou a gente de novo.' },
+      { quem: 'guria', txt: 'Dá pra gente pegar ele?' },
+      { quem: 'pai', txt: 'E deixar o Uno aqui?' },
+      { quem: 'mae', txt: 'Não seria má ideia.' },
+    ] },
+    { falas: [
       { quem: 'guri', txt: 'O caminhão da frente é tão grande que dá sombra.' },
       { quem: 'pai', txt: 'Aproveita. É ar-condicionado grátis.' },
       { quem: 'mae', txt: 'Ar-condicionado do povo.' },
@@ -311,12 +317,6 @@ export const CONVERSAS = {
       { quem: 'pai', txt: 'É sal mineral. Faz bem.' },
     ] },
     { falas: [
-      { quem: 'guri', txt: 'Olha o avião! É da Base Aérea?' },
-      { quem: 'pai', txt: 'Deve ser.' },
-      { quem: 'guria', txt: 'Ele tá mais rápido que nós.' },
-      { quem: 'mae', txt: 'Ele tá mais tudo que nós.' },
-    ] },
-    { falas: [
       { quem: 'guri', txt: 'Por que Cachoeirinha? Cadê a cachoeira?' },
       { quem: 'pai', txt: 'É pequena.' },
       { quem: 'guri', txt: 'Onde?' },
@@ -347,6 +347,61 @@ export const CONVERSAS = {
       { quem: 'pai', txt: 'Tá vendo? Asfalto novinho.' },
       { quem: 'guri', txt: 'Tá com um buraco.' },
       { quem: 'pai', txt: 'Novinho também.' },
+    ] },
+  ],
+
+  // Canoas: BR-116 parada, aeroporto do lado, avião baixando em cima da
+  // estrada, o Trensurb passando a gente, caminhão por todo lado. A família
+  // olha o avião com inveja e o pai defende a estrada.
+  canoas: [
+    { falas: [
+      { quem: 'guri', txt: 'Avião! Tá passando baixinho em cima da gente!' },
+      { quem: 'guria', txt: 'Ele vai pra Floripa?' },
+      { quem: 'pai', txt: 'Vai. E chega antes.' },
+      { quem: 'mae', txt: 'Com menos curva errada.' },
+    ] },
+    { falas: [
+      { quem: 'guria', txt: 'Por que o avião não cai?' },
+      { quem: 'pai', txt: 'Porque ele acredita.' },
+      { quem: 'guri', txt: 'É por causa da asa.' },
+      { quem: 'pai', txt: 'A asa acredita.' },
+    ] },
+    { falas: [
+      { quem: 'guri', txt: 'O trem passou a gente de novo.' },
+      { quem: 'pai', txt: 'Ele tem trilho só pra ele.' },
+      { quem: 'mae', txt: 'E não erra a saída.' },
+    ] },
+    { falas: [
+      { quem: 'guria', txt: 'Pai, na volta a gente pode ir de avião?' },
+      { quem: 'pai', txt: 'E perder tudo isso?' },
+      { quem: 'mae', txt: 'Tudo isso o quê?' },
+      { quem: 'pai', txt: 'A experiência.' },
+    ] },
+    { falas: [
+      { quem: 'guri', txt: 'Aquele avião em cima da coluna não voa mais?' },
+      { quem: 'pai', txt: 'Aposentou. Agora só posa pra foto.' },
+      { quem: 'mae', txt: 'Que nem tu na praia.' },
+    ] },
+    { falas: [
+      { quem: 'radio', txt: 'Aeroporto informa: voo pra Florianópolis no horário.' },
+      { quem: 'guri', txt: 'Eles chegam em quarenta minutos.' },
+      { quem: 'pai', txt: 'Mas não viram a Lagoa dos Patos.' },
+      { quem: 'mae', txt: 'Ninguém devia ter visto.' },
+    ] },
+    { falas: [
+      { quem: 'guria', txt: 'Quanto caminhão!' },
+      { quem: 'guri', txt: 'Contei trinta e um.' },
+      { quem: 'pai', txt: 'É a BR-116. Ela é deles, a gente só visita.' },
+    ] },
+    { falas: [
+      { quem: 'mae', txt: 'Quantas pistas tem essa estrada?' },
+      { quem: 'pai', txt: 'Três pra lá, três pra cá.' },
+      { quem: 'guri', txt: 'E nenhuma andando.' },
+    ] },
+    { falas: [
+      { quem: 'guri', txt: 'Aquele avião tá parado no ar?' },
+      { quem: 'pai', txt: 'É ilusão. Ele tá rápido e a gente tá devagar.' },
+      { quem: 'mae', txt: 'Mais a gente.' },
     ] },
   ],
 
@@ -448,6 +503,91 @@ export const CONVERSAS = {
       { quem: 'guri', txt: 'Eles também tão discutindo?' },
       { quem: 'mae', txt: 'Toda família de estrada discute.' },
       { quem: 'pai', txt: 'É tradição.' },
+    ] },
+  ],
+
+  // Cachoeirinha e Gravataí: avenida, fábrica, caminhão. O pai finalmente
+  // está no caminho certo e não para de lembrar disso.
+  cachoeirinha: [
+    { falas: [
+      { quem: 'pai', txt: 'Viu? Agora tá certo.' },
+      { quem: 'mae', txt: 'Agora.' },
+      { quem: 'pai', txt: 'O importante é o agora.' },
+    ] },
+    { falas: [
+      { quem: 'guri', txt: 'Quanto carro sai dessa fábrica por dia?' },
+      { quem: 'pai', txt: 'Uns mil.' },
+      { quem: 'guri', txt: 'E todos são mais novos que o nosso.' },
+      { quem: 'pai', txt: 'Mas nenhum tem a nossa história.' },
+    ] },
+    { falas: [
+      { quem: 'guria', txt: 'Esse caminhão tá carregando carros?' },
+      { quem: 'guri', txt: 'É a cegonha!' },
+      { quem: 'guria', txt: 'Então os carros nascem de cegonha.' },
+      { quem: 'mae', txt: 'Mais ou menos isso.' },
+    ] },
+    { falas: [
+      { quem: 'mae', txt: 'Liga pra tua mãe e avisa que a gente já saiu de Porto Alegre.' },
+      { quem: 'pai', txt: 'Faz três horas que a gente saiu.' },
+      { quem: 'mae', txt: 'De verdade, agora.' },
+    ] },
+    { falas: [
+      { quem: 'vo', txt: 'Alô? Vocês já tão na praia?' },
+      { quem: 'mae', txt: 'Em Cachoeirinha, mãe.' },
+      { quem: 'vo', txt: 'Cachoeirinha tem praia?' },
+      { quem: 'pai', txt: 'Hoje tudo tem praia.' },
+    ] },
+    { falas: [
+      { quem: 'guri', txt: 'Por que chama Cachoeirinha se não tem cachoeira?' },
+      { quem: 'pai', txt: 'Tinha uma pequenininha.' },
+      { quem: 'guri', txt: 'E onde tá?' },
+      { quem: 'pai', txt: 'Foi pra praia também.' },
+    ] },
+    { falas: [
+      { quem: 'radio', txt: 'Trânsito lento na saída de Gravataí. Paciência, motorista.' },
+      { quem: 'pai', txt: 'Paciência eu tenho. O Uno é que não.' },
+    ] },
+  ],
+
+  // Osório: vento, cata-vento gigante, morro com parapente. A fome bate.
+  osorio: [
+    { falas: [
+      { quem: 'guria', txt: 'Os cata-ventos tão dando tchau!' },
+      { quem: 'guri', txt: 'Eles giram com o vento.' },
+      { quem: 'guria', txt: 'Então o vento tá dando tchau.' },
+    ] },
+    { falas: [
+      { quem: 'guri', txt: 'Quanto mede um cata-vento desses?' },
+      { quem: 'pai', txt: 'Uns cem metros.' },
+      { quem: 'guri', txt: 'Mais alto que o Gasômetro?' },
+      { quem: 'mae', txt: 'Mais alto e mais útil.' },
+    ] },
+    { falas: [
+      { quem: 'guria', txt: 'Tô com fome.' },
+      { quem: 'mae', txt: 'Já, já a gente para em Maquiné.' },
+      { quem: 'guria', txt: 'Já, já é quanto?' },
+      { quem: 'pai', txt: 'É um já e mais um já.' },
+    ] },
+    { falas: [
+      { quem: 'guri', txt: 'O carro tá balançando.' },
+      { quem: 'pai', txt: 'É o vento de Osório.' },
+      { quem: 'mae', txt: 'Segura firme o volante.' },
+      { quem: 'pai', txt: 'Eu e o vento somos amigos.' },
+    ] },
+    { falas: [
+      { quem: 'guria', txt: 'Mãe, eu quero ir voar no morro.' },
+      { quem: 'mae', txt: 'Quando tiver dezoito.' },
+      { quem: 'guria', txt: 'E o pai pode?' },
+      { quem: 'mae', txt: 'O pai nem com cinquenta.' },
+    ] },
+    { falas: [
+      { quem: 'radio', txt: 'Ventos de quarenta quilômetros por hora no litoral norte.' },
+      { quem: 'guri', txt: 'Mais rápido que a gente na volta de Porto Alegre.' },
+    ] },
+    { falas: [
+      { quem: 'mae', txt: 'Que horas são?' },
+      { quem: 'pai', txt: 'Hora de almoçar em Maquiné.' },
+      { quem: 'mae', txt: 'Foi a primeira coisa certa que tu disse hoje.' },
     ] },
   ],
 
@@ -1322,38 +1462,40 @@ export const CONVERSAS = {
 
 // Falas de roteiro, que sempre acontecem naquele ponto da viagem.
 export const ROTEIRO = {
+  // O s de cada fala é ANTES do marco: a conversa tem que acontecer enquanto
+  // ele está na tela (a 100 km/h, 400 m são uns 15 s de fala).
   'poa-viamao': [
     // Saída: o pai já planta a semente da curva errada ("mapa é pra quem não
     // tem instinto"). Lembre disso quando escrever o resto da viagem.
-    { s: 60, falas: [
+    { s: 40, falas: [
       { quem: 'pai', txt: 'Cinto, cuia e coragem. Floripa, aí vamos nós!' },
       { quem: 'guria', txt: 'Pai, já posso perguntar se tá chegando?' },
       { quem: 'pai', txt: 'Filha, a gente nem saiu da rua.' },
       { quem: 'mae', txt: 'Botei o mapa no celular, por precaução.' },
       { quem: 'pai', txt: 'Mapa é pra quem não tem instinto.' },
     ] },
-    // Monumento da cuia.
-    { s: 1180, falas: [
+    // O Beira-Rio na beira do Guaíba. Espelho da fala da Arena, lá no fim:
+    // ninguém ganha o Gre-Nal dentro do Uno.
+    { s: 650, falas: [
+      { quem: 'guri', txt: 'O Beira-Rio! Parece um bolo de noiva.' },
+      { quem: 'mae', txt: 'É o Gigante. Bem na beira do Guaíba.' },
+      { quem: 'guria', txt: 'Pai, tu é colorado?' },
+      { quem: 'pai', txt: 'Hoje eu sou motorista.' },
+    ] },
+    // Monumento da cuia, na orla.
+    { s: 330, falas: [
       { quem: 'guri', txt: 'Olha a cuia gigante!' },
       { quem: 'pai', txt: 'O maior chimarrão do mundo. Falta só a erva.' },
       { quem: 'guria', txt: 'Quem toma tudo isso?' },
       { quem: 'mae', txt: 'Teu pai, se deixar.' },
     ] },
-    // Laçador.
-    { s: 1620, falas: [
-      { quem: 'guri', txt: 'O Laçador! Ele não cansa de ficar parado?' },
-      { quem: 'pai', txt: 'É estátua, filho. Não tem o que cansar.' },
-      { quem: 'guria', txt: 'Ele tá laçando o quê?' },
-      { quem: 'pai', txt: 'A saudade de quem vai embora.' },
-      { quem: 'mae', txt: 'Tá poético hoje.' },
-    ] },
-    // Entrada em Canoas.
-    { s: 2600, falas: [
-      { quem: 'guri', txt: 'Canoas! Por que se chama Canoas?' },
-      { quem: 'pai', txt: 'Porque antigamente o povo ia de canoa.' },
-      { quem: 'guri', txt: 'E agora?' },
-      { quem: 'pai', txt: 'Agora vai de Uno. Remando do mesmo jeito.' },
-      { quem: 'mae', txt: 'Remando e desviando de buraco.' },
+    // Centro: a Casa de Cultura, rosa.
+    { s: 1500, falas: [
+      { quem: 'guria', txt: 'Aquele prédio rosa é casa de boneca?' },
+      { quem: 'mae', txt: 'É a Casa de Cultura. Era um hotel.' },
+      { quem: 'guri', txt: 'O do Mario Quintana! A gente leu na escola.' },
+      { quem: 'pai', txt: 'Eles passarão, eu passarinho.' },
+      { quem: 'mae', txt: 'Tu passa é no sinal vermelho.' },
     ] },
     // Saiu da cidade.
     { s: 4300, falas: [
@@ -1372,20 +1514,128 @@ export const ROTEIRO = {
       { quem: 'pai', txt: 'Eu não errei. A estrada é que mudou de lugar.' },
     ] },
     // O pórtico enferrujado de Viamão: começa o deserto.
-    { s: 9400, falas: [
+    { s: 9150, falas: [
       { quem: 'guri', txt: 'BEM-VINDO A VIAMÃO. A placa tá toda enferrujada.' },
       { quem: 'pai', txt: 'Charme rústico.' },
       { quem: 'guria', txt: 'Pai, o chão virou terra.' },
       { quem: 'pai', txt: 'É a natureza dando as boas-vindas.' },
       { quem: 'mae', txt: 'É a natureza pedindo pra voltar.' },
     ] },
-    // Fim da etapa: o mar está perto.
-    { s: 13200, falas: [
-      { quem: 'guria', txt: 'Pai, tô sentindo cheiro de mar!' },
-      { quem: 'guri', txt: 'Ela tá certa. Eu também.' },
-      { quem: 'pai', txt: 'Viu? Eu disse que o atalho funcionava.' },
-      { quem: 'mae', txt: 'Funcionou pelo caminho mais comprido do mundo.' },
-      { quem: 'pai', txt: 'Mas funcionou.' },
+    // A Lagoa dos Patos aparece: a guria acha que chegou no mar.
+    { s: 12750, falas: [
+      { quem: 'guria', txt: 'O MAR! Pai, olha o mar!' },
+      { quem: 'mae', txt: 'É a Lagoa dos Patos, filha.' },
+      { quem: 'guri', txt: 'Lagoa? Não dá pra ver o outro lado!' },
+      { quem: 'pai', txt: 'Viu? Eu disse que o atalho dava na água.' },
+      { quem: 'mae', txt: 'Na água errada.' },
+    ] },
+    // A Arena, já de volta e parados. Espelho do Beira-Rio.
+    { s: 21900, falas: [
+      { quem: 'guria', txt: 'Olha, outro estádio! Esse é azul.' },
+      { quem: 'guri', txt: 'É a Arena. Do outro time.' },
+      { quem: 'guria', txt: 'Pai, tu é gremista?' },
+      { quem: 'pai', txt: 'Hoje eu sou motorista. Parado.' },
+    ] },
+    // A Ponte do Guaíba, com o vão que sobe.
+    { s: 22650, falas: [
+      { quem: 'guria', txt: 'Aquela ponte tem duas torres. É um castelo?' },
+      { quem: 'pai', txt: 'É a ponte velha. O meio dela sobe pro navio passar.' },
+      { quem: 'guri', txt: 'E se subir com a gente em cima?' },
+      { quem: 'mae', txt: 'Aí a gente vira navio.' },
+    ] },
+    // Entrada em Canoas (depois da volta, como manda a ordem da viagem).
+    { s: 23050, falas: [
+      { quem: 'guri', txt: 'Canoas! Por que se chama Canoas?' },
+      { quem: 'pai', txt: 'Porque antigamente o povo ia de canoa.' },
+      { quem: 'guri', txt: 'E agora?' },
+      { quem: 'pai', txt: 'Agora vai de Uno. Remando do mesmo jeito.' },
+      { quem: 'mae', txt: 'Remando e desviando de buraco.' },
+    ] },
+    // O Laçador, na entrada do aeroporto: quem vai embora passa por ele.
+    { s: 23330, falas: [
+      { quem: 'guri', txt: 'O Laçador! Ele não cansa de ficar parado?' },
+      { quem: 'pai', txt: 'É estátua, filho. Não tem o que cansar.' },
+      { quem: 'guria', txt: 'Ele tá laçando o quê?' },
+      { quem: 'pai', txt: 'A saudade de quem vai embora.' },
+      { quem: 'mae', txt: 'Tá poético hoje.' },
+    ] },
+  ],
+  'cachoeirinha-maquine': [
+    // saída: o pai cobra a razão que acha que teve
+    { s: 40, falas: [
+      { quem: 'pai', txt: 'Cachoeirinha! Daqui é só reto.' },
+      { quem: 'mae', txt: 'Tu disse isso em Viamão.' },
+      { quem: 'pai', txt: 'Em Viamão eu tava testando o Uno.' },
+    ] },
+    // a ponte do Gravataí, com o banhado e as garças
+    { s: 1150, falas: [
+      { quem: 'guri', txt: 'Olha as garças no banhado!' },
+      { quem: 'mae', txt: 'É o Rio Gravataí.' },
+      { quem: 'guria', txt: 'Elas tão de meia branca.' },
+      { quem: 'pai', txt: 'Meia e perna, filha. É tudo perna.' },
+    ] },
+    // a fábrica e a cegonha
+    { s: 3550, falas: [
+      { quem: 'guri', txt: 'Um caminhão cheio de carro novinho!' },
+      { quem: 'pai', txt: 'É a cegonha. Saindo da fábrica.' },
+      { quem: 'guria', txt: 'E cadê os bebês?' },
+      { quem: 'mae', txt: 'Os carrinhos são os bebês, filha.' },
+    ] },
+    // o pedágio
+    { s: 5850, falas: [
+      { quem: 'pai', txt: 'Pedágio. Alguém tem trocado?' },
+      { quem: 'mae', txt: 'Eu sempre tenho.' },
+      { quem: 'guri', txt: 'Por que a gente paga pra andar?' },
+      { quem: 'pai', txt: 'Pra andar mais rápido.' },
+      { quem: 'mae', txt: 'Em teoria.' },
+    ] },
+    // o arrozal
+    { s: 7150, falas: [
+      { quem: 'guria', txt: 'Que grama verdinha!' },
+      { quem: 'mae', txt: 'É arroz, filha.' },
+      { quem: 'guri', txt: 'Arroz nasce dentro d\'água?' },
+      { quem: 'pai', txt: 'Nasce e cresce. Igual a peixe.' },
+    ] },
+    // a Lagoa dos Barros, colada na pista
+    { s: 13750, falas: [
+      { quem: 'guria', txt: 'O MAR! Agora é o mar!' },
+      { quem: 'mae', txt: 'É a Lagoa dos Barros.' },
+      { quem: 'guria', txt: 'Vocês sempre dizem que não é o mar.' },
+      { quem: 'pai', txt: 'Uma hora vai ser. Confia.' },
+    ] },
+    // o parque eólico
+    { s: 17150, falas: [
+      { quem: 'guri', txt: 'Os cata-ventos gigantes!' },
+      { quem: 'pai', txt: 'É o parque eólico. Energia do vento.' },
+      { quem: 'guria', txt: 'E quem sopra?' },
+      { quem: 'mae', txt: 'Osório. A cidade dos bons ventos.' },
+    ] },
+    // o morro com parapente
+    { s: 19900, falas: [
+      { quem: 'guri', txt: 'Tem gente voando lá no morro!' },
+      { quem: 'pai', txt: 'Parapente.' },
+      { quem: 'mae', txt: 'Nem pensar.' },
+      { quem: 'pai', txt: 'Eu não falei nada.' },
+      { quem: 'mae', txt: 'Pensou.' },
+    ] },
+    // BR-101, rumo a Maquiné
+    { s: 21700, falas: [
+      { quem: 'mae', txt: 'Agora pega a 101 até Maquiné.' },
+      { quem: 'pai', txt: 'Eu sei o caminho.' },
+      { quem: 'mae', txt: 'Hoje tu sabe.' },
+    ] },
+    // bananas na beira da estrada
+    { s: 22350, falas: [
+      { quem: 'guria', txt: 'Banana! Pai, banana!' },
+      { quem: 'pai', txt: 'A gente vai almoçar já, já.' },
+      { quem: 'guri', txt: 'Banana é sobremesa, então.' },
+    ] },
+    // a parada: a guria finalmente vai ao banheiro
+    { s: 23900, falas: [
+      { quem: 'mae', txt: 'Ali, a parada. Encosta.' },
+      { quem: 'pai', txt: 'Eu ia encostar.' },
+      { quem: 'guria', txt: 'BANHEIRO!' },
+      { quem: 'guri', txt: 'Pastel!' },
     ] },
   ],
 }

@@ -15,18 +15,18 @@ import * as THREE from 'three'
  */
 
 export const CAM = {
-  atras: 2.35,           // m atrás do carro — perto, o carro manda na tela
-  altura: 2.05,          // m acima da pista — alto o bastante pra ver a estrada
-  olharFrente: 17,       // m à frente do carro que a câmera mira
-  olharAltura: 0.20,     // mira baixa: joga o horizonte pra cima do quadro
+  atras: 5.7,            // m atrás do centro do carro: ele aparece inteiro, grande, embaixo
+  altura: 2.9,           // m acima da pista — de cima, como jogo de corrida
+  olharFrente: 14,       // m à frente do carro que a câmera mira
+  olharAltura: -0.15,    // mira baixa: joga o horizonte pro terço de cima do quadro
 
   suaveLento: 0.20,      // tempo de resposta parado
   suaveRapido: 0.085,    // tempo de resposta a toda
   seguirLateral: 0.74,   // 1 = cola no carro, 0 = fica no meio da pista
   colaEm: 11,            // metros de desvio onde o seguimento já é total
 
-  fovBase: 60,
-  fovTopo: 80,
+  fovBase: 58,
+  fovTopo: 68,           // abre pouco: aberto demais o Uno vira um pontinho a toda
   fovTurbo: 6,
 
   inclina: 0.055,        // rolagem da câmera contra a direção
@@ -34,7 +34,7 @@ export const CAM = {
   antecipaForca: 680,   // metros de desvio da mira por rad/m de curvatura
 
   tremorBase: 0.035,
-  recuo: 0.3,            // afasta um tiquinho com a velocidade (era o que
+  recuo: 0.25,           // afasta um tiquinho com a velocidade (era o que
                          // ia afastando o Uno conforme a viagem embalava)
 
   // Pisa-fundo: a câmera recua e sobe um pouco enquanto o turbo está ligado.
@@ -187,7 +187,12 @@ export class Cameras {
     const tb = this.turboSuave
     const db = this.derrapaSuave
 
-    const sCam = player.s - CAM.atras * z - CAM.recuo * fv
+    // A suavização (logo abaixo) deixa a câmera v·tau metros pra trás a toda — a
+    // 150 km/h eram uns 3,5 m, e o Uno sumia no meio da tela. Mira-se esse tanto
+    // à frente: na reta a distância fica a mesma em qualquer velocidade, e na
+    // curva a varrida de lado continua inteira.
+    const tau = CAM.suaveLento + (CAM.suaveRapido - CAM.suaveLento) * Math.min(1, fv)
+    const sCam = player.s + player.v * tau - CAM.atras * z - CAM.recuo * fv
       - CAM.turboAtras * tb - CAM.turboSoco * this.soco - CAM.derrapaAtras * db
     // Longe do meio da pista a câmera cola no carro: com o seguimento parcial
     // fixo, no limite do fora-de-pista o Uno saía pela beirada da tela. Pela
@@ -203,7 +208,7 @@ export class Cameras {
     _alvo.y += CAM.altura + (z - 1) * 0.9 + fv * 0.18 + CAM.turboAltura * tb + CAM.derrapaAltura * db
 
     // ---- ponto de mira: à frente do carro, puxado pela curva que vem ----
-    const sMira = player.s + CAM.olharFrente + fv * 6
+    const sMira = player.s + player.v * tau / 1.5 + CAM.olharFrente + fv * 6
     const kFrente = tr.curvaturaEm(player.s + CAM.antecipa)
     const xMira = player.x * (0.5 + 0.5 * colado) + kFrente * CAM.antecipaForca
     tr.mundo(sMira, xMira, _olhar)
@@ -214,7 +219,6 @@ export class Cameras {
       this.mira.copy(_olhar)
       this.iniciada = true
     } else {
-      const tau = CAM.suaveLento + (CAM.suaveRapido - CAM.suaveLento) * Math.min(1, fv)
       const a = 1 - Math.exp(-dt / tau)
       this.pos.lerp(_alvo, a)
       this.mira.lerp(_olhar, Math.min(1, a * 1.5))

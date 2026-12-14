@@ -23,35 +23,35 @@ export const HORAS = [
     sol: '#cdd8ff', solBorda: '#8a99d8', solAlt: 0.42, solTam: 0.030, listras: 0,
     nuvem: '#2a2a52', nuvemEsc: '#15152e',
     luz: '#6f82c8', luzI: 0.30, ceuH: '#3a4a8a', chaoH: '#141427', hemiI: 0.50, amb: 0.14,
-    estrelas: 1, nevoa: [200, 1400] },
+    estrelas: 1, nevoa: [200, 1400], cumulos: 0.35, faixasNuvem: 0.5 },
 
   { h: 5.1, nome: 'amanhecer',
     topo: '#1b2a60', meio: '#6a4a92', horizonte: '#e07a6a', baixo: '#ffb07a',
     sol: '#fff0b0', solBorda: '#ff9a5a', solAlt: 0.020, solTam: 0.145, listras: 1,
     nuvem: '#ffa8a0', nuvemEsc: '#6a4a7a',
     luz: '#ffc89a', luzI: 1.15, ceuH: '#ffb0b8', chaoH: '#5a4a6a', hemiI: 1.10, amb: 0.34,
-    estrelas: 0.3, nevoa: [90, 820] },
+    estrelas: 0.3, nevoa: [90, 820], cumulos: 0.55, faixasNuvem: 1 },
 
   { h: 7.6, nome: 'manhã',
-    topo: '#2f6fd0', meio: '#62a8e8', horizonte: '#bfe0f5', baixo: '#ffe8c8',
+    topo: '#3c8be6', meio: '#7cc3f4', horizonte: '#d2eefb', baixo: '#fff0d8',
     sol: '#fffbe8', solBorda: '#ffe8a0', solAlt: 0.30, solTam: 0.055, listras: 0,
-    nuvem: '#ffffff', nuvemEsc: '#9fc0dd',
+    nuvem: '#ffffff', nuvemEsc: '#b2cde6',
     luz: '#fff4de', luzI: 2.10, ceuH: '#bcdcf5', chaoH: '#7a8a6a', hemiI: 1.50, amb: 0.50,
-    estrelas: 0, nevoa: [200, 1700] },
+    estrelas: 0, nevoa: [200, 1700], cumulos: 1, faixasNuvem: 0.2 },
 
   { h: 12.5, nome: 'meio-dia',
-    topo: '#1f62c8', meio: '#4e98e0', horizonte: '#b4dcf2', baixo: '#e8f2f8',
+    topo: '#2f88ea', meio: '#6cbcf5', horizonte: '#cdeefc', baixo: '#f2f8fb',
     sol: '#ffffff', solBorda: '#ffeec0', solAlt: 0.72, solTam: 0.040, listras: 0,
-    nuvem: '#ffffff', nuvemEsc: '#a8c4dc',
+    nuvem: '#ffffff', nuvemEsc: '#b4cfe6',
     luz: '#fffdf6', luzI: 2.45, ceuH: '#cfe6f8', chaoH: '#8a8a70', hemiI: 1.60, amb: 0.55,
-    estrelas: 0, nevoa: [280, 1900] },
+    estrelas: 0, nevoa: [280, 1900], cumulos: 1, faixasNuvem: 0.15 },
 
   { h: 16.6, nome: 'tarde',
     topo: '#3f5aa0', meio: '#a874ac', horizonte: '#f59a72', baixo: '#ffc98a',
     sol: '#fff2b8', solBorda: '#ffa854', solAlt: 0.185, solTam: 0.10, listras: 0.35,
     nuvem: '#ffc0a8', nuvemEsc: '#8a5a86',
     luz: '#ffd9a0', luzI: 2.25, ceuH: '#ffd0b8', chaoH: '#7a6a60', hemiI: 1.35, amb: 0.48,
-    estrelas: 0, nevoa: [170, 1400] },
+    estrelas: 0, nevoa: [170, 1400], cumulos: 0.85, faixasNuvem: 0.6 },
 
   // esta é a paleta das imagens de referência
   { h: 19.2, nome: 'entardecer',
@@ -59,26 +59,26 @@ export const HORAS = [
     sol: '#ffe24a', solBorda: '#ff9a4d', solAlt: 0.055, solTam: 0.170, listras: 1,
     nuvem: '#ff9ec2', nuvemEsc: '#8e3f82',
     luz: '#ffd2a0', luzI: 2.35, ceuH: '#ffb8d4', chaoH: '#8a6a95', hemiI: 1.45, amb: 0.50,
-    estrelas: 0, nevoa: [120, 1050] },
+    estrelas: 0, nevoa: [120, 1050], cumulos: 0.55, faixasNuvem: 1 },
 
   { h: 20.4, nome: 'boca da noite',
     topo: '#190d3c', meio: '#4a1f6b', horizonte: '#b4407e', baixo: '#ff7e5a',
     sol: '#ffd36a', solBorda: '#ff6a4d', solAlt: -0.045, solTam: 0.200, listras: 1,
     nuvem: '#c0609a', nuvemEsc: '#4a1f55',
     luz: '#ff8f6a', luzI: 1.05, ceuH: '#c4609a', chaoH: '#2e1a44', hemiI: 0.85, amb: 0.33,
-    estrelas: 0.4, nevoa: [110, 950] },
+    estrelas: 0.4, nevoa: [110, 950], cumulos: 0.45, faixasNuvem: 1 },
 
   { h: 21.8, nome: 'noite',
     topo: '#070a24', meio: '#101a44', horizonte: '#243060', baixo: '#3a3a6e',
     sol: '#dce6ff', solBorda: '#8a9ad8', solAlt: 0.38, solTam: 0.034, listras: 0,
     nuvem: '#2e3360', nuvemEsc: '#171a38',
     luz: '#7f92d8', luzI: 0.42, ceuH: '#46588f', chaoH: '#17172c', hemiI: 0.60, amb: 0.17,
-    estrelas: 1, nevoa: [190, 1300] },
+    estrelas: 1, nevoa: [190, 1300], cumulos: 0.35, faixasNuvem: 0.5 },
 ]
 
 const CHAVES_COR = ['topo', 'meio', 'horizonte', 'baixo', 'sol', 'solBorda', 'nuvem', 'nuvemEsc',
   'luz', 'ceuH', 'chaoH']
-const CHAVES_NUM = ['solAlt', 'solTam', 'listras', 'luzI', 'hemiI', 'amb', 'estrelas']
+const CHAVES_NUM = ['solAlt', 'solTam', 'listras', 'luzI', 'hemiI', 'amb', 'estrelas', 'cumulos', 'faixasNuvem']
 
 const suave = (t) => t * t * (3 - 2 * t)
 
@@ -138,10 +138,21 @@ precision highp float;
 varying vec3 vDir;
 
 uniform vec3 cTopo, cMeio, cHorizonte, cBaixo, cSol, cSolBorda, cNuvem, cNuvemEscura;
-uniform float solAltura, solTam, solAzimute, listras, estrelas, nublado;
+uniform float solAltura, solTam, solAzimute, listras, estrelas, nublado, cumulos, faixasNuvem, tempo;
 
 float suave(float a, float b, float x) { return smoothstep(a, b, x); }
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float ruidoV(vec2 p) {
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+             mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+float fbm(vec2 p) {
+  float v = 0.0, a = 0.5;
+  for (int i = 0; i < 4; i++) { v += a * ruidoV(p); p = p * 2.03 + vec2(17.1, 9.2); a *= 0.5; }
+  return v;
+}
 
 void main() {
   vec3 d = normalize(vDir);
@@ -190,7 +201,24 @@ void main() {
     n = max(n, banda * recorte * (0.92 - fi * 0.11));
   }
   float alto = suave(0.06, 0.32, h);
-  cor = mix(cor, mix(cNuvemEscura, cNuvem, alto), n * (0.75 + nublado * 0.22));
+  cor = mix(cor, mix(cNuvemEscura, cNuvem, alto), n * (0.75 + nublado * 0.22) * faixasNuvem);
+
+  // ---- cúmulos: bolas de algodão espalhadas, em dois tons chapados ----
+  // projeta a direção num teto de nuvens; perto do horizonte elas se achatam e somem
+  if (h > 0.0 && cumulos > 0.01) {
+    vec2 q = d.xz / (h + 0.09) * 0.85 + vec2(tempo * 0.012, tempo * 0.004);
+    float forma = fbm(q * 0.55) + 0.35 * fbm(q * 2.1);
+    float corte = mix(0.86, 0.6, clamp(cumulos * 0.6 + nublado, 0.0, 1.0));
+    float c = suave(corte, corte + 0.05, forma);
+    // luz por cima, sombra na barriga: compara com a forma um tico abaixo
+    float barriga = fbm((q + vec2(0.0, 0.22)) * 0.55) + 0.35 * fbm((q + vec2(0.0, 0.22)) * 2.1);
+    float sombra = suave(corte + 0.02, corte + 0.16, barriga);
+    vec3 tom = mix(cNuvem, cNuvemEscura, floor(sombra * 2.0 + 0.5) * 0.5);
+    // sol por trás: borda acesa
+    tom += cSol * pow(max(0.0, frente), 24.0) * 0.35;
+    float some = suave(0.015, 0.11, h) * (1.0 - suave(0.55, 0.95, h) * 0.6);
+    cor = mix(cor, tom, c * some * cumulos * 0.95);
+  }
 
   float ruido = fract(sin(dot(d.xy * 437.7, vec2(12.9898, 78.233))) * 43758.5453);
   cor += (ruido - 0.5) * 0.012;
@@ -288,6 +316,9 @@ export class Clima {
       listras: { value: 1 },
       estrelas: { value: 0 },
       nublado: { value: 0 },
+      cumulos: { value: 1 },
+      faixasNuvem: { value: 1 },
+      tempo: { value: 0 },
     }
 
     this.mesh = new THREE.Mesh(
@@ -336,6 +367,8 @@ export class Clima {
     u.listras.value = p.listras
     u.estrelas.value = p.estrelas
     u.nublado.value = this.chuva
+    u.cumulos.value = p.cumulos
+    u.faixasNuvem.value = p.faixasNuvem
 
     this.sol.color.copy(p.luz); this.sol.intensity = p.luzI
     this.hemi.color.copy(p.ceuH); this.hemi.groundColor.copy(p.chaoH)
@@ -362,12 +395,22 @@ export class Clima {
   }
 
   update(dt, cam, player, rumo = 0) {
-    if (!this.horaTravada) this.hora += (player.v * dt / KM_POR_DIA) * 24
+    if (!this.horaTravada) {
+      const e = this.etapa
+      if (e?.horaFinal != null && player.track) {
+        // cada etapa cobre um pedaço do dia: a hora é a fração da estrada já feita
+        const f = Math.min(1, Math.max(0, player.s / player.track.comprimento))
+        this.hora = e.horaInicial + (e.horaFinal - e.horaInicial) * f
+      } else {
+        this.hora += (player.v * dt / KM_POR_DIA) * 24
+      }
+    }
     if (!this.chuvaTravada) {
       this.chuvaAlvo = this._chuvaDaEtapa(player.s)
       this.chuva += (this.chuvaAlvo - this.chuva) * Math.min(1, dt * 0.7)
     }
     this._aplica()
+    this.uniforms.tempo.value += dt
 
     this.mesh.position.copy(cam.position)
     const az = rumo * 0.25 + 0.18

@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { DS, anguloDoRumo } from './track.js'
 import { rnd, junta, pinta } from './geo.js'
-import { zonaEm, alturaDoChao } from './trackBuilder.js'
+import { zonaEm, alturaDoChao, aguaEm, contramaoEm } from './trackBuilder.js'
 
 /**
  * Semeia o cenário ao longo da pista e assa tudo em poucos meshes.
@@ -43,6 +43,12 @@ export function constroiCenario(track, etapa, PROPS, { texturaPainel } = {}) {
   for (let i = 0; i < nChunks; i++) baldes.push({ fosco: [], emissivo: [] })
   const baldesFundo = Array.from({ length: Math.ceil(track.comprimento / CHUNK_FUNDO) + 1 }, () => [])
 
+  // marcos: mesmos dois materiais, mas a névoa pega só uma parte
+  const matMarco = comMenosNevoa(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }))
+  const matMarcoEmissivo = comMenosNevoa(new THREE.MeshBasicMaterial({ vertexColors: true, fog: true }))
+  const marcos = []          // { id, s, lateral, pos } — pra ferramenta de enquadramento e ?marco=
+  const vivos = []           // partes que se mexem: pá de cata-vento, avião, trem, luz piscando
+
   const rand = rnd(etapa.semente ?? 11)
   const fr = {}
   const paineis = []
@@ -68,7 +74,23 @@ export function constroiCenario(track, etapa, PROPS, { texturaPainel } = {}) {
     const giro = (opts.giro ?? 0) + anguloDoRumo(fr.rumo) + (opts.encara ? Math.PI : 0)
     // o chão longe da pista sobe e desce: assenta o prop no terreno de verdade
     // (em cima do asfalto, p.ex. pórtico, a função devolve 0)
-    const yExtra = (opts.y ?? 0) + alturaDoChao(track, etapa, s, lateral)
+    let chao = alturaDoChao(track, etapa, s, lateral)
+
+    // Dentro d'água só entra o que foi feito pra isso (ponte, plataforma,
+    // ilha): o resto do roteiro semeia "ambos os lados" sem saber da margem.
+    const agua = aguaEm(track, s, lateral)
+    if (agua != null) {
+      if (!opts.agua) { r.fosco?.dispose?.(); r.emissivo?.dispose?.(); return }
+      chao = Math.max(chao, agua)
+    }
+    // Nem em cima da pista do outro sentido (o 'centro' é pórtico e viaduto, passa por cima)
+    if (lateral < 0 && !opts.sobrePista) {
+      const cm = contramaoEm(track, s)
+      if (cm && -lateral > cm.dentro - 2 && -lateral < cm.fora + 2) {
+        r.fosco?.dispose?.(); r.emissivo?.dispose?.(); return
+      }
+    }
+    const yExtra = (opts.y ?? 0) + chao
 
     _v.set(fr.x + fr.rightX * lateral, fr.y + yExtra, fr.z + fr.rightZ * lateral)
     _e.set(0, giro, 0, 'YXZ')
@@ -81,6 +103,34 @@ export function constroiCenario(track, etapa, PROPS, { texturaPainel } = {}) {
     // vale pros morros de fundo, que são enormes e tapam o horizonte inteiro.
     if (FUNDO.has(nome) && eixo.invade(_v.x, _v.z, Math.abs(lateral) - FOLGA_MORRO)) {
       r.fosco?.dispose?.(); r.emissivo?.dispose?.()
+      return
+    }
+
+    // Marco (Beira-Rio, aeroporto, ponte...): malha própria, fora do pedaço de
+    // 500 m, com menos névoa — tem que aparecer de longe, feito silhueta.
+    if (opts.marco) {
+      const peca = new THREE.Group()
+      peca.name = 'marco:' + opts.marco
+      peca.matrixAutoUpdate = false
+      peca.matrix.copy(_m)
+      peca.matrixWorldNeedsUpdate = true
+      if (r.fosco) peca.add(new THREE.Mesh(r.fosco, matMarco))
+      if (r.emissivo) { const e = new THREE.Mesh(r.emissivo, matMarcoEmissivo); e.renderOrder = 2; peca.add(e) }
+      for (const v of r.vivos ?? []) {
+        const pivo = new THREE.Group()
+        pivo.position.set(v.pivo?.x ?? 0, v.pivo?.y ?? 0, v.pivo?.z ?? 0)
+        if (v.fosco) pivo.add(new THREE.Mesh(v.fosco, matMarco))
+        if (v.emissivo) pivo.add(new THREE.Mesh(v.emissivo, matMarcoEmissivo))
+        peca.add(pivo)
+        vivos.push({ s, pivo, update: v.update, fase: rand() * 10 })
+      }
+      grupo.add(peca)
+      marcos.push({ id: opts.marco, s, lateral, pos: _v.clone() })
+      if (r.painel && opts.texto) {
+        const p = r.painel
+        const pv = new THREE.Vector3(p.x ?? 0, p.y ?? 0, p.z ?? 0).applyMatrix4(_m)
+        paineis.push({ pos: pv, giro, painel: p, texto: opts.texto, escala: esc })
+      }
       return
     }
 
@@ -190,11 +240,48 @@ export function constroiCenario(track, etapa, PROPS, { texturaPainel } = {}) {
     }
   }
 
+  grupo.userData.marcos = marcos
+  /**
+   * Anima as partes vivas dos marcos. Longe (em s) elas nem são desenhadas.
+   * Cada `update(pivo, t, dt, ctx)` mexe só no próprio pivô.
+   */
+  let t = 0
+  const ctx = { escuridao: 0, clima: null }
+  grupo.userData.atualizaVivos = (dt, sJogador, clima) => {
+    t += dt
+    ctx.clima = clima
+    ctx.escuridao = clima?.escuridao ?? 0
+    for (const v of vivos) {
+      const perto = Math.abs(v.s - sJogador) < JANELA_VIVOS
+      v.pivo.visible = perto
+      if (perto) v.update?.(v.pivo, t + v.fase, dt, ctx)
+    }
+  }
+
   grupo.userData.dispose = () => {
     grupo.traverse((o) => { o.geometry?.dispose(); if (o.material?.map) o.material.map.dispose() })
-    matFosco.dispose(); matEmissivo.dispose()
+    matFosco.dispose(); matEmissivo.dispose(); matMarco.dispose(); matMarcoEmissivo.dispose()
   }
   return grupo
+}
+
+const JANELA_VIVOS = 3000     // m pra frente e pra trás em que as partes vivas rodam
+const NEVOA_MARCO = 0.6       // quanto da névoa normal os marcos levam
+
+/**
+ * Troca o pedaço de névoa do shader por um que pega só NEVOA_MARCO dela: o
+ * marco fica como silhueta enevoada no horizonte em vez de sumir.
+ */
+function comMenosNevoa(mat) {
+  mat.onBeforeCompile = (sh) => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <fog_fragment>', /* glsl */`
+#ifdef USE_FOG
+  float fogFactor = smoothstep( fogNear, fogFar, vFogDepth ) * ${NEVOA_MARCO.toFixed(2)};
+  gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );
+#endif`)
+  }
+  mat.customProgramCacheKey = () => 'marco-menos-nevoa'
+  return mat
 }
 
 /**
@@ -238,6 +325,10 @@ function gradeDaPista(track) {
 
 /** peças com braço/frente (poste, placa) viram pra encarar o asfalto */
 function giraPorLado(regra, lado) {
+  // prédio de cidade: a fachada (+Z do modelo) vira pro asfalto, dos dois lados
+  if (regra.fachadaPraPista && lado !== 'centro') {
+    return { ...regra, giro: (regra.giro ?? 0) + (lado === 'dir' ? -Math.PI / 2 : Math.PI / 2) }
+  }
   if (!regra.apontaPista || lado !== 'dir') return regra
   return { ...regra, giro: (regra.giro ?? 0) + Math.PI }
 }

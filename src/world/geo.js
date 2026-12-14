@@ -89,10 +89,10 @@ export function cunha(w, h, d, cor, opts) {
     -hw, 0, hd, hw, 0, hd, 0, h, hd,
     // trás
     hw, 0, -hd, -hw, 0, -hd, 0, h, -hd,
-    // lado esq
-    -hw, 0, -hd, 0, h, -hd, 0, h, hd, -hw, 0, -hd, 0, h, hd, -hw, 0, hd,
+    // lado esq (anti-horário visto de fora)
+    -hw, 0, -hd, 0, h, hd, 0, h, -hd, -hw, 0, -hd, -hw, 0, hd, 0, h, hd,
     // lado dir
-    hw, 0, hd, 0, h, hd, 0, h, -hd, hw, 0, hd, 0, h, -hd, hw, 0, -hd,
+    hw, 0, hd, 0, h, -hd, 0, h, hd, hw, 0, hd, hw, 0, -hd, 0, h, -hd,
     // base
     -hw, 0, -hd, hw, 0, -hd, hw, 0, hd, -hw, 0, -hd, hw, 0, hd, -hw, 0, hd,
   ]

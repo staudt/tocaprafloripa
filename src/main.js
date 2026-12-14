@@ -6,14 +6,14 @@ import { Track, anguloDoRumo } from './world/track.js'
 import { constroiPista, zonaEm } from './world/trackBuilder.js'
 import { constroiCenario } from './world/scenery.js'
 import { Clima } from './world/clima.js'
-import { etapa1 } from './world/stages/etapa1.js'
+import { ETAPAS } from './world/stages/index.js'
 import { PROPS } from './world/props.js'
 import { Player, TUNING } from './entities/player.js'
 import { Transito } from './entities/traffic.js'
 import { criaUno, CORES_UNO } from './entities/car/unoMille.js'
 import { POPULARES } from './entities/car/populares.js'
 import { animaRodas, texturaTexto } from './entities/car/carFactory.js'
-import { Cameras, VISOES } from './render/camera.js'
+import { Cameras, VISOES, CAM } from './render/camera.js'
 import { Particulas, FumacaDePneu, MarcasDePneu } from './render/particulas.js'
 import { Hud } from './ui/hud.js'
 import { Dialogo, Marcos } from './ui/dialogue.js'
@@ -21,12 +21,19 @@ import { Som } from './audio/engine.js'
 
 // ---------------------------------------------------------------- parâmetros de URL
 const params = new URLSearchParams(location.search)
-const sInicial = Number(params.get('s') ?? 0) || 0
+let sInicial = Number(params.get('s') ?? 0) || 0
+const marcoPedido = params.get('marco')   // ?marco=beiraRio começa 800 m antes dele
 const corEscolhida = params.get('cor')
 const horaPedida = params.has('hora') ? Number(params.get('hora')) : null
 const chuvaPedida = params.has('chuva') ? Number(params.get('chuva')) : null
 const autoPiloto = params.get('auto') === '1'   // só pra tirar foto e conferir cenário
 const camPedida = params.has('cam') ? Number(params.get('cam')) - 1 : null
+let etapaIdx = Math.max(0, Math.min(ETAPAS.length - 1, (Number(params.get('etapa')) || 1) - 1))
+// ?marco=pedagio sozinho acha em que etapa o marco mora
+if (marcoPedido && !params.has('etapa')) {
+  const i = ETAPAS.findIndex((e) => e.cenario.some((r) => r.marco === marcoPedido))
+  if (i >= 0) etapaIdx = i
+}
 
 // ---------------------------------------------------------------- renderer
 const canvas = document.getElementById('game')
@@ -50,13 +57,15 @@ addEventListener('resize', redimensiona)
 redimensiona()
 
 // ---------------------------------------------------------------- mundo
-const etapa = etapa1
-const track = new Track(etapa)
+// Tudo o que depende da etapa é `let`: no fim de uma, montaEtapa() desmonta
+// pista, cenário e trânsito e monta os da próxima, sem recarregar a página.
+let etapa = ETAPAS[etapaIdx]
+let track = new Track(etapa)
 const clima = new Clima(scene, { hora: horaPedida ?? etapa.horaInicial ?? 5.4, etapa })
 if (horaPedida !== null) clima.horaTravada = true
 if (chuvaPedida !== null) { clima.chuva = chuvaPedida; clima.chuvaTravada = true }
 
-const pista = constroiPista(track, etapa)
+let pista = constroiPista(track, etapa)
 scene.add(pista)
 
 /** painéis de texto das placas e do pórtico */
@@ -85,7 +94,12 @@ function texturaPainel(texto, painel) {
   return texturaTexto(itens, { w, h, bg: '#1f6b4a' })
 }
 
-const cenario = constroiCenario(track, etapa, PROPS, { texturaPainel })
+let cenario = constroiCenario(track, etapa, PROPS, { texturaPainel })
+if (marcoPedido) {
+  const m = cenario.userData.marcos.find((k) => k.id === marcoPedido)
+  if (m) sInicial = Math.max(0, m.s - (m.antes ?? 800))
+  else console.warn('marco desconhecido:', marcoPedido, cenario.userData.marcos.map((k) => k.id))
+}
 scene.add(cenario)
 
 // ---------------------------------------------------------------- jogador
@@ -153,17 +167,70 @@ const particulas = new Particulas(scene, 560)
 const marcas = new MarcasDePneu(scene)
 const fumaca = new FumacaDePneu(particulas, marcas)
 
-const transito = new Transito(scene, track, POPULARES, { etapa })
+let transito = new Transito(scene, track, POPULARES, { etapa })
 transito.reinicia(sInicial)
 
 // ---------------------------------------------------------------- interface
-const hud = new Hud(etapa, track)
-const dialogo = new Dialogo({
+let hud = new Hud(etapa, track, etapaIdx)
+let dialogo = new Dialogo({
   etapa, el: document.getElementById('hud-falas'), carro: uno, camera,
 })
-const marcos = new Marcos(etapa.entradas, document.getElementById('hud-marco'))
+let marcos = new Marcos(etapa.entradas, document.getElementById('hud-marco'))
 dialogo.sincroniza(sInicial)
 marcos.sincroniza(sInicial)
+
+// ---------------------------------------------------------------- troca de etapa
+const cortina = document.getElementById('cortina')
+let trocando = false
+
+/** Desmonta a etapa atual e monta a de índice `i`, com o carro em `s0`. */
+function montaEtapa(i, s0 = 0) {
+  scene.remove(pista); pista.userData.dispose?.()
+  scene.remove(cenario); cenario.userData.dispose?.()
+  for (const c of [...transito.ativos, ...transito.contra]) transito._solta(c)
+
+  etapaIdx = i
+  etapa = ETAPAS[i]
+  track = new Track(etapa)
+  pista = constroiPista(track, etapa)
+  scene.add(pista)
+  cenario = constroiCenario(track, etapa, PROPS, { texturaPainel })
+  scene.add(cenario)
+
+  player.track = track
+  player.reset(s0)
+  camRig.track = track
+  camRig.encaixa(player, uno)
+  transito = new Transito(scene, track, POPULARES, { etapa })
+  transito.reinicia(s0)
+  clima.etapa = etapa
+  if (!clima.horaTravada) clima.hora = etapa.horaInicial ?? clima.hora
+  marcas.limpa?.()
+
+  hud = new Hud(etapa, track, i)
+  dialogo.limpa?.()
+  dialogo = new Dialogo({ etapa, el: document.getElementById('hud-falas'), carro: uno, camera })
+  marcos = new Marcos(etapa.entradas, document.getElementById('hud-marco'))
+  dialogo.sincroniza(s0)
+  marcos.sincroniza(s0)
+  if (import.meta.env?.DEV) Object.assign(window.__jogo, { player, track, etapa, transito })
+}
+
+/** No fim da etapa: cartão em tela cheia, troca por baixo dele, e segue. */
+function fimDeEtapa() {
+  if (trocando) return
+  trocando = true
+  const cartao = etapa.cartaoFim ?? { titulo: 'Fim da etapa', sub: '' }
+  const proxima = etapaIdx + 1 < ETAPAS.length ? etapaIdx + 1 : null
+  cortina.querySelector('.cortina-titulo').textContent = cartao.titulo
+  cortina.querySelector('.cortina-sub').textContent = proxima === null
+    ? (cartao.subFinal ?? 'a viagem continua na próxima versão') : cartao.sub
+  cortina.classList.add('on')
+  setTimeout(() => {
+    montaEtapa(proxima ?? 0, 0)
+    setTimeout(() => { cortina.classList.remove('on'); trocando = false }, 1600)
+  }, 1400)
+}
 
 const input = new Input()
 const debug = new Debug()
@@ -193,6 +260,7 @@ function update(dt) {
   }
   player.molhado = clima.molhado
   player.update(dt, input)
+  if (player.s > track.comprimento - 60) fimDeEtapa()
   if (player.trocou) som.trocaMarcha()
   transito.update(dt, player, som)
   dialogo.update(dt, player.s, clima)
@@ -229,6 +297,8 @@ function render(dt, alfa) {
   uno.updateMatrixWorld()
   camRig.update(dt, player, TUNING.vMax, uno, input)
   clima.update(dt, camera, player, _fr.rumo)
+  pista.userData.atualizaAgua(clima.paleta)
+  cenario.userData.atualizaVivos(dt, player.s, clima)
   fumaca.update(dt, player, uno, _fr, corPoeira(player.s))
   particulas.ajustaEscala(camera, renderer.domElement.height)
   particulas.update(dt)
@@ -272,5 +342,5 @@ loop.start()
 
 // ---------------------------------------------------------------- atalhos de dev
 if (import.meta.env?.DEV) {
-  window.__jogo = { player, track, etapa, camRig, VISOES, TUNING, renderer, scene, transito, clima, particulas, marcas, camera, uno, som, input }
+  window.__jogo = { player, track, etapa, camRig, VISOES, CAM, TUNING, renderer, scene, transito, clima, particulas, marcas, camera, uno, som, input }
 }

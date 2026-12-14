@@ -5,7 +5,7 @@ import { DS } from '../world/track.js'
 const N_SEG = 10
 
 export class Hud {
-  constructor(etapa, track) {
+  constructor(etapa, track, indice = 0) {
     this.etapa = etapa
     this.track = track
     this.raiz = document.getElementById('hud')
@@ -22,6 +22,8 @@ export class Hud {
     this.ctx = this.mapa.getContext('2d')
 
     this.elEtapaNome.textContent = etapa.nome
+    const num = document.getElementById('etapa-num')
+    if (num) num.textContent = String(indice + 1)
     this._montaSegmentos()
     this._montaRota()
     this._preparaMapa()

@@ -190,9 +190,11 @@ export function montaCarro({ lataGeo, luzGeo, vidros = [], decalques = [], rodas
     grupo.add(luz)
   }
 
-  for (const v of vidros) {
-    const mesh = new THREE.Mesh(v, m.vidro)
-    grupo.add(mesh)
+  // todos os vidros numa malha só: mesmo material, e o trânsito pesado tem
+  // dezenas de carros — cada vidro solto era um draw call a mais
+  if (vidros.length) {
+    const g = vidros.length > 1 ? junta(vidros) : vidros[0]
+    if (g) grupo.add(new THREE.Mesh(g, m.vidro))
   }
 
   for (const d of decalques) grupo.add(d)
