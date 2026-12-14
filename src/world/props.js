@@ -231,14 +231,15 @@ function viaduto(rand) {
 function muro(rand) {
   const f = []
   const conc = 0xa9a193
-  f.push(caixa(8, 2.5, 0.4, conc, { y: 1.25, variacao: 0.05 }))
-  f.push(caixa(8.1, 0.25, 0.55, mul(conc, 0.85), { y: 2.62 }))
-  for (const x of [-3.9, 0, 3.9]) f.push(caixa(0.5, 2.5, 0.45, mul(conc, 0.92), { x, y: 1.25 }))
+  f.push(caixa(0.4, 2.5, 8, conc, { y: 1.25, variacao: 0.05 }))
+  f.push(caixa(0.55, 0.25, 8.1, mul(conc, 0.85), { y: 2.62 }))
+  for (const z of [-3.9, 0, 3.9]) f.push(caixa(0.45, 2.5, 0.5, mul(conc, 0.92), { z, y: 1.25 }))
   const tinta = [0xc4513e, 0x3f8f8a, 0xd6a53a, 0x7a5ca8, 0x4e7fb5, 0xd47aa0]
   const n = 3 + Math.floor(rand() * 2)
   for (let i = 0; i < n; i++) {
     f.push(placa(ent(rand, 1.0, 2.4), ent(rand, 0.6, 1.3), esc(rand, tinta), {
-      x: ent(rand, -3, 3), y: ent(rand, 0.8, 1.9), z: 0.235 + i * 0.002, rz: ent(rand, -0.08, 0.08),
+      z: ent(rand, -3, 3), y: ent(rand, 0.8, 1.9), x: 0.235 + i * 0.002,
+      ry: PI / 2, rz: ent(rand, -0.08, 0.08),
     }))
   }
   return fim(f, [])
@@ -400,6 +401,12 @@ function caixaDagua(rand) {
 }
 
 // ------------------------------------------------------- mobiliário de estrada
+//
+// Peça de fita (muro, cerca, guard-rail, defensa) corre no **Z**, não no X: o
+// cenário gira o prop de modo que -Z aponte pra frente da pista, então o que
+// estiver deitado no X sai atravessado na estrada. Quem tem cara (poste, muro
+// pichado) olha pro **+X** e pede `apontaPista` no roteiro, que vira a peça do
+// lado direito.
 
 // Poste de luz simples com braço curvo para +X; a lâmpada de sódio é emissiva.
 function poste(rand) {
@@ -426,12 +433,12 @@ function posteLuz(rand) {
   return fim(f, e)
 }
 
-// Trecho de 4 m de guard-rail: poste e viga em W (duas lâminas), aço galvanizado. Poste na ponta -X.
+// Trecho de 4 m de guard-rail: poste e viga em W (duas lâminas), aço galvanizado. Poste na ponta -Z.
 function guardrail(rand) {
   const f = []
-  f.push(caixa(0.12, 0.8, 0.1, 0x7d8284, { x: -1.9, y: 0.4, z: -0.04, variacao: 0.04 }))
-  f.push(caixa(4, 0.15, 0.04, 0x9ea3a3, { y: 0.72, z: 0.04, variacao: 0.03 }))
-  f.push(caixa(4, 0.15, 0.04, 0x9ea3a3, { y: 0.5, z: 0.04, variacao: 0.03 }))
+  f.push(caixa(0.1, 0.8, 0.12, 0x7d8284, { x: -0.04, y: 0.4, z: -1.9, variacao: 0.04 }))
+  f.push(caixa(0.04, 0.15, 4, 0x9ea3a3, { x: 0.04, y: 0.72, variacao: 0.03 }))
+  f.push(caixa(0.04, 0.15, 4, 0x9ea3a3, { x: 0.04, y: 0.5, variacao: 0.03 }))
   return fim(f, [])
 }
 
@@ -439,9 +446,9 @@ function guardrail(rand) {
 function defensa(rand) {
   const f = []
   const conc = 0xb8b1a4
-  f.push(caixa(4, 0.25, 0.62, conc, { y: 0.125, variacao: 0.04 }))
-  f.push(cunha(0.6, 0.9, 4, mul(conc, 1.03), { y: 0.25, ry: PI / 2, variacao: 0.04 }))
-  f.push(caixa(4, 0.5, 0.2, mul(conc, 0.95), { y: 0.8, variacao: 0.04 }))
+  f.push(caixa(0.62, 0.25, 4, conc, { y: 0.125, variacao: 0.04 }))
+  f.push(cunha(0.6, 0.9, 4, mul(conc, 1.03), { y: 0.25, variacao: 0.04 }))
+  f.push(caixa(0.2, 0.5, 4, mul(conc, 0.95), { y: 0.8, variacao: 0.04 }))
   return fim(f, [])
 }
 
@@ -472,10 +479,10 @@ function cerca(rand) {
   const f = []
   const mad = esc(rand, [0x7a6248, 0x6e5a44, 0x85694c])
   for (const sx of [-1, 1]) {
-    f.push(caixa(0.14, 1.3, 0.14, mul(mad, 0.9), { x: sx * 2.9, y: 0.65, rz: ent(rand, -0.03, 0.03) }))
+    f.push(caixa(0.14, 1.3, 0.14, mul(mad, 0.9), { z: sx * 2.9, y: 0.65, rz: ent(rand, -0.03, 0.03) }))
   }
   for (const y of [0.4, 0.78, 1.15]) {
-    f.push(caixa(6, 0.1, 0.06, mad, { y, z: 0.1, rz: ent(rand, -0.015, 0.015) }))
+    f.push(caixa(0.06, 0.1, 6, mad, { y, x: 0.1, rx: ent(rand, -0.015, 0.015) }))
   }
   return fim(f, [])
 }

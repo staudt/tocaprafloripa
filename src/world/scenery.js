@@ -47,6 +47,13 @@ export function constroiCenario(track, etapa, PROPS, { texturaPainel } = {}) {
   const fr = {}
   const paineis = []
 
+  // Onde a pista passa, pra valer. Um morro é semeado a tantos metros do eixo
+  // *no s em que nasce*, e isso basta enquanto a estrada segue em frente. Na
+  // meia-volta de Viamão ela dá 180° e volta por trás: o morro que estava a
+  // 300 m da ida fica a 170 m da volta, bem na cara de quem vem — parece que a
+  // estrada entra no morro. Então mede-se a distância à pista INTEIRA.
+  const eixo = gradeDaPista(track)
+
   // ------------------------------------------------- coloca um prop
   const coloca = (nome, s, lateral, opts = {}) => {
     const fab = PROPS[nome]
@@ -69,6 +76,13 @@ export function constroiCenario(track, etapa, PROPS, { texturaPainel } = {}) {
     _s.setScalar(esc)
     if (opts.escalaXYZ) _s.set(...opts.escalaXYZ)
     _m.compose(_v, _q, _s)
+
+    // Morro que chegou mais perto de outro trecho do que do seu não nasce: só
+    // vale pros morros de fundo, que são enormes e tapam o horizonte inteiro.
+    if (FUNDO.has(nome) && eixo.invade(_v.x, _v.z, Math.abs(lateral) - FOLGA_MORRO)) {
+      r.fosco?.dispose?.(); r.emissivo?.dispose?.()
+      return
+    }
 
     const ic = Math.min(nChunks - 1, Math.floor(s / CHUNK))
     for (const k of ['fosco', 'emissivo']) {
@@ -181,6 +195,45 @@ export function constroiCenario(track, etapa, PROPS, { texturaPainel } = {}) {
     matFosco.dispose(); matEmissivo.dispose()
   }
   return grupo
+}
+
+/**
+ * Índice grosseiro do eixo da pista, pra perguntar barato se um ponto está
+ * perto de qualquer trecho dela (e não só do trecho que o semeou).
+ */
+const CELULA = 128          // m, lado da célula
+const FOLGA_MORRO = 25      // m de tolerância antes de considerar invasão
+
+function gradeDaPista(track) {
+  const f = {}
+  const celulas = new Map()
+  for (let s = 0; s <= track.comprimento; s += 10) {
+    track.getFrame(s, f)
+    const k = Math.floor(f.x / CELULA) + ',' + Math.floor(f.z / CELULA)
+    let l = celulas.get(k)
+    if (!l) celulas.set(k, l = [])
+    l.push(f.x, f.z)
+  }
+  return {
+    /** há pista a menos de `limite` metros de (x, z)? */
+    invade(x, z, limite) {
+      if (limite <= 0) return false
+      const lim2 = limite * limite
+      const r = Math.ceil(limite / CELULA)
+      const cx = Math.floor(x / CELULA), cz = Math.floor(z / CELULA)
+      for (let i = -r; i <= r; i++) {
+        for (let j = -r; j <= r; j++) {
+          const l = celulas.get((cx + i) + ',' + (cz + j))
+          if (!l) continue
+          for (let k = 0; k < l.length; k += 2) {
+            const dx = x - l[k], dz = z - l[k + 1]
+            if (dx * dx + dz * dz < lim2) return true
+          }
+        }
+      }
+      return false
+    },
+  }
 }
 
 /** peças com braço/frente (poste, placa) viram pra encarar o asfalto */
