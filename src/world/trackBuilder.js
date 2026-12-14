@@ -11,7 +11,9 @@ import { rnd } from './geo.js'
  */
 
 const CHUNK = 600
+const NPTS = 10              // pontos de controle do chão por estação (5 de cada lado)
 const LARG_CHAO = 620        // vai longe e vira coxilha, pra não aparecer a borda
+const ALTURA_MORROS = 46     // m, crista dos morros no anel de fora
 
 // ---------------------------------------------------------------- texturas
 
@@ -87,6 +89,97 @@ function corTerreno(etapa, s, out) {
   return out
 }
 
+// ---------------------------------------------------------------- relevo
+
+/** Quanto uma zona vale perto da fronteira: mistura suave com a vizinha, pra não virar degrau. */
+const FADE_ZONA = 260
+function mistura(etapa, s, campo, padrao) {
+  const z = etapa.zonas
+  let i = 0
+  while (i < z.length - 1 && s >= z[i].ate) i++
+  const v = (k) => z[k][campo] ?? padrao
+  const suave = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t) }
+  if (i > 0 && s - z[i - 1].ate < FADE_ZONA) {
+    return v(i - 1) + (v(i) - v(i - 1)) * suave((s - z[i - 1].ate + FADE_ZONA) / (2 * FADE_ZONA))
+  }
+  if (i < z.length - 1 && z[i].ate - s < FADE_ZONA) {
+    return v(i) + (v(i + 1) - v(i)) * suave((s - (z[i].ate - FADE_ZONA)) / (2 * FADE_ZONA))
+  }
+  return v(i)
+}
+
+/** ondulação suave do terreno (m), diferente de cada lado (0 = esq, 1 = dir) */
+const relevo = (s, lado) =>
+  Math.sin(s * 0.0017 + lado * 2.1) * 3.4 +
+  Math.sin(s * 0.00061 + lado * 5.7) * 9.0 +
+  Math.sin(s * 0.0043 + lado * 1.3) * 1.1
+
+/**
+ * Morros do fundo, 0..1: cristas arredondadas, mais altas e mais estreitas que o
+ * relevo comum, pra recortar o horizonte. Só mexem nos anéis de fora do chão.
+ */
+const morros = (s, lado) => {
+  const a = Math.sin(s * 0.0029 + lado * 1.9) * 0.5 + 0.5
+  const b = Math.sin(s * 0.0071 + lado * 4.3 + 1.2) * 0.5 + 0.5
+  return Math.pow(a, 2.2) * (0.55 + 0.45 * b)
+}
+
+/**
+ * Pontos de controle do chão de um lado da pista: [distância lateral, desnível].
+ * O desnível é relativo à altura do eixo da pista (Y). É a única fonte de verdade
+ * do terreno: a malha do chão e `alturaDoChao` leem daqui.
+ *
+ * Do lado de dentro de uma curva fechada, os desvios de 600 m passam do centro da
+ * curva e a malha se dobra (vira uma lasca comprida no horizonte). Então, dali pra
+ * fora, o chão é espremido pra caber em ~70 % do raio, e o morro encolhe junto.
+ */
+function perfilChao(etapa, s, hw, lado, k) {
+  const ac = zonaEm(etapa, s).acostamento ?? 4.5
+  const rel = relevo(s, lado) * mistura(etapa, s, 'relevo', 1)
+  const mor = morros(s, lado) * mistura(etapa, s, 'morros', 0.5) * ALTURA_MORROS
+  const o = hw + ac
+  const pts = [
+    [hw, 0],
+    [o, -0.16],
+    [o + 30, rel * 0.22],
+    [o + 170, rel * 1.5 + mor * 0.06],
+    [o + 330, rel * 2.6 + mor * 0.3],
+    [LARG_CHAO, rel * 4.2 + mor],
+  ]
+  const dentro = lado === 1 ? k > 0 : k < 0
+  if (dentro && Math.abs(k) > 1e-5) {
+    const d0 = o + 30
+    const dmax = Math.max(0.7 / Math.abs(k), d0 + 12)
+    const g = Math.min(1, (dmax - d0) / (LARG_CHAO - d0))
+    if (g < 1) {
+      const hg = Math.pow(g, 0.75)
+      for (let i = 3; i < pts.length; i++) {
+        pts[i][0] = d0 + (pts[i][0] - d0) * g
+        pts[i][1] *= hg
+      }
+    }
+  }
+  return pts
+}
+
+/**
+ * Altura do terreno (m) em (s, lateral) RELATIVA à altura do eixo da pista, ou
+ * seja, 0 em cima do asfalto. Quem assenta cenário no chão soma isto ao `fr.y`.
+ * `lateral` < 0 é a esquerda, > 0 a direita (mesma convenção do cenário).
+ */
+export function alturaDoChao(track, etapa, s, lateral) {
+  const d = Math.abs(lateral)
+  const pts = perfilChao(etapa, s, track.meiaLargura(s), lateral < 0 ? 0 : 1, track.curvaturaEm(s))
+  if (d <= pts[0][0]) return 0
+  for (let i = 1; i < pts.length; i++) {
+    if (d <= pts[i][0]) {
+      const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]
+      return y0 + ((y1 - y0) * (d - x0)) / (x1 - x0)
+    }
+  }
+  return pts[pts.length - 1][1]
+}
+
 // ---------------------------------------------------------------- construção
 
 export function constroiPista(track, etapa) {
@@ -103,11 +196,6 @@ export function constroiPista(track, etapa) {
   const rand = rnd(etapa.semente ?? 7)
   const fr = {}
   const cor = new THREE.Color()
-
-  const relevo = (s, lado) =>
-    Math.sin(s * 0.0017 + lado * 2.1) * 3.4 +
-    Math.sin(s * 0.00061 + lado * 5.7) * 9.0 +
-    Math.sin(s * 0.0043 + lado * 1.3) * 1.1
 
   const nEstacoes = track.n - 1
   const porChunk = Math.max(2, Math.round(CHUNK / DS))
@@ -163,13 +251,12 @@ export function constroiPista(track, etapa) {
 
       // -------- chão --------
       corTerreno(etapa, s, cor)
-      const o2 = o + 30
-      const o3 = o + 170
-      const rl = relevo(s, 0) * (z.relevo ?? 1)
-      const rr = relevo(s, 1) * (z.relevo ?? 1)
+      const esq = perfilChao(etapa, s, hw, 0, fr.curvatura)
+      const dir = perfilChao(etapa, s, hw, 1, fr.curvatura)
+      // da borda de fora pra dentro à esquerda, depois de dentro pra fora à direita
       const pts = [
-        [-LARG_CHAO, Y + rl * 4.2], [-o3, Y + rl * 1.5], [-o2, Y + rl * 0.22], [-o, Y - 0.16],
-        [o, Y - 0.16], [o2, Y + rr * 0.22], [o3, Y + rr * 1.5], [LARG_CHAO, Y + rr * 4.2],
+        ...esq.slice(1).reverse().map(([d, h]) => [-d, Y + h]),
+        ...dir.slice(1).map(([d, h]) => [d, Y + h]),
       ]
       for (const [off, yy] of pts) {
         cha.pos.push(X + rx * off, yy, Z + rz * off)
@@ -177,8 +264,8 @@ export function constroiPista(track, etapa) {
         cha.col.push(cor.r * d, cor.g * d, cor.b * d)
       }
       if (k > 0) {
-        const b = k * 8, p = b - 8
-        for (let q = 0; q < 7; q++) {
+        const b = k * NPTS, p = b - NPTS
+        for (let q = 0; q < NPTS - 1; q++) {
           cha.idx.push(p + q, p + q + 1, b + q, p + q + 1, b + q + 1, b + q)
         }
       }

@@ -57,6 +57,14 @@ export function texturaTexto(itens, { w = 512, h = 128, bg = null } = {}) {
     c.textBaseline = 'middle'
     if (it.espaco) c.letterSpacing = `${it.espaco}px`
     c.globalAlpha = it.alpha ?? 1
+    // Encolhe a fonte até a linha caber na largura útil. Sem isso o texto
+    // das placas de rodovia e dos outdoors era cortado nas beiradas.
+    const util = (it.largura ?? 0.92) * w
+    let tam = it.tam ?? 48
+    for (let i = 0; i < 8 && c.measureText(it.txt).width > util; i++) {
+      tam *= Math.max(0.72, util / c.measureText(it.txt).width)
+      c.font = `${it.estilo ?? ''} ${tam}px ${it.fonte ?? '"Arial Black", Impact, sans-serif'}`
+    }
     c.fillText(it.txt, it.x * w, it.y * h)
     c.restore()
   }

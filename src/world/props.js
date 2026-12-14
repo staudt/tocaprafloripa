@@ -808,6 +808,83 @@ function outdoor(rand) {
   return fim(f, e, { painel: { largura: L, altura: A, x: 0, y: yc, z: 0.16 } })
 }
 
+// -------------------------------------------------------------------- morros
+
+/**
+ * Morro de fundo, baratíssimo: um perfil girado em N lados (cada anel é
+ * [fração do raio, fração da altura]) com os vértices sacudidos pelo `rand`.
+ * A saia desce abaixo do chão pra esconder a emenda com o terreno inclinado.
+ * `topo` fecha a crista chata (mesa) em vez de terminar em ponta.
+ * `cor(t, rand)` devolve a cor de uma face a t = 0 (pé) … 1 (cume).
+ */
+function morroGirado(rand, { raio, alt, lados, perfil, topo, tremor, cor }) {
+  const SAIA = 16
+  const aneis = perfil.map(([fr, fa], k) => {
+    const y = fa < 0 ? fa * SAIA : fa * alt
+    const ring = []
+    for (let i = 0; i < lados; i++) {
+      const a = (i / lados) * 2 * PI + ent(rand, -0.12, 0.12)
+      const r = raio * fr * (1 + ent(rand, -tremor, tremor))
+      ring.push([Math.cos(a) * r, y + (fa > 0 ? ent(rand, -0.05, 0.05) * alt : 0), Math.sin(a) * r])
+    }
+    return ring
+  })
+  const pos = [], col = []
+  const c = new THREE.Color()
+  const face = (a, b, d) => {
+    pos.push(...a, ...b, ...d)
+    const tt = Math.max(0, Math.min(1, (a[1] + b[1] + d[1]) / 3 / alt))
+    c.set(cor(tt, rand))
+    for (let q = 0; q < 3; q++) col.push(c.r, c.g, c.b)
+  }
+  for (let k = 0; k < aneis.length - 1; k++) {
+    for (let i = 0; i < lados; i++) {
+      const j = (i + 1) % lados
+      const A = aneis[k][i], B = aneis[k][j], C = aneis[k + 1][j], D = aneis[k + 1][i]
+      face(A, D, B); face(B, D, C)
+    }
+  }
+  const ult = aneis[aneis.length - 1]
+  const T = [0, topo ? ult[0][1] : alt, 0]
+  for (let i = 0; i < lados; i++) face(ult[i], T, ult[(i + 1) % lados])
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
+  g.computeVertexNormals()
+  return g
+}
+
+const _cA = new THREE.Color(), _cB = new THREE.Color()
+const degrade = (a, b, t) => _cA.set(a).lerp(_cB.set(b), t).getHex()
+
+// Morro com mata (Porto Alegre, a volta): arredondado, verde escuro embaixo e mais claro no cume.
+function morroMata(rand) {
+  const raio = ent(rand, 55, 95), alt = ent(rand, 26, 52)
+  const base = esc(rand, [0x3b6a3c, 0x45733a, 0x3a6340])
+  const topo = mul(base, 1.35)
+  const g = morroGirado(rand, {
+    raio, alt, lados: 8, tremor: 0.16,
+    perfil: [[1.18, -1], [1, 0], [0.74, 0.3], [0.44, 0.66], [0.16, 0.92]],
+    cor: (tt, r) => mul(degrade(base, topo, tt), ent(r, 0.86, 1.1)),
+  })
+  return { fosco: g, emissivo: null }
+}
+
+// Morro seco do deserto de Viamão: metade mesa de rocha (cume chato, degraus ocre e ferrugem), metade pelado.
+function morroSeco(rand) {
+  const raio = ent(rand, 45, 85), alt = ent(rand, 24, 48)
+  const mesa = rand() < 0.6
+  const faixas = [0xb98a55, 0x9a5f3c, 0xc9a875, 0xa8703f]
+  const g = morroGirado(rand, {
+    raio, alt, lados: 8, tremor: mesa ? 0.1 : 0.18, topo: mesa,
+    perfil: mesa
+      ? [[1.2, -1], [1, 0], [0.9, 0.3], [0.7, 0.34], [0.64, 0.74], [0.5, 0.78], [0.46, 1]]
+      : [[1.2, -1], [1, 0], [0.7, 0.34], [0.4, 0.7], [0.12, 0.94]],
+    cor: (tt, r) => mul(faixas[Math.min(3, Math.floor(tt * 4.2))], ent(r, 0.9, 1.08)),
+  })
+  return { fosco: g, emissivo: null }
+}
+
 // ------------------------------------------------------------------ catálogo
 
 const FABRICAS = {
@@ -817,6 +894,7 @@ const FABRICAS = {
   arvore, arvoreSeca, palmeira, arbusto, capim, cactus, eucalipto,
   barrilFogo, torreVigia, barraco, pilhaPneus, sucata, tambor, bandeiraRS, cruz, casebre,
   porticoViamao, placaRodovia, outdoor,
+  morroMata, morroSeco,
 }
 
 /** Troca Math.random pelo `rand` durante a fábrica (o geo.js sorteia a variação de cor com ele). */
@@ -844,4 +922,5 @@ export const ALTURA_PROP = {
   arvore: 8, arvoreSeca: 5, palmeira: 9, arbusto: 1.2, capim: 1.2, cactus: 4.6, eucalipto: 17,
   barrilFogo: 2.2, torreVigia: 9.6, barraco: 3.2, pilhaPneus: 1.7, sucata: 2.0, tambor: 0.9, bandeiraRS: 12.4, cruz: 3.2, casebre: 7,
   porticoViamao: 10.2, placaRodovia: 6.3, outdoor: 7.6,
+  morroMata: 52, morroSeco: 48,
 }

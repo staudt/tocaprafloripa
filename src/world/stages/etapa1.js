@@ -25,7 +25,7 @@ export const etapa1 = {
   // marcos mostrados no trilho de progresso do HUD
   marcos: [
     { s: 0, nome: 'POA' },
-    { s: 4300, nome: 'COXILHAS' },
+    { s: 4300, nome: 'LOMBA' },
     { s: 9400, nome: 'VIAMÃO' },
     { s: 15200, nome: 'A VOLTA' },
     { s: 19400, nome: 'POA 2' },
@@ -35,7 +35,7 @@ export const etapa1 = {
   // placas de boas-vindas que aparecem em tela cheia
   entradas: [
     { s: 120, titulo: 'Porto Alegre', sub: 'CAPITAL · RS' },
-    { s: 4400, titulo: 'Coxilhas', sub: 'ISSO AQUI É O RS' },
+    { s: 4400, titulo: 'Lomba do Pinheiro', sub: 'O UNO SENTE A SUBIDA' },
     { s: 9450, titulo: 'Viamão', sub: 'TERRA DE NINGUÉM' },
     { s: 15300, titulo: 'Meia-volta', sub: 'O PAI NÃO ADMITE' },
     { s: 19450, titulo: 'Porto Alegre', sub: 'OUTRA VEZ' },
@@ -47,47 +47,48 @@ export const etapa1 = {
   //   transito     densidade (0 = estrada vazia, 3 = engarrafamento)
   //   transitoMax  teto de carros ao mesmo tempo
   //   transitoRitmo multiplica a velocidade do trânsito (0.3 = pare-e-seque)
+  //   relevo       ondulação do chão perto da pista · morros  altura dos morros do fundo (0 = plano)
   zonas: [
-    { ate: 2300, tema: 'urbano', chao: 0x5c5566, relevo: 0.12, largura: 7.5,
+    { ate: 2300, tema: 'urbano', chao: 0x5c5566, relevo: 0.12, morros: 0.35, largura: 7.5,
       acostamento: 3.2, guardrail: true,
       transito: 1.5, transitoMax: 12, transitoRitmo: 0.85, faixas: 3,
       conversa: 'cidade' },
 
-    { ate: 4300, tema: 'avenida', chao: 0x6b6a58, relevo: 0.25, largura: 7.0,
+    { ate: 4300, tema: 'avenida', chao: 0x6b6a58, relevo: 0.25, morros: 0.2, largura: 7.0,
       acostamento: 4.0, guardrail: true,
       transito: 1.2, transitoMax: 11, transitoRitmo: 0.9, faixas: 3,
       conversa: 'avenida' },
 
-    { ate: 8300, tema: 'campo', chao: 0x5e7a45, relevo: 1.0, largura: 7.5,
+    { ate: 8300, tema: 'campo', chao: 0x5e7a45, relevo: 1.0, morros: 1.0, largura: 7.5,
       acostamento: 5.0, guardrail: true,
       transito: 0.55, transitoMax: 8, transitoRitmo: 1.1, faixas: 3,
       conversa: 'campo' },
 
-    { ate: 9300, tema: 'periferia', chao: 0x7a6a4a, relevo: 0.75, largura: 6.6,
+    { ate: 9300, tema: 'periferia', chao: 0x7a6a4a, relevo: 0.75, morros: 0.8, largura: 6.6,
       acostamento: 4.5, guardrail: false,
       transito: 0.4, transitoMax: 6, transitoRitmo: 0.9, faixas: 2,
       conversa: 'deserto' },
 
     // Viamão: estrada de terra ruim e quase ninguém
-    { ate: 15200, tema: 'deserto', chao: 0xa9793f, relevo: 0.9, largura: 6.2,
+    { ate: 15200, tema: 'deserto', chao: 0xa9793f, relevo: 0.9, morros: 0.9, largura: 6.2,
       acostamento: 6.0, guardrail: false, terra: true,
       transito: 0.18, transitoMax: 4, transitoRitmo: 0.75, faixas: 2,
       conversa: 'deserto' },
 
     // a volta, de cara feia e na chuva
-    { ate: 19400, tema: 'volta', chao: 0x6e7a52, relevo: 0.8, largura: 7.2,
+    { ate: 19400, tema: 'volta', chao: 0x6e7a52, relevo: 0.8, morros: 1.0, largura: 7.2,
       acostamento: 4.5, guardrail: true,
       transito: 0.9, transitoMax: 10, transitoRitmo: 1.0, faixas: 3,
       conversa: 'campo' },
 
     // Porto Alegre de novo, agora parado
-    { ate: 23000, tema: 'engarrafamento', chao: 0x58515f, relevo: 0.1, largura: 7.5,
+    { ate: 23000, tema: 'engarrafamento', chao: 0x58515f, relevo: 0.1, morros: 0.3, largura: 7.5,
       acostamento: 2.6, guardrail: true,
       transito: 3.2, transitoMax: 16, transitoRitmo: 0.34, faixas: 3,
       conversa: 'engarrafamento' },
 
     // Canoas: pista estreita e obra eterna
-    { ate: 99999, tema: 'canoas', chao: 0x6b6a58, relevo: 0.2, largura: 5.4,
+    { ate: 99999, tema: 'canoas', chao: 0x6b6a58, relevo: 0.2, morros: 0.0, largura: 5.4,
       acostamento: 2.2, guardrail: true,
       transito: 1.9, transitoMax: 12, transitoRitmo: 0.6, faixas: 2,
       conversa: 'avenida' },
@@ -136,7 +137,7 @@ export const etapa1 = {
       texto: { estilo: 'outdoor', linhas: ['VAI PRA PRAIA?', 'LEVA O PROTETOR'],
                fundo: '#1f4fa8', cor: '#ffffff', cor2: '#ffd21e' } },
     { prop: 'placaRodovia', s: 2180, lado: 'dir', off: 16,
-      texto: { linhas: ['Canoas  12 km', 'Litoral  104 km'] } },
+      texto: { linhas: ['Canoas 12 km', 'Praia 104 km'] } },
 
     // ============================ CANOAS / AVENIDA (2300 – 4300)
     { prop: 'galpao', lado: 'ambos', off: 36, espalha: 14, cada: 90, de: 2300, ate: 4300,
@@ -148,13 +149,13 @@ export const etapa1 = {
     { prop: 'caixaDagua', s: 3300, lado: 'dir', off: 62 },
     { prop: 'caixaDagua', s: 4050, lado: 'esq', off: 70 },
     { prop: 'telefone', lado: 'dir', off: 14, cada: 300, de: 2400, ate: 4300, chance: 0.6 },
-    { prop: 'outdoor', s: 3450, lado: 'esq', off: 28, giro: Math.PI,
+    { prop: 'outdoor', s: 3450, lado: 'esq', off: 28,
       texto: { estilo: 'outdoor', linhas: ['CANOAS TE AMA', 'VOLTE SEMPRE'],
                fundo: '#8c2d4a', cor: '#ffe9c9', cor2: '#ffffff' } },
     { prop: 'placaRodovia', s: 4120, lado: 'dir', off: 16,
       texto: { linhas: ['Viamão  ←', 'Litoral  →'] } },
 
-    // ============================ COXILHAS (4300 – 8300) — campo aberto
+    // ============================ LOMBA DO PINHEIRO (4300 – 8300) — morro e campo aberto
     { prop: 'eucalipto', lado: 'ambos', off: 24, espalha: 8, cada: 19, de: 4300, ate: 6600,
       escala: [0.85, 1.25], jitter: 0.4, chance: 0.9 },
     { prop: 'arvore', lado: 'ambos', off: 42, espalha: 40, cada: 30, de: 4300, ate: 8300,
@@ -168,9 +169,9 @@ export const etapa1 = {
       jitter: 0.6, giroAleatorio: true, chance: 0.8 },
     { prop: 'igreja', s: 6250, lado: 'esq', off: 76 },
     { prop: 'caixaDagua', s: 5500, lado: 'dir', off: 54 },
-    { prop: 'cruz', s: 7100, lado: 'dir', off: 44, escala: 1.3, y: 6 },
+    { prop: 'cruz', s: 7100, lado: 'dir', off: 44, escala: 1.3 },
     { prop: 'placaRodovia', s: 5450, lado: 'dir', off: 17,
-      texto: { linhas: ['Viamão  38 km', 'Tramandaí  96 km'] } },
+      texto: { linhas: ['Viamão 38 km', 'Tramandaí 96'] } },
     { prop: 'outdoor', s: 6900, lado: 'dir', off: 30,
       texto: { estilo: 'outdoor', linhas: ['ERVA-MATE', 'DO GAÚCHO'],
                fundo: '#1d6b45', cor: '#ffffff', cor2: '#ffd21e' } },
@@ -183,7 +184,7 @@ export const etapa1 = {
     { prop: 'sucata', lado: 'ambos', off: 23, espalha: 10, cada: 58, de: 8400, ate: 13900,
       giroAleatorio: true, chance: 0.75 },
     { prop: 'casebre', lado: 'esq', off: 90, espalha: 60, cada: 24, de: 8600, ate: 9800,
-      jitter: 0.7, giroAleatorio: true, y: 7 },
+      jitter: 0.7, giroAleatorio: true },
 
     // ============================ VIAMÃO (9300 →) — Mad Max
     { prop: 'porticoViamao', s: 9400, lado: 'centro', off: 0,
@@ -205,17 +206,17 @@ export const etapa1 = {
       escala: [0.6, 1.1], chance: 0.6, giroAleatorio: true },
     { prop: 'torreVigia', lado: 'ambos', off: 34, cada: 900, de: 10200, ate: 13500, chance: 0.7 },
     { prop: 'casebre', lado: 'dir', off: 95, espalha: 70, cada: 26, de: 10000, ate: 11600,
-      jitter: 0.7, giroAleatorio: true, y: 9 },
+      jitter: 0.7, giroAleatorio: true },
     { prop: 'caixaDagua', s: 10400, lado: 'dir', off: 78 },
-    { prop: 'cruz', s: 11200, lado: 'esq', off: 60, escala: 1.6, y: 10 },
+    { prop: 'cruz', s: 11200, lado: 'esq', off: 60, escala: 1.6 },
     { prop: 'bandeiraRS', s: 12000, lado: 'dir', off: 26 },
     { prop: 'outdoor', s: 10800, lado: 'dir', off: 30,
       texto: { estilo: 'outdoor', linhas: ['ÁGUA  ·  GASOLINA', 'PERGUNTE O PREÇO'],
                fundo: '#7a3b1f', cor: '#ffe9c9', cor2: '#ff7a3d' } },
     { prop: 'placaRodovia', s: 13200, lado: 'dir', off: 18,
-      texto: { linhas: ['Litoral SC', 'Torres  142 km'] } },
+      texto: { linhas: ['Litoral SC', 'Torres 142km'] } },
     { prop: 'placaRodovia', s: 14900, lado: 'dir', off: 18,
-      texto: { linhas: ['RETORNO', 'Porto Alegre  ←'] } },
+      texto: { linhas: ['RETORNO', 'P. Alegre ←'] } },
 
     // ============================ A VOLTA (15200 – 19400) — na chuva, de cara feia
     { prop: 'arvore', lado: 'ambos', off: 24, espalha: 26, cada: 26, de: 15200, ate: 19400,
@@ -234,7 +235,7 @@ export const etapa1 = {
       texto: { estilo: 'outdoor', linhas: ['VOCÊ ESTÁ INDO', 'PRO LADO ERRADO'],
                fundo: '#6b2d3a', cor: '#ffe9c9', cor2: '#ffd21e' } },
     { prop: 'placaRodovia', s: 18600, lado: 'dir', off: 17,
-      texto: { linhas: ['Porto Alegre  9 km', 'Litoral  →  120 km'] } },
+      texto: { linhas: ['POA 9 km', 'Litoral →'] } },
     { prop: 'igreja', s: 17900, lado: 'esq', off: 64 },
     { prop: 'caixaDagua', s: 16900, lado: 'dir', off: 56 },
 
@@ -274,7 +275,32 @@ export const etapa1 = {
       texto: { estilo: 'outdoor', linhas: ['OBRAS NA PISTA', 'DESDE 1994'],
                fundo: '#a8601c', cor: '#2b1030', cor2: '#ffffff' } },
     { prop: 'placaRodovia', s: 24400, lado: 'dir', off: 14,
-      texto: { linhas: ['Gravataí  18 km', 'Osório  86 km'] } },
+      texto: { linhas: ['Gravataí 18km', 'Osório 86 km'] } },
+
+    // ============================ MORROS DO FUNDO (barato: ~60 tris cada, assam junto)
+    // Porto Alegre: morros com mata (Santa Teresa, Petrópolis); o Guaíba fica à esquerda
+    { prop: 'morroMata', lado: 'dir', off: 340, espalha: 200, cada: 300, de: 0, ate: 2400,
+      jitter: 0.5, giroAleatorio: true, chance: 0.8 },
+    { prop: 'morroMata', lado: 'esq', off: 360, espalha: 160, cada: 330, de: 1500, ate: 2400,
+      jitter: 0.5, giroAleatorio: true, chance: 0.7 },
+    // avenida: quase nada, é plano
+    { prop: 'morroMata', lado: 'dir', off: 420, espalha: 100, cada: 420, de: 2400, ate: 4300,
+      jitter: 0.5, giroAleatorio: true, chance: 0.5 },
+    // Lomba do Pinheiro: é morro mesmo
+    { prop: 'morroMata', lado: 'ambos', off: 290, espalha: 200, cada: 230, de: 4300, ate: 8400,
+      escala: [0.9, 1.4], jitter: 0.5, giroAleatorio: true, chance: 0.85 },
+    // periferia: a mata vai secando
+    { prop: 'morroSeco', lado: 'ambos', off: 300, espalha: 200, cada: 260, de: 8400, ate: 9400,
+      jitter: 0.5, giroAleatorio: true, chance: 0.8 },
+    // Viamão: mesas e pedra pelada de Mad Max
+    { prop: 'morroSeco', lado: 'ambos', off: 300, espalha: 220, cada: 240, de: 9400, ate: 15300,
+      escala: [0.9, 1.5], jitter: 0.5, giroAleatorio: true, chance: 0.8 },
+    // a volta: morro com mata de novo, e cinza de chuva
+    { prop: 'morroMata', lado: 'ambos', off: 300, espalha: 200, cada: 240, de: 15300, ate: 19500,
+      escala: [0.9, 1.4], jitter: 0.5, giroAleatorio: true, chance: 0.85 },
+    // Porto Alegre outra vez: só uns morros longe
+    { prop: 'morroMata', lado: 'dir', off: 380, espalha: 120, cada: 340, de: 19500, ate: 23000,
+      jitter: 0.5, giroAleatorio: true, chance: 0.6 },
   ],
 
   segmentos: [
@@ -295,7 +321,7 @@ export const etapa1 = {
     { len: 420, curva: 2.6, subida: 0 },
     { len: 300, curva: 0, subida: 0.03 },
 
-    // ---------- estrada, campo aberto, coxilhas ----------
+    // ---------- Lomba do Pinheiro: subida, descida e campo aberto ----------
     { len: 480, curva: -3.0, subida: 0.04 },
     { len: 300, curva: 0, subida: -0.05 },
     { len: 560, curva: 2.2, subida: -0.03 },
@@ -327,9 +353,9 @@ export const etapa1 = {
 
     // ---------- a meia-volta: o pai finalmente aceita (sem dizer nada) ----------
     { len: 300, curva: 0, subida: 0 },
-    { len: 420, curva: 6.2, subida: 0.01 },      // o retorno
-    { len: 380, curva: 5.8, subida: -0.01 },
-    { len: 520, curva: -1.0, subida: 0.02 },
+    { len: 420, curva: 3.8, subida: 0.01 },      // o retorno
+    { len: 380, curva: 3.4, subida: -0.01 },
+    { len: 520, curva: 0.2, subida: 0.02 },
 
     // ---------- voltando pra capital, agora na chuva ----------
     { len: 640, curva: -2.8, subida: -0.03 },

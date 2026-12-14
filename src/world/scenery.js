@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { DS, anguloDoRumo } from './track.js'
 import { rnd, junta, pinta } from './geo.js'
-import { zonaEm } from './trackBuilder.js'
+import { zonaEm, alturaDoChao } from './trackBuilder.js'
 
 /**
  * Semeia o cenário ao longo da pista e assa tudo em poucos meshes.
@@ -18,6 +18,14 @@ import { zonaEm } from './trackBuilder.js'
 
 const CHUNK = 500
 
+/**
+ * Peças de fundo (morros): ficam a 300 m ou mais da pista e são baratíssimas, então
+ * vão pro seu próprio balde. Se entrassem no pedaço normal, o bounding sphere dele
+ * inchava e o pedaço inteiro (prédios, árvores, tudo) era desenhado por causa de um morro.
+ */
+const FUNDO = new Set(['morroMata', 'morroSeco'])
+const CHUNK_FUNDO = 1500    // pedaços maiores: poucos triângulos, então vale gastar menos draw calls
+
 const _m = new THREE.Matrix4()
 const _q = new THREE.Quaternion()
 const _e = new THREE.Euler()
@@ -33,6 +41,7 @@ export function constroiCenario(track, etapa, PROPS, { texturaPainel } = {}) {
   const nChunks = Math.ceil(track.comprimento / CHUNK) + 1
   const baldes = []
   for (let i = 0; i < nChunks; i++) baldes.push({ fosco: [], emissivo: [] })
+  const baldesFundo = Array.from({ length: Math.ceil(track.comprimento / CHUNK_FUNDO) + 1 }, () => [])
 
   const rand = rnd(etapa.semente ?? 11)
   const fr = {}
@@ -50,7 +59,9 @@ export function constroiCenario(track, etapa, PROPS, { texturaPainel } = {}) {
     track.getFrame(s, fr)
     const esc = opts.escala ?? 1
     const giro = (opts.giro ?? 0) + anguloDoRumo(fr.rumo) + (opts.encara ? Math.PI : 0)
-    const yExtra = opts.y ?? 0
+    // o chão longe da pista sobe e desce: assenta o prop no terreno de verdade
+    // (em cima do asfalto, p.ex. pórtico, a função devolve 0)
+    const yExtra = (opts.y ?? 0) + alturaDoChao(track, etapa, s, lateral)
 
     _v.set(fr.x + fr.rightX * lateral, fr.y + yExtra, fr.z + fr.rightZ * lateral)
     _e.set(0, giro, 0, 'YXZ')
@@ -65,7 +76,8 @@ export function constroiCenario(track, etapa, PROPS, { texturaPainel } = {}) {
       if (!g) continue
       const c = g.clone()
       c.applyMatrix4(_m)
-      baldes[ic][k].push(c)
+      if (FUNDO.has(nome)) baldesFundo[Math.floor(s / CHUNK_FUNDO)].push(c)
+      else baldes[ic][k].push(c)
     }
     // painéis de texto (pórtico, placa de rodovia, outdoor)
     if (r.painel && opts.texto) {
@@ -138,6 +150,17 @@ export function constroiCenario(track, etapa, PROPS, { texturaPainel } = {}) {
     b.fosco.length = 0; b.emissivo.length = 0
   }
 
+  // morros do fundo, em pedaços grandes
+  for (const lista of baldesFundo) {
+    const g = lista.length ? junta(lista) : null
+    if (!g) continue
+    g.computeBoundingSphere()
+    const m = new THREE.Mesh(g, matFosco)
+    m.matrixAutoUpdate = false
+    grupo.add(m)
+    lista.length = 0
+  }
+
   // ------------------------------------------------- painéis com texto
   if (texturaPainel) {
     for (const p of paineis) {
@@ -148,7 +171,7 @@ export function constroiCenario(track, etapa, PROPS, { texturaPainel } = {}) {
         map: tex, transparent: true, side: THREE.DoubleSide,
       }))
       mesh.position.copy(p.pos)
-      mesh.rotation.y = p.giro + Math.PI
+      mesh.rotation.y = p.giro
       grupo.add(mesh)
     }
   }
