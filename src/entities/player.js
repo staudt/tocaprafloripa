@@ -56,7 +56,11 @@ export const TUNING = {
   maoFreio: 5.5,          // m/s² que o freio de mão tira
   derivaArrasto: 9,       // m/s² de raspagem quando atravessado
   derivaDeslize: 0.55,    // quanto a deriva empurra o carro pra fora de verdade
-  contraEsterco: 0.55,    // quanto o volante contrário mata a deriva
+  contraEsterco: 0.55,
+  // Só visual: o carro gira em volta de um ponto à frente do centro, perto do
+  // eixo dianteiro, então quem sai é a traseira. Girando no centro o nariz
+  // varria tanto quanto a traseira e não parecia derrapagem.
+  pivoDeriva: 1.15,    // quanto o volante contrário mata a deriva
 
   // ---- visual ----
   rolagem: 0.0115,

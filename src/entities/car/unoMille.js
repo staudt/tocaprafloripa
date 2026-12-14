@@ -37,7 +37,39 @@ const TETO = 1.432
 const LADO = 0.79          // meia-largura na cintura
 const TETO_LADO = 0.666    // meia-largura no teto
 const SOLEIRA = 0.225
-const VIGIA = { x: 0.575, y0: 0.945, y1: 1.245 } // buraco do vidro traseiro
+// Buraco do vigia. Na arte de referência o vidro é ALTO e acompanha a
+// inclinação das colunas: mais estreito em cima que embaixo, cantos quebrados.
+const VIGIA = { y0: 0.952, y1: 1.232, hx0: 0.592, hx1: 0.556, r: 0.040 }
+
+/**
+ * Contorno do vigia em 12 pontos, na MESMA ordem angular que anel() usa, pra
+ * dar pra costurar um no outro ponto a ponto sem precisar de projeção.
+ */
+function contornoVigia() {
+  const { y0, y1, hx0, hx1, r } = VIGIA
+  const hm = (hx0 + hx1) / 2, ym = (y0 + y1) / 2
+  return [
+    [0, y0], [hx0 - r, y0], [hx0, y0 + r], [hm, ym], [hx1, y1 - r], [hx1 - r, y1],
+    [0, y1],
+    [-(hx1 - r), y1], [-hx1, y1 - r], [-hm, ym], [-hx0, y0 + r], [-(hx0 - r), y0],
+  ]
+}
+
+/** Leque de triângulos em cima de um contorno, no plano z. */
+function chapaPoligono(pts, z, uv = false) {
+  const pos = [], uvs = []
+  const { y0, y1, hx0 } = VIGIA
+  const empurra = (q) => {
+    pos.push(q[0], q[1], z)
+    if (uv) uvs.push(q[0] / (hx0 * 2) + 0.5, (q[1] - y0) / (y1 - y0))
+  }
+  for (let i = 1; i < pts.length - 1; i++) { empurra(pts[0]); empurra(pts[i]); empurra(pts[i + 1]) }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  if (uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2))
+  g.computeVertexNormals()
+  return g
+}
 
 /** x da lateral na altura y, acompanhando a inclinação do vidro. */
 const ladoEm = (y) => (y <= CINTURA
@@ -69,8 +101,8 @@ const SECOES = [
   { z: 0.920, hw: LADO, tw: 0.668, yb: SOLEIRA, ys: 0.945, yt: 1.430 },
   { z: 1.340, hw: 0.788, tw: 0.686, yb: 0.230, ys: 0.945, yt: 1.412 }, // coluna C larga
   { z: 1.660, hw: 0.780, tw: 0.706, yb: 0.245, ys: 0.940, yt: 1.372 },
-  { z: 1.800, hw: 0.765, tw: 0.712, yb: 0.270, ys: 0.932, yt: 1.325 },
-  { z: TAMPA_Z, hw: 0.735, tw: 0.700, yb: 0.300, ys: 0.920, yt: 1.265 }, // tampa
+  { z: 1.800, hw: 0.765, tw: 0.712, yb: 0.270, ys: 0.932, yt: 1.348 },
+  { z: TAMPA_Z, hw: 0.735, tw: 0.700, yb: 0.300, ys: 0.920, yt: 1.300 }, // tampa
 ]
 
 /**
@@ -80,13 +112,7 @@ const SECOES = [
  */
 function tampaVazada(secao, cor) {
   const fora = anel(secao)
-  const cy = (VIGIA.y0 + VIGIA.y1) / 2
-  const hx = VIGIA.x, hy = (VIGIA.y1 - VIGIA.y0) / 2
-  const dentro = fora.map(([x, y]) => {
-    const dx = x, dy = y - cy
-    const t = Math.min(dx ? hx / Math.abs(dx) : Infinity, dy ? hy / Math.abs(dy) : Infinity)
-    return [dx * t, cy + dy * t]
-  })
+  const dentro = contornoVigia()
   const N = fora.length
   const pos = []
   const z = secao.z
@@ -180,7 +206,7 @@ export function criaUno({ cor = 0xe9e6de, placa = 'IPD 7721', comFamilia = true 
 
   // ================================================== para-choques
   const corPc = 0x2c282f
-  lata.push(caixa(1.54, 0.215, 0.185, corPc, { y: 0.500, z: TAMPA_Z, variacao: 0.03 }))
+  lata.push(caixa(1.54, 0.212, 0.185, corPc, { y: 0.492, z: TAMPA_Z, variacao: 0.03 }))
   lata.push(caixa(1.48, 0.095, 0.16, 0x211d26, { y: 0.408, z: TAMPA_Z - 0.01, variacao: 0.03 }))
   lata.push(caixa(1.40, 0.215, 0.175, corPc, { y: 0.500, z: NARIZ_Z, variacao: 0.03 }))
   for (const sx of [-1, 1]) {
@@ -200,33 +226,43 @@ export function criaUno({ cor = 0xe9e6de, placa = 'IPD 7721', comFamilia = true 
   }
 
   // ================================================== traseira
-  // lanternas: retângulos em pé nos cantos, âmbar em cima, vermelha embaixo
+  // Lanternas DEITADAS nos cantos de baixo, âmbar pra fora e vermelha pra
+  // dentro, encostando no para-choque. É o que mais diferencia a traseira do
+  // Uno na arte de referência — antes estavam em pé e no lugar errado.
   for (const sx of [-1, 1]) {
-    const x = sx * 0.545
-    lata.push(caixa(0.265, 0.325, 0.024, 0x201b27, { x, y: 0.772, z: TAMPA_Z - 0.004 }))
-    luzes.push(caixa(0.225, 0.115, 0.04, 0xffae2a, { x, y: 0.868, z: TAMPA_Z + 0.004 }))
-    luzes.push(caixa(0.225, 0.130, 0.04, 0xe5202c, { x, y: 0.742, z: TAMPA_Z + 0.004 }))
-    luzes.push(caixa(0.225, 0.048, 0.04, 0xf2eadf, { x, y: 0.655, z: TAMPA_Z + 0.004 }))
+    const x = sx * 0.468
+    const L = 0.425, A = 0.198
+    lata.push(caixa(L + 0.034, A + 0.034, 0.022, 0x1b1720, { x, y: 0.726, z: TAMPA_Z - 0.004 }))
+    luzes.push(caixa(L * 0.33, A, 0.04, 0xffa826,
+      { x: x + sx * (L / 2 - L * 0.33 / 2), y: 0.726, z: TAMPA_Z + 0.006 }))
+    luzes.push(caixa(L * 0.63, A * 0.82, 0.04, 0xe5202c,
+      { x: x - sx * (L / 2 - L * 0.63 / 2), y: 0.744, z: TAMPA_Z + 0.006 }))
+    luzes.push(caixa(L * 0.30, A * 0.16, 0.04, 0xe8e0d4,
+      { x: x - sx * (L / 2 - L * 0.30 / 2), y: 0.643, z: TAMPA_Z + 0.006 }))
   }
 
-  // vigia: borracha em volta, vidro quase em pé, reflexo por cima
+  // vigia: borracha em volta do contorno, vidro em pé e reflexo por cima
   {
-    const { x: hx, y0, y1 } = VIGIA
-    const e = 0.034
-    lata.push(caixa(hx * 2 + e * 2, e, 0.022, 0x1f1a25, { y: y1 + e / 2, z: TAMPA_Z + 0.002 }))
-    lata.push(caixa(hx * 2 + e * 2, e, 0.022, 0x1f1a25, { y: y0 - e / 2, z: TAMPA_Z + 0.002 }))
-    for (const sx of [-1, 1]) {
-      lata.push(caixa(e, y1 - y0 + e * 2, 0.022, 0x1f1a25,
-        { x: sx * (hx + e / 2), y: (y0 + y1) / 2, z: TAMPA_Z + 0.002 }))
+    const c = contornoVigia()
+    const e = 0.030
+    for (let i = 0; i < c.length; i++) {
+      const a = c[i], b = c[(i + 1) % c.length]
+      const dx = b[0] - a[0], dy = b[1] - a[1]
+      const comp = Math.hypot(dx, dy)
+      if (comp < 1e-4) continue
+      lata.push(caixa(comp + e, e, 0.02, 0x1b1720, {
+        x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, z: TAMPA_Z + 0.004,
+        rz: Math.atan2(dy, dx), variacao: 0,
+      }))
     }
   }
-  vidros.push(tr(new THREE.PlaneGeometry(VIGIA.x * 2, VIGIA.y1 - VIGIA.y0), { y: 1.095, z: TAMPA_Z + 0.012 }))
-  decalques.push(new THREE.Mesh(
-    tr(new THREE.PlaneGeometry(VIGIA.x * 2, VIGIA.y1 - VIGIA.y0), { y: 1.095, z: TAMPA_Z + 0.017 }), matReflexo,
-  ))
-  // limpador torto, saindo do canto de baixo
-  lata.push(caixa(0.52, 0.017, 0.017, 0x242029, { x: 0.01, y: 1.072, z: TAMPA_Z + 0.030, rz: 0.30 }))
-  lata.push(caixa(0.044, 0.044, 0.048, 0x242029, { x: -0.248, y: 0.995, z: TAMPA_Z + 0.028 }))
+  vidros.push(chapaPoligono(contornoVigia(), TAMPA_Z + 0.012))
+  decalques.push(new THREE.Mesh(chapaPoligono(contornoVigia(), TAMPA_Z + 0.017, true), matReflexo))
+  // friso embaixo do vigia, de ponta a ponta
+  lata.push(caixa(1.18, 0.022, 0.02, 0x1b1720, { y: VIGIA.y0 - 0.034, z: TAMPA_Z + 0.004 }))
+  // limpador: pivô na direita, varrendo pra esquerda, quase deitado
+  lata.push(caixa(0.055, 0.055, 0.05, 0x242029, { x: 0.305, y: 1.012, z: TAMPA_Z + 0.026 }))
+  lata.push(caixa(0.50, 0.018, 0.018, 0x242029, { x: 0.065, y: 1.050, z: TAMPA_Z + 0.030, rz: 0.19 }))
 
   // tampinha do tanque, lado direito
   lata.push(cilindro(0.072, 0.072, 0.016, 10, 0x1f1a25,
@@ -269,11 +305,11 @@ export function criaUno({ cor = 0xe9e6de, placa = 'IPD 7721', comFamilia = true 
 
   // ================================================== letreiros
   const texLetras = texturaTexto([
-    { txt: 'FIAT', x: 0.205, y: 0.54, tam: 40, cor: '#b9b2a6', espaco: 5 },
-    { txt: 'Uno', x: 0.80, y: 0.52, tam: 54, cor: '#cfc8bc', fonte: '"Trebuchet MS", sans-serif' },
+    { txt: 'FIAT', x: 0.235, y: 0.56, tam: 33, cor: '#c4bdb0', espaco: 5 },
+    { txt: 'Uno', x: 0.775, y: 0.54, tam: 44, cor: '#d6cfc2', fonte: '"Trebuchet MS", sans-serif' },
   ], { w: 512, h: 96 })
   decalques.push(new THREE.Mesh(
-    tr(new THREE.PlaneGeometry(0.88, 0.165), { y: 0.826, z: TAMPA_Z + 0.012 }),
+    tr(new THREE.PlaneGeometry(1.04, 0.125), { y: 0.882, z: TAMPA_Z + 0.012 }),
     new THREE.MeshBasicMaterial({ map: texLetras, transparent: true, depthWrite: false }),
   ))
 
@@ -281,9 +317,9 @@ export function criaUno({ cor = 0xe9e6de, placa = 'IPD 7721', comFamilia = true 
     [{ txt: placa, x: 0.5, y: 0.56, tam: 54, cor: '#20242e', espaco: 2 }],
     { w: 256, h: 88, bg: '#d9d9d2' },
   )
-  lata.push(caixa(0.44, 0.145, 0.018, 0x1d1922, { y: 0.512, z: TAMPA_Z + 0.094 }))
+  lata.push(caixa(0.46, 0.155, 0.016, 0x16131b, { y: 0.498, z: TAMPA_Z + 0.090 }))
   decalques.push(new THREE.Mesh(
-    tr(new THREE.PlaneGeometry(0.365, 0.122), { y: 0.512, z: TAMPA_Z + 0.105 }),
+    tr(new THREE.PlaneGeometry(0.385, 0.128), { y: 0.498, z: TAMPA_Z + 0.100 }),
     new THREE.MeshBasicMaterial({ map: texPlaca }),
   ))
 

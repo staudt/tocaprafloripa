@@ -199,14 +199,19 @@ function render(dt, alfa) {
   // ---- posiciona o Uno, interpolando entre dois passos da simulação ----
   const v = player.interpola(rodando ? alfa : 1, _vis)
   track.getFrame(v.s, _fr)
+  const ang0 = anguloDoRumo(_fr.rumo)
+  const ang = ang0 - v.guinada
+  // gira em volta do eixo dianteiro, não do centro: desloca o corpo de volta
+  // pelo tanto que o pivô andaria se o giro fosse no meio do carro
+  const d = TUNING.pivoDeriva
   uno.position.set(
-    _fr.x + _fr.rightX * v.x,
+    _fr.x + _fr.rightX * v.x + d * (Math.sin(ang) - Math.sin(ang0)),
     _fr.y,
-    _fr.z + _fr.rightZ * v.x,
+    _fr.z + _fr.rightZ * v.x + d * (Math.cos(ang) - Math.cos(ang0)),
   )
   uno.rotation.set(
     -Math.atan(_fr.subida) + v.arfagem,
-    anguloDoRumo(_fr.rumo) - v.guinada,
+    ang,
     v.rolagem,
   )
   animaRodas(uno, v.rodaAng, v.rodaEsterco)
