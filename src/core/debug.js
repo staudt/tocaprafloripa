@@ -20,7 +20,9 @@ export class Debug {
       `v        ${n(player.v, 1)} m/s  = ${(player.v * 3.6).toFixed(0)} km/h\n` +
       `a        ${n(player.aceleracao, 2)} m/s²\n` +
       `marcha   ${n(player.marcha, 0)}   rpm ${player.rpm.toFixed(2)}\n` +
-      `vLat     ${n(player.vLat, 2)} m/s\n` +
+      `rumo     ${n(player.psi * 57.3, 1)}°   escorrega ${(player.beta * 57.3).toFixed(1)}°   giro ${(player.r * 57.3).toFixed(0)}°/s\n` +
+      `pista    vs ${n(player.vs, 1)}   vx ${player.vx.toFixed(2)} m/s   lateral ${player.aLat.toFixed(1)} m/s²\n` +
+      `pneu     frente ${(player.alfaF * 57.3).toFixed(1)}°  trás ${(player.alfaR * 57.3).toFixed(1)}°  volante ${(player.delta * 57.3).toFixed(1)}°${player.drift ? '  DERRAPADA' : ''}\n` +
       `curvatura${n(track.curvaturaEm(player.s) * 1000, 3)} mrad/m\n` +
       `subida   ${n(track.subidaEm(player.s) * 100, 1)} %\n` +
       `turbo    ${n(player.turbo, 0)} ${player.turboAtivo ? '<<<' : ''}\n` +

@@ -72,8 +72,9 @@ Não dá pra julgar este jogo lendo o código. Sempre:
   outro. Mexeu nos segmentos? Rode. Sobra só costura (poucos pontos por
   trecho); centenas de pontos é pista passando por cima de pista.
 - Mexeu na física? Rode `node dev/fisica.mjs` antes de olhar na tela — ele
-  mede 0–100, 100→140, senta o pé, volante, centrífuga, ladeira, fora-de-pista,
-  derrapada e acidente.
+  mede 0–100, 100→140, senta o pé, volante cheio por velocidade, curva por
+  raio (com e sem tirar o pé), derrapada, "ninguém roda sozinho", meia-volta,
+  ré, contramão, guard-rail, ladeira, acidente e a etapa 1 no piloto automático.
 
 ## O caminho (ordem definitiva)
 
@@ -148,8 +149,9 @@ src/
   e costura o trânsito buzinando, sem bater em ninguém. Ninguém nasce brabo: fica brabo quem o Uno bate ou
   fecha, e então persegue, buzina, xinga e dá pancada de lado até cansar.
 - Colisão é entre caixas giradas (eixos separadores em `(s, x)`, `_invasao`
-  no traffic.js), cada uma no ângulo em que é desenhada; o Uno vira em volta
-  do eixo dianteiro (`pivoDeriva`), então o meio dele sai de lado na derrapada.
+  no traffic.js), cada uma no ângulo em que é desenhada; a do Uno é o rumo de
+  verdade (`psi`). Quem bate mexe na velocidade do Uno pela pista
+  (`player.mudaVel(vs, vx)`), nunca direto em `vf`/`vl`.
 - Farol é luz de verdade (dois SpotLights presos no Uno), com a fonte acima do
   capô: na altura da lente ela bate rasante e não acende o asfalto.
 - Batida: raspão empurra; traseira com mais de `batidaForte` de diferença é
@@ -159,15 +161,38 @@ src/
 - O velocímetro mente de propósito (`escalaVel`): o mundo anda ~30% mais
   rápido que o número. 0–100 é ligeiro; de 100 a 140 é sentar o pé e esperar
   (uns 30 s). 140 é o topo honesto de um Uno.
-- `Shift` / `espaço` é o "senta o pé" — o usuário gosta especificamente
+- `Shift` é o "senta o pé" — o usuário gosta especificamente
   disso: força o motor (segura a marcha, urro saturado no som), acelera mais e
   passa do topo até ~160. A barra enche devagar sozinha; quem enche mesmo é
   a derrapada.
-- Condução estilo Horizon Chase **com derrapada de verdade**: tapinha no freio
-  (ou freio de mão) com o volante virado atravessa o carro; ele fica
-  atravessado enquanto o volante estiver pra dentro, corta a curva, enche o
-  senta o pé e solta um estilingue na saída. Continua impossível rodar
-  derrapando — rodar é só batendo.
+- Condução de **corrida 3D, não pseudo-3D**: o Uno é um modelo de bicicleta
+  (eixo da frente e de trás, pneu que agarra até o pico e depois escorrega)
+  com rumo próprio `psi` em relação à pista. Sem volante ele vai reto e a
+  estrada curva embaixo dele. A aderência depende da velocidade (`fatorGrip`):
+  devagar o pneu agarra ~1,75× (manobra fácil), a toda ~0,95 g — a curva
+  fechada a toda pede tirar o pé (ou atravessar), e curva come velocidade.
+  Esse extra some de lado, derrapando, de freio de mão e raspando no
+  guard-rail, e volta aos poucos (`agarre`), nos dois eixos juntos. O curso do volante
+  encolhe com a velocidade, de modo que tecla cheia é o pneu no pico, nunca
+  além; a traseira agarra um tanto mais que a frente (`gripTraseira`), então
+  no limite o carro abre de frente em vez de rodar.
+- Derrapada: tapinha no freio (ou freio de mão, no `espaço`) com o volante virado, acima
+  de ~47 no painel, atravessa o carro (o freio joga peso pra frente e alivia a
+  traseira). Daí um segura-ângulo mantém ele atravessado enquanto o volante
+  estiver pra dentro; as rodas contra-esterçam sozinhas e o volante só fecha
+  ou abre a linha. Segurando o freio de mão ela é pesada: atravessa mais,
+  fecha mais a linha e não desfaz com o volante no meio. Enche o senta o pé e solta um estilingue na saída. A toda,
+  ninguém roda sozinho (`betaMax`) — rodar é só batendo.
+- Dá pra dar meia-volta, andar de ré (freio segurado parado engata a ré) e ir
+  na contramão: a câmera vira junto, a família reclama (`contramao`,
+  `desvirou`). Freio de mão devagar (abaixo de ~50) é cavalo de pau. O
+  guard-rail deita o carro paralelo a ele, pra frente ou pra trás: ninguém fica
+  preso de nariz na defensa.
+- O que é duro na beira (poste, árvore, placa, muro, tambor...) vira caixa em
+  `src/world/obstaculos.js` quando o cenário monta: só a parte abaixo de
+  1,2 m conta (tronco sim, copa não; pé do poste sim, braço não). Mato e
+  plantação (`MOLE`) não. O guard-rail e as caixas param a LATARIA do Uno
+  (`meioComp`/`meiaLarg` girados pelo `psi`), não o meio dele.
 - Quatro câmeras, no `C` ou nos números `1`–`4`: perseguição (rodinha do mouse
   aproxima), cabine (mouse olha em volta), roda (presa no flanco esquerdo) e
   cinema (câmeras de beira de estrada que pegam o carro passando). As duas

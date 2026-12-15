@@ -250,7 +250,9 @@ export class MarcasDePneu {
   risca(rodas, dirX, dirZ, forca) {
     for (const r of rodas) {
       const ant = this.ultimo[r.idx]
-      if (forca <= 0.02) { this.ultimo[r.idx] = null; continue }
+      // roda no ar (pulo, capotada) não risca nada — e a fita recomeça onde
+      // ela tocar o chão de novo, sem ponte entre um ponto e outro
+      if (forca <= 0.02 || r.noAr) { this.ultimo[r.idx] = null; continue }
       if (!ant) { this.ultimo[r.idx] = r.pos.clone(); continue }
       const d = ant.distanceTo(r.pos)
       if (d < 0.28) continue
@@ -304,7 +306,8 @@ const PONTEIRA = new THREE.Vector3(-0.86, 0.36, 2.02)
 
 const _r = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]
 const _pt = new THREE.Vector3()
-const _rodasRef = _r.map((pos, idx) => ({ pos, idx }))
+// o que vai pro chão: o ponto de contato rebaixado até o asfalto
+const _riscos = _r.map((_, idx) => ({ pos: new THREE.Vector3(), idx, noAr: false }))
 
 /**
  * Fumaça de pneu, poeira, marcas no chão e o estouro do turbo.
@@ -332,8 +335,9 @@ export class FumacaDePneu {
 
     // a fumaça anda junto com o carro antes de ficar pra trás: sem herdar a
     // velocidade dela, some do quadro no quadro seguinte
-    const vCarX = frame.dirX * player.v + frame.rightX * (player.vLat ?? 0)
-    const vCarZ = frame.dirZ * player.v + frame.rightZ * (player.vLat ?? 0)
+    // velocidade de verdade no chão (o carro pode estar de lado, ou voltando)
+    const vCarX = frame.dirX * (player.vs ?? player.v) + frame.rightX * (player.vx ?? 0)
+    const vCarZ = frame.dirZ * (player.vs ?? player.v) + frame.rightZ * (player.vx ?? 0)
     // A fumaça precisa andar quase junto com o carro: herdando pouco, ela
     // dispara pra cima da câmera e se esparrama pelas bordas do quadro.
     const HERDA = 0.88
@@ -426,7 +430,17 @@ export class FumacaDePneu {
     // ---------------- marcas no chão ----------------
     // borracha só pega no asfalto; na terra o que fica é poeira
     const riscando = naTerra ? 0 : Math.max(derrapa, this.chama > 0 ? 0.9 : 0)
-    this.marcas?.risca(_rodasRef, dirX, dirZ, Math.min(1, riscando))
+    // A matriz do carro leva o pulo e a capotada do acidente: a roda que
+    // subiu não encosta no chão. Quem encosta risca colado no asfalto (o chão
+    // embaixo dela, pela ladeira da pista), não na altura em que o desenho
+    // pôs a roda.
+    for (let i = 0; i < 4; i++) {
+      const r = _r[i]
+      const chao = frame.y + frame.subida * ((r.x - frame.x) * frame.dirX + (r.z - frame.z) * frame.dirZ)
+      _riscos[i].noAr = r.y - chao > 0.12
+      _riscos[i].pos.set(r.x, chao + 0.015, r.z)
+    }
+    this.marcas?.risca(_riscos, dirX, dirZ, Math.min(1, riscando))
 
     // ---------------- fumaça contínua ----------------
     const forca = Math.max(derrapa, player.foraDaPista ? 0.52 : 0)

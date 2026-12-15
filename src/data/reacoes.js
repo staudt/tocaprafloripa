@@ -332,6 +332,34 @@ export const REACOES = {
     ] },
   ],
 
+  // Pegou alguma coisa da beira: poste, placa, árvore, tambor, muro.
+  obstaculo: [
+    { falas: [
+      { quem: 'mae', txt: 'Tu pegou a placa!' },
+      { quem: 'pai', txt: 'Ela que tava torta. Endireitei.' },
+    ] },
+    { falas: [
+      { quem: 'guri', txt: 'Pai, o poste!' },
+      { quem: 'pai', txt: 'O poste tá ótimo. Eu conferi.' },
+    ] },
+    { falas: [
+      { quem: 'guria', txt: 'Bum! Que que foi isso?' },
+      { quem: 'pai', txt: 'Um quebra-molas de lado.' },
+    ] },
+    { falas: [
+      { quem: 'mae', txt: 'Meu retrovisor... ainda tá aí?' },
+      { quem: 'guri', txt: 'Tá. Meio virado pro céu.' },
+    ] },
+    { falas: [
+      { quem: 'pai', txt: 'Quem planta árvore na beira da estrada?' },
+      { quem: 'mae', txt: 'A natureza, querido. Faz cem anos.' },
+    ] },
+    { falas: [
+      { quem: 'guri', txt: 'Derrubou alguma coisa lá atrás!' },
+      { quem: 'pai', txt: 'Não derrubou nada. Ela que sentou.' },
+    ] },
+  ],
+
   // Rodando por muito tempo fora do asfalto.
   foraDaPista: [
     { falas: [
@@ -366,6 +394,55 @@ export const REACOES = {
     { falas: [
       { quem: 'guri', txt: 'O Uno é 4x4, então.' },
       { quem: 'pai', txt: 'Sempre foi. Ninguém acreditava.' },
+    ] },
+  ],
+
+  // Deu meia-volta e está andando pra trás na viagem (pra Porto Alegre).
+  contramao: [
+    { falas: [
+      { quem: 'mae', txt: 'Querido, Floripa é pro OUTRO lado.' },
+      { quem: 'pai', txt: 'Eu sei. Esqueci de dar tchau pra uma vaca.' },
+    ] },
+    { falas: [
+      { quem: 'guri', txt: 'Pai, aquela placa a gente já passou.' },
+      { quem: 'pai', txt: 'Tô conferindo se ela tava certa.' },
+    ] },
+    { falas: [
+      { quem: 'guria', txt: 'A gente vai voltar pra casa? Esqueci a boneca!' },
+      { quem: 'pai', txt: 'Não, filha. É uma manobra.' },
+      { quem: 'mae', txt: 'Uma manobra de vinte quilômetros.' },
+    ] },
+    { falas: [
+      { quem: 'mae', txt: 'O sol tava na frente. Agora tá atrás.' },
+      { quem: 'pai', txt: 'O sol que mudou de lugar.' },
+    ] },
+    { falas: [
+      { quem: 'guri', txt: 'A gente tá indo de ré pra praia?' },
+      { quem: 'pai', txt: 'De frente. A praia é que tá de costas.' },
+    ] },
+    { falas: [
+      { quem: 'vo', txt: 'Já voltaram? Que bom, fiz bolo!' },
+      { quem: 'mae', txt: 'Não, mãe. É só o teu genro.' },
+    ] },
+    { falas: [
+      { quem: 'mae', txt: 'Tu tá dando volta, né?' },
+      { quem: 'pai', txt: 'Tô pegando embalo. Quem anda pra trás pega mais.' },
+    ] },
+  ],
+
+  // Desvirou: depois da contramão, apontou pro lado certo de novo.
+  desvirou: [
+    { falas: [
+      { quem: 'pai', txt: 'Pronto. Rota recalculada.' },
+      { quem: 'mae', txt: 'Rota recalculada por mim.' },
+    ] },
+    { falas: [
+      { quem: 'guri', txt: 'Agora o sol voltou pra frente.' },
+      { quem: 'pai', txt: 'Viu? Ele que tinha saído.' },
+    ] },
+    { falas: [
+      { quem: 'guria', txt: 'Ufa. Praia de novo?' },
+      { quem: 'pai', txt: 'Sempre foi praia, filha.' },
     ] },
   ],
 

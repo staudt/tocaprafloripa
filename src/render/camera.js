@@ -12,6 +12,9 @@ import * as THREE from 'three'
  * A perseguição é a alma do jogo: o alvo é um ponto atrás e acima do carro no
  * espaço da PISTA, e só depois ele é suavizado no espaço do MUNDO. É essa
  * diferença que faz a câmera "cortar" a curva e dar a varrida do Horizon Chase.
+ * "Atrás" é pelo rumo do carro (suavizado, puxado pra onde ele anda): de lado
+ * numa derrapada a câmera mostra o Uno atravessado; dando meia-volta ela dá a
+ * volta junto; na contramão ela olha pra trás na pista.
  */
 
 export const CAM = {
@@ -29,7 +32,9 @@ export const CAM = {
   fovTopo: 70,           // abre pouco: aberto demais o Uno vira um pontinho a toda
   fovTurbo: 9,
 
-  inclina: 0.055,        // rolagem da câmera contra a direção
+  inclina: 0.0045,       // rad de rolagem por m/s² de força lateral
+  tauRumo: 0.32,         // s pra câmera virar junto com o carro
+  seguirMovimento: 0.6,  // 0 = atrás do nariz, 1 = atrás de pra onde ele anda
   antecipa: 90,          // m à frente de onde lê a curvatura pra olhar na curva
   antecipaForca: 680,   // metros de desvio da mira por rad/m de curvatura
 
@@ -100,6 +105,7 @@ export class Cameras {
     this.sacudida = new THREE.Vector3()
     this.turboSuave = 0
     this.derrapaSuave = 0
+    this.psiCam = 0
     this.soco = 0
     this._turboAntes = false
     this._t = 0
@@ -192,8 +198,24 @@ export class Cameras {
     // à frente: na reta a distância fica a mesma em qualquer velocidade, e na
     // curva a varrida de lado continua inteira.
     const tau = CAM.suaveLento + (CAM.suaveRapido - CAM.suaveLento) * Math.min(1, fv)
-    const sCam = player.s + player.v * tau - CAM.atras * z - CAM.recuo * fv
-      - CAM.turboAtras * tb - CAM.turboSoco * this.soco - CAM.derrapaAtras * db
+
+    // ---- pra que lado é "atrás" ----
+    // o nariz, puxado pra direção em que o carro anda (de ré, só o nariz)
+    const psi = player.psi ?? 0
+    let alvoPsi = psi
+    if ((player.vf ?? player.v) > 3) {
+      const anda = Math.atan2(player.vx ?? 0, player.vs ?? player.v)
+      alvoPsi = psi + embrulha(anda - psi) * CAM.seguirMovimento
+    }
+    if (!this.iniciada) this.psiCam = alvoPsi
+    else this.psiCam = embrulha(this.psiCam + embrulha(alvoPsi - this.psiCam) * (1 - Math.exp(-dt / CAM.tauRumo)))
+    const cs = Math.cos(this.psiCam), sn = Math.sin(this.psiCam)
+    // virado, a câmera não fica mais "no meio da pista": cola no carro
+    const virado = Math.min(1, Math.abs(sn) * 3 + Math.max(0, -cs) * 2)
+
+    const atras = CAM.atras * z + CAM.recuo * fv
+      + CAM.turboAtras * tb + CAM.turboSoco * this.soco + CAM.derrapaAtras * db
+    const sCam = player.s + (player.vs ?? player.v) * tau - atras * cs
     // Longe do meio da pista a câmera cola no carro: com o seguimento parcial
     // fixo, no limite do fora-de-pista o Uno saía pela beirada da tela. Pela
     // mesma razão ela cola de vez quando a rodinha aproxima: a dois palmos da
@@ -201,16 +223,18 @@ export class Cameras {
     const colado = Math.max(0, Math.min(1, (1 - this.zoom) / (1 - CAM.zoomMin)))
     const longe = Math.min(1, Math.abs(player.x) / CAM.colaEm)
     let seguir = CAM.seguirLateral + (1 - CAM.seguirLateral) * longe * longe
-    seguir += (1 - seguir) * colado
-    const xCam = player.x * seguir
+    seguir += (1 - seguir) * Math.max(colado, virado)
+    const xCam = player.x * seguir - atras * sn
     tr.mundo(sCam, xCam, _alvo)
     // afastando, a câmera também sobe: senão o carro tapa a estrada
     _alvo.y += CAM.altura + (z - 1) * 0.9 + fv * 0.18 + CAM.turboAltura * tb + CAM.derrapaAltura * db
 
     // ---- ponto de mira: à frente do carro, puxado pela curva que vem ----
-    const sMira = player.s + player.v * tau / 1.5 + CAM.olharFrente + fv * 6
-    const kFrente = tr.curvaturaEm(player.s + CAM.antecipa)
-    const xMira = player.x * (0.5 + 0.5 * colado) + kFrente * CAM.antecipaForca
+    const frente = CAM.olharFrente + fv * 6
+    const sMira = player.s + (player.vs ?? player.v) * tau / 1.5 + frente * cs
+    const kFrente = tr.curvaturaEm(player.s + CAM.antecipa * cs)
+    const xMira = player.x * (0.5 + 0.5 * Math.max(colado, virado)) + frente * sn
+      + kFrente * CAM.antecipaForca * Math.abs(cs)
     tr.mundo(sMira, xMira, _olhar)
     _olhar.y += CAM.olharAltura
 
@@ -231,7 +255,7 @@ export class Cameras {
     this.cam.lookAt(this.mira)
 
     // ---- inclinação lateral ----
-    const rolAlvo = -player.vLat * CAM.inclina * 0.09 - player.rolagem * 0.5
+    const rolAlvo = -(player.aLat ?? 0) * CAM.inclina - player.rolagem * 0.5
     this.rolagem += (rolAlvo - this.rolagem) * Math.min(1, dt * 7)
     this.cam.rotateZ(this.rolagem)
 
@@ -276,7 +300,7 @@ export class Cameras {
     this.cam.rotateY(this.olhaX)
     this.cam.rotateX(this.olhaY)
     // o corpo do pai pende pro lado contrário da curva
-    this.cam.rotateZ(player.vLat * 0.004)
+    this.cam.rotateZ((player.aLat ?? 0) * 0.004)
 
     this._fov(68 + 10 * Math.min(1, fv) + (player.turboAtivo ? 5 : 0), dt, 4)
   }
@@ -309,7 +333,7 @@ export class Cameras {
    */
   _cinema(dt, player, fv) {
     const velha = this.tomada
-    if (!velha || velha.vida > velha.dura || (!velha.segue && player.s > velha.ate)) {
+    if (!velha || velha.vida > velha.dura || (!velha.segue && (player.s - velha.ate) * velha.dir > 0)) {
       this._novaTomada(player)
     }
     const t = this.tomada
@@ -318,7 +342,7 @@ export class Cameras {
     // a câmera caminha devagar enquanto grava, pra tomada não ficar morta
     t.lateral += t.deriva * dt
     // tomada presa no chão tem um s fixo; a que segue anda junto com o carro
-    const s = t.segue ? player.s + t.off : t.s
+    const s = t.segue ? player.s + t.off * t.dir : t.s
     this.track.mundo(s, t.lateral, _p)
     _p.y += t.altura
     this.cam.position.copy(_p)
@@ -351,9 +375,12 @@ export class Cameras {
     // o bastante pra olhar por cima. O meio-termo é justamente onde o poste
     // tapa o carro, e é por isso que ele não existe aqui.
     const t = { vida: 0, deriva: (r - 0.5) * 2.2 * lado, segue: false, lente: 1 }
+    // tudo é medido pra onde o carro anda: na contramão, "à frente" é s menor
+    const dir = (player.vs ?? 1) < -2 ? -1 : 1
+    const P = { s: player.s * dir }
     if (r3 < 0.2) {
       // rasante: no acostamento, por dentro do guard-rail, quase no chão
-      t.s = player.s + 32 + r * 20
+      t.s = P.s + 32 + r * 20
       t.lateral = lado * (5.5 + r2 * 2.7)
       t.altura = 0.42 + r * 0.3
       t.lente = 1.15
@@ -361,14 +388,14 @@ export class Cameras {
       t.ate = t.s + 20
     } else if (r3 < 0.44) {
       // beira alta: acima da cerca e do poste, ainda por dentro das árvores
-      t.s = player.s + 55 + r * 45
+      t.s = P.s + 55 + r * 45
       t.lateral = lado * (9 + r2 * 7)
       t.altura = 5.5 + r * 4
       t.dura = 8
       t.ate = t.s + 50
     } else if (r3 < 0.64) {
       // grua: bem por cima do eucalipto, olhando a estrada de viés
-      t.s = player.s + 65 + r * 50
+      t.s = P.s + 65 + r * 50
       t.lateral = lado * (14 + r2 * 20)
       t.altura = 21 + r * 14
       t.lente = 0.82
@@ -384,17 +411,23 @@ export class Cameras {
       t.dura = 8.5
     } else {
       // quase a prumo: o carro passa por baixo e a câmera roda a cabeça junto
-      t.s = player.s + 55 + r * 45
+      t.s = P.s + 55 + r * 45
       t.lateral = lado * (2 + r2 * 8)
       t.altura = 30 + r4 * 16
       t.lente = 0.9
       t.dura = 7.5
       t.ate = t.s + 35
     }
+    // volta do "espaço da direção" pro s de verdade
+    if (t.s !== undefined) { t.s *= dir; t.ate *= dir }
+    t.dir = dir
     this.tomada = t
     this.iniciada = false
   }
 }
+
+/** ângulo em (−π, π] */
+const embrulha = (a) => a - Math.PI * 2 * Math.floor((a + Math.PI) / (Math.PI * 2))
 
 /** Centro do mouse calmo, borda viva: tira o nervosismo do meio da janela. */
 const curva = (v) => {

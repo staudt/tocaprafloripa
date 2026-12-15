@@ -138,10 +138,11 @@ export class Hud {
     const W = this.mapa.width, H = this.mapa.height
     c.clearRect(0, 0, W, H)
 
-    // a bússola gira: o rumo do jogador aponta sempre pra cima
+    // a bússola gira: o nariz do Uno aponta sempre pra cima (na contramão,
+    // a estrada que falta fica pra baixo)
     const tr = this.track
     const fr = tr.getFrame(player.s, {})
-    const ang = -fr.rumo
+    const ang = -(fr.rumo + (player.psi ?? 0))
     const ESCALA = 0.055   // px por metro
     const cosA = Math.cos(ang), sinA = Math.sin(ang)
 
@@ -208,7 +209,7 @@ export class Hud {
     const alvo = player.kmh
     this._velMostrada += (alvo - this._velMostrada) * Math.min(1, dt * 12)
     this.elVel.textContent = Math.round(this._velMostrada)
-    this.elMarcha.textContent = player.marcha
+    this.elMarcha.textContent = player.marchaPainel ?? player.marcha
 
     const n = Math.round(player.rpm * N_SEG)
     for (let i = 0; i < N_SEG; i++) {

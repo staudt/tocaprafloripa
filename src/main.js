@@ -8,7 +8,7 @@ import { constroiCenario } from './world/scenery.js'
 import { Clima } from './world/clima.js'
 import { ETAPAS } from './world/stages/index.js'
 import { PROPS } from './world/props.js'
-import { Player, TUNING } from './entities/player.js'
+import { Player, TUNING, pilotoAutomatico, peAutomatico } from './entities/player.js'
 import { Transito } from './entities/traffic.js'
 import { criaUno, CORES_UNO } from './entities/car/unoMille.js'
 import { POPULARES } from './entities/car/populares.js'
@@ -27,7 +27,7 @@ const marcoPedido = params.get('marco')   // ?marco=beiraRio começa 800 m antes
 const corEscolhida = params.get('cor')
 const horaPedida = params.has('hora') ? Number(params.get('hora')) : null
 const chuvaPedida = params.has('chuva') ? Number(params.get('chuva')) : null
-const autoPiloto = params.get('auto') === '1'   // só pra tirar foto e conferir cenário
+let autoPiloto = params.get('auto') === '1'     // só pra tirar foto e conferir cenário
 const camPedida = params.has('cam') ? Number(params.get('cam')) - 1 : null
 let etapaIdx = Math.max(0, Math.min(ETAPAS.length - 1, (Number(params.get('etapa')) || 1) - 1))
 // ?marco=pedagio sozinho acha em que etapa o marco mora
@@ -105,6 +105,7 @@ scene.add(cenario)
 
 // ---------------------------------------------------------------- jogador
 const player = new Player(track)
+player.obstaculos = cenario.userData.obstaculos
 player.reset(sInicial)
 
 const corUno = corEscolhida
@@ -169,6 +170,7 @@ function montaEtapa(i, s0 = 0) {
   scene.add(cenario)
 
   player.track = track
+  player.obstaculos = cenario.userData.obstaculos
   player.reset(s0)
   camRig.track = track
   camRig.encaixa(player, uno)
@@ -252,13 +254,13 @@ function update(dt) {
   if (!rodando) return
   input.update()
   if (autoPiloto) {
-    // mantém o carro no eixo contrapondo a força centrífuga — serve pra
-    // percorrer a etapa sem ninguém no volante
-    const k = track.curvaturaEm(player.s)
-    const empurra = k * player.v * player.v * TUNING.centrifuga
-    input.steer = Math.max(-1, Math.min(1, -player.x * 0.55 + empurra / 5))
-    input.throttle = 1
-    input.brake = 0
+    // segue o meio da pista e tira o pé antes da curva que não dá — serve
+    // pra percorrer a etapa sem ninguém no volante
+    input.steer = pilotoAutomatico(player, 0)
+    const pe = peAutomatico(player)
+    input.throttle = pe.throttle
+    input.brake = pe.brake
+    input.freioMao = false
     // agora que bater existe, o piloto automático freia atrás de quem está
     // na faixa dele (senão não atravessa um engarrafamento sem rodar)
     let gap = Infinity, vLider = 0
@@ -268,10 +270,10 @@ function update(dt) {
         gap = ds; vLider = c.v
       }
     }
-    const seguro = 6 + Math.max(0, player.v - vLider) * 1.1
+    const seguro = 6 + Math.max(0, player.vs - vLider) * 1.1
     if (gap < seguro) {
       input.throttle = 0
-      input.brake = player.v > vLider ? Math.min(1, 0.4 + (seguro - gap) / 8) : 0
+      input.brake = player.vs > vLider ? Math.min(1, 0.4 + (seguro - gap) / 8) : 0
     }
   }
   player.molhado = clima.molhado
@@ -325,6 +327,15 @@ function trataEventos() {
       case 'braboDesistiu': hud.aviso('DESPISTOU!', '', 'bom'); dialogo.reage('braboDesistiu'); break
       case 'fechou': hud.aviso('FECHOU!', '', '', 0.9); dialogo.reage('fechou'); break
       case 'levouPancada': dialogo.reage('levouPancada'); break
+      case 'contramao':
+        hud.aviso('CONTRAMÃO!', 'Floripa é pro outro lado', 'ruim', 1.8)
+        dialogo.reage('contramao')
+        break
+      case 'desvirou': dialogo.reage('desvirou'); break
+      case 'obstaculo':
+        som.toque(0.4 + e.forca * 0.6)
+        dialogo.reage('obstaculo')
+        break
       case 'batida': case 'raspao': case 'guardrail': case 'foraDaPista':
       case 'turbo': case 'buzinaram':
         dialogo.reage(e.tipo)
@@ -380,23 +391,20 @@ function render(dt, alfa) {
   // ---- posiciona o Uno, interpolando entre dois passos da simulação ----
   const v = player.interpola(rodando ? alfa : 1, _vis)
   track.getFrame(v.s, _fr)
-  const ang0 = anguloDoRumo(_fr.rumo)
-  const ang = ang0 - v.guinada
-  // gira em volta do eixo dianteiro, não do centro: desloca o corpo de volta
-  // pelo tanto que o pivô andaria se o giro fosse no meio do carro. O rodopio
-  // do acidente (giro) é no meio mesmo.
-  const d = TUNING.pivoDeriva
+  // o rumo do Uno é de verdade (pode estar de lado, de ré, na contramão):
+  // a pista só dá a base. A ladeira vale pela direção em que ele aponta.
+  const ang = anguloDoRumo(_fr.rumo) - v.guinada
   // capotando, o carro precisa subir meia largura pra não afundar no chão
   const ergue = Math.abs(Math.sin(v.capota)) * 0.8
   uno.position.set(
-    _fr.x + _fr.rightX * v.x + d * (Math.sin(ang) - Math.sin(ang0)),
+    _fr.x + _fr.rightX * v.x,
     _fr.y + v.altura + ergue,
-    _fr.z + _fr.rightZ * v.x + d * (Math.cos(ang) - Math.cos(ang0)),
+    _fr.z + _fr.rightZ * v.x,
   )
   uno.rotation.set(
-    -Math.atan(_fr.subida) + v.arfagem,
+    -Math.atan(_fr.subida * Math.cos(v.guinada)) + v.arfagem,
     ang - v.giro,
-    v.rolagem + v.capota,
+    v.rolagem + v.capota - Math.atan(_fr.subida * Math.sin(v.guinada)),
   )
   animaRodas(uno, v.rodaAng, v.rodaEsterco)
   transito.desenha(rodando ? alfa : 1)
@@ -449,5 +457,6 @@ loop.start()
 
 // ---------------------------------------------------------------- atalhos de dev
 if (import.meta.env?.DEV) {
-  window.__jogo = { player, track, etapa, camRig, VISOES, CAM, TUNING, renderer, scene, transito, clima, particulas, marcas, camera, uno, som, input }
+  window.__jogo = { player, track, etapa, camRig, VISOES, CAM, TUNING, renderer, scene, transito, clima, particulas, marcas, camera, uno, som, input,
+    piloto: (liga) => { autoPiloto = !!liga } }
 }

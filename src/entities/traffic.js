@@ -269,7 +269,7 @@ export class Transito {
       const ds = player.s - c.s
       if (ds > 0 && ds < 90 && Math.abs(player.x - c.x) < (1.58 + c.def.larg) * MESMA_FAIXA) {
         const g = ds - (3.7 + c.def.comp) * 0.5
-        if (g < gap) { gap = g; vLider = Math.max(0, player.v) }
+        if (g < gap) { gap = g; vLider = Math.max(0, player.vs) }
       }
     }
     if (gap < Infinity) {
@@ -388,7 +388,7 @@ export class Transito {
 
   /** quem não quer nada com ninguém: às vezes abre passagem, às vezes se assusta */
   _tranquilo(c, player, ds, dx) {
-    const fecha = player.v - c.v
+    const fecha = player.vs - c.v
     // o Uno chegando rápido atrás na mesma faixa: o educado e o medroso abrem
     if (!c.abrindo && (c.jeito === 'medroso' || c.educado) && ds > 6 && ds < 55
       && fecha > 5 && Math.abs(dx) < 2.6 && c.v > 6) {
@@ -411,7 +411,7 @@ export class Transito {
 
     // o corredor vê o Uno encostar e topa a parada
     if (c.jeito === 'corredor' && !c.correu && !this._conta('racha')
-      && player.v > 20 && ds > -5 && ds < 16 && Math.abs(dx) < 7 && c.v > 10) {
+      && player.vs > 20 && ds > -5 && ds < 16 && Math.abs(dx) < 7 && c.v > 10) {
       c.correu = true
       if (Math.random() < 0.85) this._comecaRacha(c, player)
     }
@@ -429,8 +429,8 @@ export class Transito {
   /** emparelha e tenta passar; desiste se ficar pra trás, some se ganhar */
   _racha(c, player, ds, dx, reg) {
     let quer
-    if (ds < -3) quer = player.v + Math.min(10, -ds * 0.4)
-    else if (ds < 10) quer = player.v + 1.4
+    if (ds < -3) quer = player.vs + Math.min(10, -ds * 0.4)
+    else if (ds < 10) quer = player.vs + 1.4
     else quer = c.vCap
     quer = Math.min(quer, c.vCap)
 
@@ -485,9 +485,9 @@ export class Transito {
 
   _brabo(c, player, ds, dx, reg, dt) {
     let quer
-    if (ds < -4) quer = player.v + Math.min(12, -ds * 0.5)
-    else if (ds < 7) quer = player.v + (ds < 0 ? 1.2 : -0.6)
-    else quer = Math.max(0, player.v - 2)
+    if (ds < -4) quer = player.vs + Math.min(12, -ds * 0.5)
+    else if (ds < 7) quer = player.vs + (ds < 0 ? 1.2 : -0.6)
+    else quer = Math.max(0, player.vs - 2)
     quer = Math.min(quer, c.vCap)
 
     if (Math.abs(ds) < 14) {
@@ -547,7 +547,7 @@ export class Transito {
     const reg = this._regime(s)
     const z = this.etapa ? zonaEm(this.etapa, s) : null
     if (z?.terra || reg.faixas < 2 || reg.densidade < 0.45 || reg.onda > 0.6) return
-    if (player.v < 8 || this._conta('apressado') || this.ativos.length >= reg.max + 2) return
+    if (player.vs < 8 || this._conta('apressado') || this.ativos.length >= reg.max + 2) return
     // a faixa mais longe do Uno que esteja livre ali atrás
     const faixas = this._faixasLivres(s).sort((a, b) => Math.abs(b - player.x) - Math.abs(a - player.x))
     const ids = APRESSADO_TIPOS.filter((id) => this.porId.has(id))
@@ -563,7 +563,7 @@ export class Transito {
     c.estado = 'apressado'
     c.jeito = 'apressado'
     c.vCap = TUNING.vMax * (1.03 + Math.random() * 0.08)
-    c.v = Math.max(player.v + 6, 24)
+    c.v = Math.max(player.vs + 6, 24)
     c.trocaEm = 0
     this.proxApressado = APRESSADO_CADA[0] + Math.random() * (APRESSADO_CADA[1] - APRESSADO_CADA[0])
   }
@@ -713,12 +713,11 @@ export class Transito {
       const entrouX = prof * Math.abs(nx)
       c.alvoX = this._limitaX(c, c.x - lado * 0.4)
       // a velocidade que entrava no outro vira quique pra fora
-      const entra = -lado * (player.vLat + player.coice)
-      if (entra > 0) {
-        player.vLat += lado * entra
-        player.coice += lado * entra * 0.35
-      }
-      player.v -= Math.min(1, entrouX / 0.3) * 4 * dt
+      // (tudo no referencial da pista: o Uno pode estar apontado pra qualquer lado)
+      const entra = -lado * player.vx
+      let vs = player.vs
+      vs -= Math.sign(vs) * Math.min(Math.abs(vs), Math.min(1, entrouX / 0.3) * 4 * dt)
+      player.mudaVel(vs, entra > 0 ? player.vx + lado * entra * 1.35 : player.vx)
       if (!primeiro) return
       this.som?.toque(0.7)
       if (c.estado === 'brabo' && c.ataque > 0) {
@@ -735,7 +734,7 @@ export class Transito {
       }
     } else if (ns < 0) {
       // ---- o Uno entrou na traseira de alguém ----
-      const fecha = player.v - c.v
+      const fecha = player.vs - c.v
       separa(pesoUno)
       if (fecha > TUNING.batidaForte && primeiro) {
         const forca = Math.min(1, 0.3 + (fecha - TUNING.batidaForte) / 22)
@@ -754,7 +753,7 @@ export class Transito {
       // troca de quantidade de movimento, com um tiquinho de quique
       if (fecha > 0) {
         const vFinal = c.v + fecha * (1 - pesoUno)
-        player.v = Math.max(0, vFinal - fecha * 0.15)
+        player.mudaVel(Math.max(0, vFinal - fecha * 0.15), player.vx)
         c.v = vFinal + fecha * 0.1
       }
       if (primeiro) {
@@ -766,18 +765,18 @@ export class Transito {
       }
     } else {
       // ---- levou de trás ----
-      const fecha = c.v - player.v
+      const fecha = c.v - player.vs
       separa(pesoUno * 0.5)
       if (fecha > TUNING.batidaForte * 1.2 && primeiro &&
         player.acidente(Math.min(0.8, fecha / 30), lado, 'deTras')) {
         this.som?.acidente(0.6)
-        c.v = player.v
+        c.v = Math.max(0, player.vs)
         this._fala(c, c.estado === 'brabo' ? 'ataca' : 'assustado', true)
         return
       }
       if (fecha > 0) {
-        player.v += fecha * 0.45
-        c.v -= fecha * 0.6
+        player.mudaVel(player.vs + fecha * 0.45, player.vx)
+        c.v = Math.max(0, c.v - fecha * 0.6)
       }
       if (primeiro) {
         this.som?.toque(0.6)
@@ -791,15 +790,15 @@ export class Transito {
 
   /**
    * Quanto o Uno e `c` se atravessam, com as duas caixas giradas como são
-   * desenhadas (teste dos eixos separadores, em (s, x)). O Uno vira em volta
-   * do eixo dianteiro (`pivoDeriva`), então o meio dele sai de lado quando
-   * ele atravessa; o rodopio do acidente é no meio. Devolve a profundidade e
-   * a direção (unitária, do outro pro Uno) por onde separar, ou null.
+   * desenhadas (teste dos eixos separadores, em (s, x)). O Uno é a caixa
+   * dele mesmo, no rumo de verdade (`psi`, que pode ser qualquer um — de
+   * lado, de ré, na contramão) mais o rodopio do acidente. Devolve a
+   * profundidade e a direção (unitária, do outro pro Uno) por onde separar,
+   * ou null.
    */
   _invasao(c, player, ds) {
-    const g = player.guinada, d = TUNING.pivoDeriva
-    const fu = g + player.giro
-    const us = d * (1 - Math.cos(g)), ux = player.x - d * Math.sin(g)
+    const fu = player.psi + player.giro
+    const us = 0, ux = player.x
     // o ângulo que está desenhado (c.ang persegue o rumo com um atrasinho)
     this.track.getFrame(c.s, this._frC ??= {})
     let fc = anguloDoRumo(this._frC.rumo) - c.ang - (c.giro ?? 0)
@@ -844,7 +843,7 @@ export class Transito {
     if (c.fechado || c.estado !== 'normal' || c.v < 10 || player.rodopio) return
     const gap = -ds - (c.def.comp + 3.7) * 0.5
     const mesmaFaixa = Math.abs(c.x - player.x) < (c.def.larg + 1.58) * 0.5 + 0.15
-    if (mesmaFaixa && gap > 0 && gap < 6 + c.v * 0.12 && c.v > player.v - 6) {
+    if (mesmaFaixa && gap > 0 && gap < 6 + c.v * 0.12 && c.v > player.vs - 6) {
       c.fechado = true
       c.v *= 0.82
       this._buzina(c, player, 2)
@@ -858,7 +857,7 @@ export class Transito {
     // nasce conforme a gente "se aproxima" de quem vem (nossa velocidade + a deles)
     const cm0 = contramaoEm(this.track, player.s + CONTRA_ADIANTE)
     if (cm0) {
-      this.proxContra -= (Math.max(0, player.v) + 22 * (cm0.ritmo ?? 1)) * dt
+      this.proxContra -= (Math.max(0, player.vs) + 22 * (cm0.ritmo ?? 1)) * dt
       if (this.proxContra <= 0) {
         this._nasceContra(player.s + CONTRA_ADIANTE)
         const d = Math.max(0.12, cm0.densidade ?? 1)

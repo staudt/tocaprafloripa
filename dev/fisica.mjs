@@ -1,41 +1,28 @@
 // node dev/fisica.mjs — mede a condução sem abrir o navegador: 0–100, topo,
-// senta o pé, direção, centrífuga, fora-de-pista, ladeira, derrapada e acidente.
+// senta o pé, curva por velocidade, arrasto de curva, derrapada, meia-volta,
+// ré, contramão, guard-rail e acidente.
 import { Track } from '../src/world/track.js'
-import { Player, TUNING } from '../src/entities/player.js'
+import { Player, TUNING, pilotoAutomatico, peAutomatico, vPraKmh } from '../src/entities/player.js'
 import { etapa1 } from '../src/world/stages/etapa1.js'
 
 const tr = new Track(etapa1)
 const dt = 1 / 60
-const sim = (ticks, inp, p) => { for (let i = 0; i < ticks; i++) p.update(dt, inp) }
-const ACEL = { steer: 0, throttle: 1, brake: 0, boost: false }
+const sim = (ticks, inp, p) => { for (let i = 0; i < ticks; i++) p.update(dt, typeof inp === 'function' ? inp(p, i) : inp) }
+const ACEL = { steer: 0, throttle: 1, brake: 0, boost: false, freioMao: false }
+const grau = (r) => (r * 180 / Math.PI).toFixed(0) + '°'
+const kmh = (v) => vPraKmh(v).toFixed(0)
+const pista = (segs) => new Track({ segmentos: segs, zonas: etapa1.zonas })
+const plana = pista([{ len: 30000, curva: 0, subida: 0 }])
+// segue o meio da pista com o pé no fundo
+const piloto = (extra = {}) => (p) => ({ ...ACEL, ...extra, steer: pilotoAutomatico(p, 0) })
+const embala = (p, s = 40) => sim(60 * s, piloto(), p)
+// põe o carro embalado num ponto: na velocidade, apontado pra pista
+const lanca = (t2, s, kmhIni) => { const p = new Player(t2); p.reset(s); p.v = kmhIni / 3.6 * TUNING.escalaVel; p.marcha = 5; return p }
+// pista larga sem guard-rail, pra manobrar
+const larga = new Track({ segmentos: [{ len: 30000, curva: 0, subida: 0 }],
+  zonas: [{ ate: 99999, chao: 0, relevo: 1, acostamento: 6, largura: 40 }] })
 
-console.log('=== PISTA ===')
-console.log('comprimento   ', tr.comprimento.toFixed(0), 'm   estações', tr.n)
-let kMax = 0, kMin = 0, subMax = 0
-for (let i = 0; i < tr.n; i++) {
-  kMax = Math.max(kMax, tr.curvatura[i]); kMin = Math.min(kMin, tr.curvatura[i])
-  subMax = Math.max(subMax, Math.abs(tr.subida[i]))
-}
-console.log('curvatura     ', (kMin*1000).toFixed(2), '..', (kMax*1000).toFixed(2), 'mrad/m',
-  ' (raio mín', (1/Math.max(kMax,-kMin)).toFixed(0), 'm)')
-console.log('subida máx    ', (subMax*100).toFixed(1), '%')
-
-// continuidade: passo entre estações deve ser DS
-let pior = 0
-for (let i = 0; i < tr.n - 1; i++) {
-  const d = Math.hypot(tr.px[i+1]-tr.px[i], tr.pz[i+1]-tr.pz[i])
-  pior = Math.max(pior, Math.abs(d - 4))
-}
-console.log('erro de passo ', pior.toFixed(4), 'm  (deve ser ~0)')
-
-// sinal da curvatura: curva positiva deve puxar o mundo pra +X
-{
-  const f0 = tr.getFrame(0, {}), f1 = tr.getFrame(400, {})
-  console.log('rumo em 400m  ', (f1.rumo*180/Math.PI).toFixed(1), '°  (1º seg é curva -1.4 => negativo)')
-}
-
-console.log('\n=== ACELERAÇÃO (reta, plana, km/h do painel) ===')
-const plana = new Track({ segmentos: [{len: 30000, curva: 0, subida: 0}], zonas: etapa1.zonas })
+console.log('=== ACELERAÇÃO (reta, plana, km/h do painel) ===')
 for (const boost of [false, true]) {
   const p = new Player(plana)
   const marcas = [60, 100, 120, 130, 135, 138, 140, 150, 160]
@@ -45,198 +32,219 @@ for (const boost of [false, true]) {
     if (boost && p.turbo < 50) p.turbo = 100
     for (const m of marcas) if (t[m] === undefined && p.kmh >= m) t[m] = i * dt
   }
-  console.log(boost ? 'senta o pé >100' : 'pé normal      ', marcas.map(m => `${m}:${t[m]?.toFixed(1) ?? '—'}`).join('  '), '· final', p.kmh.toFixed(1), 'marcha', p.marcha, 'rpm', p.rotacao.toFixed(0))
-}
-{
-  const p = new Player(plana); sim(60*60, ACEL, p)
-  const v0 = p.kmh
-  let t = 0; while (p.turbo > 0) { p.update(dt, {...ACEL, boost: true}); t += dt }
-  console.log(`barra cheia de senta o pé a partir de ${v0.toFixed(0)}: dura ${t.toFixed(1)} s, chega a ${p.kmh.toFixed(0)}`)
-  sim(60*10, ACEL, p)
-  console.log(`  10 s depois de soltar: ${p.kmh.toFixed(0)} km/h`)
+  console.log(boost ? 'senta o pé >100' : 'pé normal      ', marcas.map(m => `${m}:${t[m]?.toFixed(1) ?? '—'}`).join('  '), '· final', p.kmh.toFixed(1), 'marcha', p.marcha)
 }
 
 console.log('\n=== FRENAGEM ===')
 {
-  const p = new Player(plana); sim(60*40, ACEL, p)
+  const p = new Player(plana); embala(p)
   const v0 = p.kmh; let t = 0
-  while (p.kmh > 1 && t < 20) { p.update(dt, {steer:0, throttle:0, brake:1, boost:false}); t += dt }
-  console.log('de', v0.toFixed(0), 'km/h até parar:', t.toFixed(2), 's')
+  while (p.kmh > 1 && t < 20) { p.update(dt, { ...ACEL, throttle: 0, brake: 1 }); t += dt }
+  console.log('de', v0.toFixed(0), 'km/h até parar:', t.toFixed(2), 's · desviou', p.x.toFixed(2), 'm, rumo', grau(p.psi))
 }
-{
-  const p = new Player(plana); sim(60*40, ACEL, p)
+
+console.log('\n=== VOLANTE CHEIO NA RETA (3 s, pé no fundo) ===')
+for (const kmhAlvo of [30, 60, 100, 140]) {
+  const p = lanca(larga, 500, kmhAlvo)
   const v0 = p.kmh
-  sim(60*5, {steer:0, throttle:0, brake:0, boost:false}, p)
-  console.log('só tirando o pé 5 s:', v0.toFixed(0), '->', p.kmh.toFixed(0), 'km/h')
+  let latMax = 0, betaMax = 0, rMax = 0
+  sim(60 * 2, (q) => {
+    latMax = Math.max(latMax, Math.abs(q.aLat)); betaMax = Math.max(betaMax, Math.abs(q.beta)); rMax = Math.max(rMax, Math.abs(q.r))
+    return { ...ACEL, steer: 1 }
+  }, p)
+  const raio = p.v / Math.max(1e-3, Math.abs(p.r))
+  console.log(`${String(kmhAlvo).padStart(3)} km/h: lateral máx ${latMax.toFixed(1)} m/s² (${(latMax / 9.81).toFixed(2)} g) · raio ${raio.toFixed(0)} m · giro ${grau(rMax)}/s · escorregou ${grau(betaMax)} · ${v0.toFixed(0)}→${p.kmh.toFixed(0)} km/h em 2 s`)
 }
 
-console.log('\n=== DIREÇÃO ===')
-{
-  const p = new Player(plana); sim(60*40, ACEL, p)
-  const vTopo = p.v
-  // resposta: quanto tempo até 90% da velocidade lateral alvo
-  let t = 0, alvoVL = 0
-  const inp = {steer: 1, throttle: 1, brake: 0, boost: false}
-  const autoridade = TUNING.esterco * (1 - (1-TUNING.estercoTopo) * Math.min(1, vTopo/TUNING.vMax))
-  while (t < 2 && p.vLat < autoridade*0.9) { p.update(dt, inp); t += dt }
-  console.log('resposta a 90%', (t*1000).toFixed(0), 'ms  (autoridade lateral', autoridade.toFixed(1), 'm/s a', (vTopo*3.6).toFixed(0), 'km/h)')
-}
-{
-  // quanto desloca em 1 s de volante cheio, a toda
-  const p = new Player(plana); sim(60*40, ACEL, p)
-  const x0 = p.x
-  sim(60, {steer:1, throttle:1, brake:0, boost:false}, p)
-  console.log('1 s de volante cheio desloca', (p.x-x0).toFixed(2), 'm  (pista tem ±9 m)')
+console.log('\n=== VOLANTE CHEIO NA RETA, SEM ACELERAR (1 s) — devagar tem que virar fácil ===')
+for (const kmhAlvo of [30, 60, 100, 140]) {
+  const p = lanca(larga, 500, kmhAlvo)
+  const v0 = p.kmh
+  let latMax = 0, rMax = 0
+  sim(60, (q) => {
+    latMax = Math.max(latMax, Math.abs(q.aLat)); rMax = Math.max(rMax, Math.abs(q.r))
+    return { steer: 1, throttle: 0, brake: 0, boost: false, freioMao: false }
+  }, p)
+  const raio = p.v / Math.max(1e-3, Math.abs(p.r))
+  console.log(`${String(kmhAlvo).padStart(3)} km/h: lateral máx ${latMax.toFixed(1)} m/s² (${(latMax / 9.81).toFixed(2)} g) · raio ${raio.toFixed(0)} m · giro ${grau(rMax)}/s · ${v0.toFixed(0)}→${p.kmh.toFixed(0)} km/h`)
 }
 
-console.log('\n=== FORÇA CENTRÍFUGA ===')
-for (const curva of [2, 3.4, 5]) {
-  const t2 = new Track({ segmentos: [{len: 30000, curva, subida: 0}], zonas: etapa1.zonas })
-  // acelera segurando o carro no eixo, pra medir a toda e NA pista
-  const p = new Player(t2)
-  for (let i = 0; i < 60*45; i++) {
+console.log('\n=== CURVAS: piloto automático, pé no fundo ===')
+for (const curva of [1, 2, 3.4, 4.8]) {
+  const t2 = pista([{ len: 2500, curva: 0 }, { len: 30000, curva }])
+  for (const boost of [false, true]) {
+    const p = lanca(t2, 2000, 140)
+    let xMax = 0, fora = 0
+    const vReta = (() => { const q = new Player(plana); embala(q); return q.kmh })()
+    sim(60 * 40, (q, i) => {
+      if (q.s > 2700) { xMax = Math.max(xMax, Math.abs(q.x)); if (q.foraDaPista) fora += dt }
+      if (boost) q.turbo = 100
+      return { ...ACEL, boost, steer: pilotoAutomatico(q, 0) }
+    }, p)
     const k = t2.curvaturaEm(p.s)
-    const corrige = Math.max(-1, Math.min(1, (0 - p.x) * 0.9 + (k * p.v * p.v * TUNING.centrifuga) / 6))
-    p.update(dt, {steer: corrige, throttle: 1, brake: 0, boost: false})
+    console.log(`curva ${curva} (raio ${(1 / k).toFixed(0)} m)${boost ? ' +pé' : '    '}: assenta em ${p.kmh.toFixed(0)} km/h (reta ${vReta.toFixed(0)}) · lateral ${p.aLat.toFixed(1)} m/s² · desvio máx ${xMax.toFixed(1)} m · fora ${fora.toFixed(1)} s`)
   }
-  const k = t2.curvaturaEm(p.s)
-  const empurra = k * p.v * p.v * TUNING.centrifuga
-  const aut = TUNING.esterco * (1 - (1-TUNING.estercoTopo)*Math.min(1, p.v/TUNING.vMax))
-  // e agora largando o volante a partir do eixo, a toda
-  const x0 = p.x, v0 = p.v
-  let tSaiu = null
-  for (let i = 0; i < 60*6; i++) {
-    p.update(dt, {steer: 0, throttle: 1, brake: 0, boost: false})
-    if (tSaiu === null && p.foraDaPista) tSaiu = i*dt
-  }
-  console.log(`curva ${curva} (raio ${(1/k).toFixed(0)} m, a ${(v0*3.6).toFixed(0)} km/h): empurra ${empurra.toFixed(2)} m/s = ${(empurra/aut*100).toFixed(0)}% do volante · largando o volante sai da pista em ${tSaiu===null?'>6':tSaiu.toFixed(1)} s`)
 }
 
-console.log('\n=== FORA DA PISTA ===')
-{
-  const p = new Player(plana); sim(60*40, ACEL, p)
+console.log('\n=== CURVA FECHADA CHEGANDO A TODA, SEM FREAR ===')
+for (const curva of [3.4, 4.8]) {
+  const t2 = pista([{ len: 3000, curva: 0 }, { len: 600, curva }, { len: 3000, curva: 0 }])
+  const p = lanca(t2, 2600, 140)
+  let xMax = 0, vMin = 999
+  sim(60 * 25, (q) => {
+    if (q.s > 2900 && q.s < 3800) { xMax = Math.max(xMax, Math.abs(q.x)); vMin = Math.min(vMin, q.kmh) }
+    return { ...ACEL, steer: pilotoAutomatico(q, 0) }
+  }, p)
+  const pe = lanca(t2, 2600, 140)
+  let xMaxP = 0, vMinP = 999
+  sim(60 * 25, (q) => {
+    if (q.s > 2900 && q.s < 3800) { xMaxP = Math.max(xMaxP, Math.abs(q.x)); vMinP = Math.min(vMinP, q.kmh) }
+    return { ...ACEL, ...peAutomatico(q), steer: pilotoAutomatico(q, 0) }
+  }, pe)
+  console.log(`curva ${curva} tirando o pé: saiu ${xMaxP.toFixed(1)} m · mínima ${vMinP.toFixed(0)} km/h`)
+  console.log(`curva ${curva}: pé embaixo, saiu ${xMax.toFixed(1)} m do meio (asfalto ±${t2.meiaLargura(3000).toFixed(1)}) · mínima ${vMin.toFixed(0)} km/h`)
+}
+
+console.log('\n=== DERRAPADA ===')
+for (const curva of [0, 3.4, 4.8]) {
+  const t2 = pista([{ len: 3000, curva: 0 }, { len: 40000, curva }])
+  const p = lanca(t2, 3300, 140)
+  sim(60 * 4, piloto(), p)
+  p.turbo = 0
   const v0 = p.kmh
-  sim(60*4, {steer:1, throttle:1, brake:0, boost:false}, p)
-  console.log('4 s saindo pela direita: x =', p.x.toFixed(1), 'm, vel', v0.toFixed(0), '->', p.kmh.toFixed(0), 'km/h, fora =', p.foraDaPista, ', tremor', p.tremor.toFixed(2))
-  sim(60*10, {steer:1, throttle:1, brake:0, boost:false}, p)
-  console.log('mais 10 s no barranco: x =', p.x.toFixed(1), 'm (trava em ±', (9+4.5+TUNING.margemFora).toFixed(1)+'), vel', p.kmh.toFixed(0), 'km/h')
+  const lado = Math.sign(t2.curvaturaEm(p.s) || 1)
+  let tDrift = 0, pico = 0, xMax = 0
+  for (let i = 0; i < 60 * 3.2; i++) {
+    const brake = i < 9 ? 1 : 0
+    // volante pra dentro, aliviando se o carro abrir demais
+    const st = i < 12 ? 1 : Math.max(0.5, Math.min(1, 0.8 - p.x * lado * 0.25))
+    p.update(dt, { ...ACEL, steer: st * lado, brake })
+    if (p.drift) tDrift += dt
+    pico = Math.max(pico, Math.abs(p.beta)); xMax = Math.max(xMax, Math.abs(p.x))
+  }
+  const vMeio = p.kmh, turbo = p.turbo
+  let betaDepois = 0
+  sim(60 * 2.5, (q) => { betaDepois = Math.max(betaDepois, Math.abs(q.beta)); return { ...ACEL, steer: pilotoAutomatico(q, 0) } }, p)
+  const ev = p.eventos.map(e => e.tipo + (e.t ? e.t.toFixed(1) : '')).join(',')
+  console.log(`curva ${curva}: ${v0.toFixed(0)} → ${vMeio.toFixed(0)} km/h derrapando ${tDrift.toFixed(1)} s · ângulo ${grau(pico)} · desvio máx ${xMax.toFixed(1)} m · turbo 0→${turbo.toFixed(0)} · depois ${p.kmh.toFixed(0)} km/h, chicote ${grau(betaDepois)} · ${ev}`)
+}
+// leve (tapinha) × pesada (espaço segurado), na mesma curva e com o mesmo volante
+for (const mao of [false, true]) {
+  const t2 = pista([{ len: 3000, curva: 0 }, { len: 40000, curva: 3.4 }])
+  const p = lanca(t2, 3300, 140)
+  sim(60 * 4, piloto(), p)
+  p.turbo = 0
+  const v0 = p.kmh, s0 = p.s
+  let soma = 0, nAng = 0
+  const x0 = p.x
+  for (let i = 0; i < 60 * 2.5; i++) {
+    p.update(dt, { ...ACEL, steer: 0.7, brake: !mao && i < 9 ? 1 : 0, freioMao: mao })
+    if (i > 50) { soma += Math.abs(p.beta); nAng++ }
+  }
+  console.log(`derrapada ${mao ? 'PESADA (espaço)' : 'leve (tapinha) '}: ângulo médio ${grau(soma / nAng)} · ${v0.toFixed(0)} → ${p.kmh.toFixed(0)} km/h · em 2,5 s foi ${(p.x - x0).toFixed(1)} m pra dentro da curva · andou ${(p.s - s0).toFixed(0)} m`)
+}
+{
+  const p = new Player(plana); embala(p)
+  let pico = 0
+  sim(60 * 2, (q) => { pico = Math.max(pico, Math.abs(q.beta)); return { ...ACEL, steer: 1, freioMao: true } }, p)
+  console.log(`freio de mão + volante a toda: ângulo ${grau(pico)} · ${p.kmh.toFixed(0)} km/h`)
+  let t = 0
+  while (Math.abs(p.beta) > 0.03 && t < 6) { p.update(dt, ACEL); t += dt }
+  console.log(`  soltando tudo, endireita em ${t.toFixed(2)} s`)
+}
+{
+  // freada forte com volante (sem tapinha: segurando) — a traseira alivia
+  const p = new Player(plana); embala(p)
+  let pico = 0
+  sim(60 * 1.5, (q) => { pico = Math.max(pico, Math.abs(q.beta)); return { ...ACEL, throttle: 0, brake: 1, steer: 1 } }, p)
+  console.log(`freando forte com volante cheio: escorrega ${grau(pico)} · ${p.kmh.toFixed(0)} km/h · deriva? ${p.drift}`)
 }
 
-console.log('\n=== LADEIRA ===')
-for (const sub of [0.05, -0.05]) {
-  const t2 = new Track({ segmentos: [{len: 20000, curva: 0, subida: sub}], zonas: etapa1.zonas })
-  const p = new Player(t2); sim(60*60, ACEL, p)
-  console.log(`inclinação ${(sub*100).toFixed(0)}%: velocidade estabiliza em ${p.kmh.toFixed(0)} km/h`)
-}
-
-console.log('\n=== NaN / estabilidade ===')
+console.log('\n=== NINGUÉM RODA SOZINHO (400 s de palhaçada) ===')
 {
   const p = new Player(tr)
+  let max = 0, nan = false, antes = 0
   for (let i = 0; i < 60 * 400; i++) {
-    p.update(dt, {steer: Math.sin(i/37)*1.4, throttle: 1, brake: i%600<20?1:0, boost: i%300<90})
-    if (!Number.isFinite(p.x+p.v+p.s+p.vLat)) { console.log('NaN no tick', i); break }
+    p.update(dt, {
+      steer: Math.sign(Math.sin(i / 23)) * (i % 97 < 60 ? 1 : 0), throttle: i % 500 < 440 ? 1 : 0,
+      brake: i % 700 < 30 ? 1 : 0, boost: i % 300 < 90, freioMao: i % 420 < 50,
+    })
+    // conta só escorregada CRESCENDO a toda (a que começou devagar e embalou não é rodar)
+    // e não logo depois de bater (guard-rail, poste): aí rodar pode
+    if (p.rapidez > 25 && Math.abs(p.beta) > antes && !(p.bateu > 0)) max = Math.max(max, Math.abs(p.beta))
+    antes = Math.abs(p.beta)
+    if (!Number.isFinite(p.x + p.vf + p.vl + p.psi + p.s)) { nan = i; break }
   }
-  console.log('400 s de volante maluco: s =', p.s.toFixed(0), 'x =', p.x.toFixed(2), 'v =', p.kmh.toFixed(0), '— tudo finito:', Number.isFinite(p.x+p.v+p.s+p.vLat))
+  console.log(`escorregada máx acima de 70 km/h: ${grau(max)} (teto ${grau(TUNING.betaMax)}) · s ${p.s.toFixed(0)} · ${nan === false ? 'tudo finito' : 'NaN no tick ' + nan}`)
+}
+
+console.log('\n=== MEIA-VOLTA, RÉ E CONTRAMÃO ===')
+{
+  const p = new Player(larga); p.reset(500)
+  // anda devagar, vira tudo
+  let t = 0
+  while (Math.abs(p.psi) < Math.PI - 0.15 && t < 15) {
+    p.update(dt, { ...ACEL, throttle: p.kmh < 25 ? 1 : 0, steer: 1 }); t += dt
+  }
+  console.log(`meia-volta a 25 km/h: ${t.toFixed(1)} s · ocupou de x=${p.x.toFixed(1)} m · rumo ${grau(p.psi)}`)
+  sim(60 * 6, ACEL, p)
+  console.log(`  e acelerando de volta: s ${p.s.toFixed(0)} m, vs ${kmh(p.vs)} km/h · eventos ${p.eventos.map(e => e.tipo).join(',')}`)
+}
+{
+  const p = new Player(larga); p.reset(500)
+  sim(60 * 4, { ...ACEL, throttle: 0, brake: 1 }, p)
+  console.log(`ré: ${p.re ? 'engatada' : 'NÃO'} · ${p.kmh.toFixed(0)} km/h · s ${p.s.toFixed(1)} · marcha ${p.marchaPainel}`)
+  sim(60 * 2, ACEL, p)
+  console.log(`  acelerador depois: ré ${p.re} · ${p.kmh.toFixed(0)} km/h`)
+}
+{
+  // cavalo de pau: freio de mão a uns 45 km/h
+  const p = new Player(larga); p.reset(500)
+  sim(60 * 3, (q) => ({ ...ACEL, throttle: q.kmh < 40 ? 1 : 0 }), p)
+  let t = 0
+  while (Math.abs(p.psi) < 2.6 && t < 5) { p.update(dt, { ...ACEL, throttle: 0, steer: 1, freioMao: true }); t += dt }
+  console.log(`cavalo de pau a 40 km/h: rumo ${grau(p.psi)} em ${t.toFixed(1)} s`)
 }
 
 console.log('\n=== GUARD-RAIL ===')
 {
   const p = new Player(tr); p.reset(4400)
-  for (let i = 0; i < 60*25; i++) p.update(dt, {steer: 1, throttle: 1, brake: 0, boost: false})
-  const z = etapa1.zonas.find(z => 4400 + 0 < z.ate)
-  console.log('25 s de volante travado na direita, zona com guard-rail:')
-  console.log('  x parou em', p.x.toFixed(2), 'm · guard-rail fica em', (7.5 + 5.0 + 0.45).toFixed(2), 'm · velocidade', p.kmh.toFixed(0), 'km/h')
+  sim(60 * 25, { ...ACEL, steer: 1 }, p)
+  console.log('25 s de volante travado na direita, com guard-rail: x', p.x.toFixed(2), '· rumo', grau(p.psi), '·', p.kmh.toFixed(0), 'km/h · eventos', [...new Set(p.eventos.map(e => e.tipo))].join(','))
 }
 {
-  const p = new Player(tr); p.reset(10500)   // Viamão, sem guard-rail
-  for (let i = 0; i < 60*25; i++) p.update(dt, {steer: 1, throttle: 1, brake: 0, boost: false})
-  console.log('o mesmo em Viamão (sem guard-rail): x =', p.x.toFixed(2), 'm · velocidade', p.kmh.toFixed(0), 'km/h')
+  const p = new Player(tr); p.reset(10500)
+  sim(60 * 25, { ...ACEL, steer: 1 }, p)
+  console.log('o mesmo em Viamão (sem guard-rail): x', p.x.toFixed(2), '· rumo', grau(p.psi), '·', p.kmh.toFixed(0), 'km/h')
 }
 
-console.log('\n=== DERRAPAGEM ===')
-{
-  const reta = new Track({ segmentos: [{len: 30000, curva: 0, subida: 0}], zonas: etapa1.zonas })
-  const base = { steer: 0, throttle: 1, brake: 0, boost: false, freioMao: false }
-  const med = (rot, seg = 3) => {
-    const p = new Player(reta); sim(60*40, base, p)
-    const v0 = p.kmh
-    let pico = 0
-    for (let i = 0; i < 60*seg; i++) { p.update(dt, rot); pico = Math.max(pico, Math.abs(p.deriva)) }
-    return { pico: pico*180/Math.PI, v0, v: p.kmh, x: p.x, der: p.derrapando }
-  }
-  const g = (r) => `deriva até ${r.pico.toFixed(0)}° · ${r.v0.toFixed(0)}→${r.v.toFixed(0)} km/h · desviou ${r.x.toFixed(1)} m`
-  console.log('volante cheio a toda          ', g(med({...base, steer: 1})))
-  console.log('volante + freio               ', g(med({...base, steer: 1, brake: 1})))
-  console.log('volante + FREIO DE MÃO        ', g(med({...base, steer: 1, freioMao: true})))
-  console.log('só freio de mão, reto         ', g(med({...base, freioMao: true})))
-
-  // recuperação
-  const p = new Player(reta); sim(60*40, base, p)
-  for (let i = 0; i < 60*2; i++) p.update(dt, {...base, steer: 1, freioMao: true})
-  const pico = Math.abs(p.deriva)*180/Math.PI
-  let t = 0
-  while (Math.abs(p.deriva) > 0.02 && t < 6) { p.update(dt, base); t += dt }
-  console.log(`recupera sozinho de ${pico.toFixed(0)}° em ${t.toFixed(2)} s (volante solto)`)
-
-  // na terra
-  const terra = new Track({ segmentos: [{len: 30000, curva: 3, subida: 0}],
-    zonas: [{ ate: 99999, chao: 0, relevo: 1, acostamento: 6, terra: true }] })
-  const p2 = new Player(terra)
-  let picoT = 0
-  for (let i = 0; i < 60*45; i++) {
-    const k = terra.curvaturaEm(p2.s)
-    const corrige = Math.max(-1, Math.min(1, -p2.x*0.5 + (k*p2.v*p2.v*TUNING.centrifuga)/6))
-    p2.update(dt, {...base, steer: corrige})
-    if (i > 60*20) picoT = Math.max(picoT, Math.abs(p2.deriva))
-  }
-  console.log(`em curva de terra, só segurando o carro: deriva ${(picoT*180/Math.PI).toFixed(0)}° · ${p2.kmh.toFixed(0)} km/h · aderência ${p2.aderencia.toFixed(2)}`)
-
-  // nunca pode travar nem explodir
-  const p3 = new Player(tr)
-  let max = 0
-  for (let i = 0; i < 60*400; i++) {
-    p3.update(dt, { steer: Math.sin(i/23)*1.5, throttle: 1, brake: i%700<30?1:0,
-      boost: i%300<90, freioMao: i%420<50 })
-    max = Math.max(max, Math.abs(p3.deriva))
-    if (!Number.isFinite(p3.x+p3.v+p3.deriva)) { console.log('NaN no tick', i); break }
-  }
-  console.log(`400 s de palhaçada: deriva máx ${(max*180/Math.PI).toFixed(0)}° (teto ${(TUNING.derivaMax*180/Math.PI).toFixed(0)}°) · v ${p3.kmh.toFixed(0)} km/h · finito ${Number.isFinite(p3.x+p3.v+p3.deriva)}`)
-}
-
-console.log('\n=== DERRAPADA DE VERDADE ===')
-const segura = (t2, p) => {
-  const k = t2.curvaturaEm(p.s)
-  return Math.max(-1, Math.min(1, -p.x*0.9 + k*p.v*p.v*TUNING.centrifuga/6))
-}
-for (const curva of [0, 3.4, 5]) {
-  const t2 = new Track({ segmentos: [{len: 40000, curva, subida: 0}], zonas: etapa1.zonas })
-  const p = new Player(t2)
-  for (let i = 0; i < 60*45; i++) p.update(dt, {steer: segura(t2, p), throttle: 1, brake: 0, boost: false})
-  p.turbo = 0
-  const v0 = p.kmh
-  const lado = Math.sign(t2.curvaturaEm(p.s) || 1)
-  let tDrift = 0, picoD = 0
-  for (let i = 0; i < 60*3.2; i++) {
-    const brake = i < 9 ? 1 : 0
-    const st = i < 12 ? 1 : Math.max(0.25, Math.min(1, 0.6 - p.x * lado * 0.3))
-    p.update(dt, {steer: st * lado, throttle: 1, brake, boost: false})
-    if (p.drift) tDrift += dt
-    picoD = Math.max(picoD, Math.abs(p.deriva))
-  }
-  const vMeio = p.kmh, x = p.x, turbo = p.turbo
-  for (let i = 0; i < 60*2.5; i++) p.update(dt, {steer: segura(t2, p), throttle: 1, brake: 0, boost: false})
-  const ev = p.eventos.map(e => e.tipo + (e.t ? e.t.toFixed(1) : '')).join(',')
-  console.log(`curva ${curva}: ${v0.toFixed(0)} → ${vMeio.toFixed(0)} km/h derrapando ${tDrift.toFixed(1)} s · ângulo máx ${(picoD*180/Math.PI).toFixed(0)}° · x=${x.toFixed(1)} · turbo 0→${turbo.toFixed(0)} · 2,5 s depois ${p.kmh.toFixed(0)} · eventos ${ev}`)
+console.log('\n=== LADEIRA ===')
+for (const sub of [0.05, -0.05]) {
+  const t2 = pista([{ len: 20000, curva: 0, subida: sub }])
+  const p = new Player(t2); embala(p, 60)
+  console.log(`inclinação ${(sub * 100).toFixed(0)}%: estabiliza em ${p.kmh.toFixed(0)} km/h`)
 }
 
 console.log('\n=== ACIDENTE ===')
 {
-  const p = new Player(plana); sim(60*40, ACEL, p)
+  const p = new Player(plana); embala(p)
   const v0 = p.kmh
   p.acidente(0.9, 1)
   let t = 0, alt = 0
   while (p.rodopio && t < 5) { p.update(dt, ACEL); t += dt; alt = Math.max(alt, p.altura) }
-  console.log(`batida forte a ${v0.toFixed(0)}: rodou ${t.toFixed(2)} s, pulou ${alt.toFixed(2)} m, saiu a ${p.kmh.toFixed(0)} km/h · eventos ${p.eventos.map(e=>e.tipo).join(',')}`)
-  let t100 = 0; while (p.kmh < 100 && t100 < 30) { p.update(dt, ACEL); t100 += dt }
+  console.log(`batida forte a ${v0.toFixed(0)}: rodou ${t.toFixed(2)} s, pulou ${alt.toFixed(2)} m, saiu a ${p.kmh.toFixed(0)} km/h`)
+  let t100 = 0; while (p.kmh < 100 && t100 < 30) { p.update(dt, { ...ACEL, steer: pilotoAutomatico(p, 0) }); t100 += dt }
   console.log(`  volta a 100 em ${t100.toFixed(1)} s`)
+}
+
+console.log('\n=== ETAPA 1 INTEIRA NO PILOTO AUTOMÁTICO ===')
+{
+  const p = new Player(tr)
+  let t = 0, fora = 0, xMax = 0
+  while (p.s < tr.comprimento - 100 && t < 900) {
+    p.update(dt, { ...ACEL, ...peAutomatico(p), steer: pilotoAutomatico(p, 0) }); t += dt
+    if (p.foraDaPista) fora += dt
+    xMax = Math.max(xMax, Math.abs(p.x))
+  }
+  console.log(`${(tr.comprimento / 1000).toFixed(1)} km em ${t.toFixed(0)} s (média ${kmh(tr.comprimento / t)} km/h) · desvio máx ${xMax.toFixed(1)} m · fora ${fora.toFixed(1)} s`)
 }

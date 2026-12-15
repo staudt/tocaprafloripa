@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { DS, anguloDoRumo } from './track.js'
 import { rnd, junta, pinta } from './geo.js'
 import { zonaEm, alturaDoChao, aguaEm, contramaoEm } from './trackBuilder.js'
+import { Obstaculos } from './obstaculos.js'
 
 /**
  * Semeia o cenário ao longo da pista e assa tudo em poucos meshes.
@@ -47,6 +48,7 @@ export function constroiCenario(track, etapa, PROPS, { texturaPainel } = {}) {
   const matMarco = comMenosNevoa(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }))
   const matMarcoEmissivo = comMenosNevoa(new THREE.MeshBasicMaterial({ vertexColors: true, fog: true }))
   const marcos = []          // { id, s, lateral, pos } — pra ferramenta de enquadramento e ?marco=
+  const obstaculos = new Obstaculos(track.comprimento)
   const vivos = []           // partes que se mexem: pá de cata-vento, avião, trem, luz piscando
 
   const rand = rnd(etapa.semente ?? 11)
@@ -135,6 +137,17 @@ export function constroiCenario(track, etapa, PROPS, { texturaPainel } = {}) {
         paineis.push({ pos: pv, giro, painel: p, texto: opts.texto, escala: esc })
       }
       return
+    }
+
+    // o que é duro e fica ao alcance do carro vira obstáculo. O que invade o
+    // asfalto ou o acostamento é coisa que passa por cima (pórtico, viaduto)
+    if (!FUNDO.has(nome) && !Obstaculos.mole(nome)) {
+      const z = zonaEm(etapa, s)
+      const beira = track.meiaLargura(s) + (z.acostamento ?? 4.5)
+      obstaculos.adiciona([r.fosco, r.emissivo], s, lateral,
+        (opts.giro ?? 0) + (opts.encara ? Math.PI : 0),
+        opts.escalaXYZ ?? [esc, esc, esc],
+        { y: opts.y ?? 0, aceita: (o) => Math.abs(o.x) - o.meiaX >= beira && Math.abs(o.x) - o.meiaX < beira + 8 })
     }
 
     const ic = Math.min(nChunks - 1, Math.floor(s / CHUNK))
@@ -244,6 +257,7 @@ export function constroiCenario(track, etapa, PROPS, { texturaPainel } = {}) {
   }
 
   grupo.userData.marcos = marcos
+  grupo.userData.obstaculos = obstaculos
   /**
    * Anima as partes vivas dos marcos. Longe (em s) elas nem são desenhadas.
    * Cada `update(pivo, t, dt, ctx)` mexe só no próprio pivô. No ctx vêm o

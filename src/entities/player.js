@@ -1,26 +1,33 @@
 import { zonaEm } from '../world/trackBuilder.js'
+import { invasao } from '../world/obstaculos.js'
 
 /**
- * Modelo de condução arcade: o desvio lateral é guiado direto, com inércia, e
- * a curva empurra pra fora. Por cima disso:
+ * Condução de carro de verdade, com tempero de fliperama.
  *
- *   - o motor tem um "joelho": até uns 100 no painel o Uno vai ligeiro, dali
- *     pra cima é sentar o pé e esperar os 140 chegarem;
- *   - "senta o pé" (turbo) força o motor: mais empuxo, passa do topo, segura
- *     a marcha até o giro gritar;
- *   - derrapada de verdade: tapinha no freio (ou freio de mão) com o volante
- *     virado atravessa o carro, e ele fica atravessado enquanto o volante
- *     estiver pra dentro. Derrapar enche a barra do turbo, e sair de uma
- *     derrapada longa dá um estilingue;
- *   - batida forte faz o Uno rodar (às vezes pular) e perder quase tudo, mas
- *     ele se recupera sozinho. Não tem como perder, só como perder tempo.
+ * O Uno é um "modelo de bicicleta": um eixo na frente, um atrás, cada um com
+ * um pneu que agarra até um limite e depois escorrega. O carro tem RUMO
+ * próprio (`psi`, em relação à pista) e velocidade própria, então ele aponta
+ * pra onde quiser — inclusive pra trás. Disso sai o que um jogo pseudo-3D não
+ * tem:
  *
- * Tudo que é visual (rolagem, arfagem, guinada, giro, pulo) sai daqui mas não
- * volta pra simulação. O que acontece de importante vira um `evento`, que o
- * main entrega pro HUD, pro som e pras falas.
+ *   - curva depende da velocidade: a aderência dá no máximo ~1 g de lado, e
+ *     a curva fechada a toda pede tirar o pé ou atravessar o carro;
+ *   - curva come velocidade: pneu fazendo força de lado arrasta;
+ *   - freio com volante joga peso pra frente, a traseira alivia e o carro
+ *     gira — é assim que entra uma derrapada;
+ *   - dá pra dar meia-volta, andar de ré e ir na contramão.
  *
- * Unidades internas: metros e segundos do MUNDO. O velocímetro mostra menos
- * (ver `escalaVel`): o mundo anda mais rápido do que o painel diz.
+ * Por cima, as ajudas de fliperama: o volante tem curso que encolhe com a
+ * velocidade (tecla cheia é o limite do pneu, não além), a derrapada tem um
+ * "segura-ângulo" que mantém o carro atravessado enquanto o volante estiver
+ * pra dentro, e nenhum carro roda sozinho a toda — rodar é só batendo.
+ *
+ * O resto continua igual: motor com joelho nos 100, "senta o pé", marchas,
+ * batida que faz rodar e pular, e tudo que é importante vira `evento`.
+ *
+ * Unidades: metros, segundos e radianos do MUNDO. O velocímetro mostra menos
+ * (ver `escalaVel`). Ângulos e lados: +x é a direita da pista, `psi` positivo
+ * é o nariz apontando pra direita, `r` positivo é girando pra direita.
  */
 
 export const TUNING = {
@@ -43,6 +50,11 @@ export const TUNING = {
   reRolamento: 1.4,      // m/s² constante quando sem acelerador
   ladeira: 16,           // m/s² por unidade de inclinação
 
+  // ---- ré ----
+  reEngata: 0.35,        // s parado segurando o freio até engatar a ré
+  reForca: 5,
+  reVMax: 7,
+
   // ---- marchas ----
   marchas: [0.25, 0.45, 0.65, 0.83, 1.0],   // fração do topo em que troca
   histerese: 0.88,
@@ -64,53 +76,96 @@ export const TUNING = {
   turboTroca: 1.13,      // segura a marcha: troca com o giro lá em cima
   turboResfria: 3.2,     // s de descanso depois de secar a barra
 
-  // ---- lateral ----
-  esterco: 13.5,         // m/s de velocidade lateral máxima parado
-  estercoTopo: 0.5,      // multiplicador na velocidade máxima
-  tauEntra: 0.085,       // s de resposta ao virar
-  tauVolta: 0.06,        // s de resposta ao centralizar
-  centrifuga: 0.34,      // quanto a curva empurra pra fora
+  // ---- chassi (Uno: 2,36 m entre-eixos, motor e peso na frente) ----
+  entreEixos: 2.36,
+  cgFrente: 0.95,        // m do centro de massa ao eixo dianteiro (~60% na frente)
+  inercia: 1.0,          // Iz/(m·a·b): abaixo de 1 o carro vira mais solto
+  transfere: 0.2,        // altura do CG / entre-eixos: quanto peso o freio joga pra frente
+  cargaMin: 0.38,        // fração mínima do peso num eixo
+  subpassos: 4,
+
+  // ---- pneu ----
+  // Força lateral cresce com o ângulo de escorregamento até o pico e depois
+  // cai pra `deslizando`: pneu passado do pico é pneu de lado, sem segurar.
+  grip: 10.4,            // m/s² de aderência no asfalto seco (~1,06 g)
+  picoFrente: 0.12,      // rad de escorregamento no pico, dianteira
+  picoTras: 0.1,
+  deslizando: 0.8,
+  // A traseira agarra um tanto mais que a frente: no limite o carro sai de
+  // frente (abre a curva) em vez de rodar. Quem solta a traseira é o freio,
+  // o freio de mão e a derrapada — de propósito.
+  gripTraseira: 1.18,
+  // Tempero de fliperama: devagar o pneu agarra muito mais (manobra fácil na
+  // cidade, curva de esquina sem drama) e a toda um tanto menos que o honesto
+  // — a curva rápida é que pede tirar o pé. `grip` é o valor no joelho.
+  gripBaixa: 1.75,       // × grip até kmhGripBaixa
+  gripAlta: 0.92,        // × grip a partir de kmhGripAlta
+  kmhGripBaixa: 40,
+  kmhGripAlta: 145,
+  agarreVolta: 1.2,      // s pra recuperar esse agarre depois da derrapada
+  arrastoPneu: 0.35,     // m/s² de arrasto por m/s² de força lateral × escorregamento
+  aderencia: { asfalto: 1, terra: 0.62, molhado: 0.78, terraMolhada: 0.5 },
+
+  // ---- volante ----
+  // O curso máximo encolhe com a velocidade: tecla cheia dá o pneu no pico
+  // (a curva mais fechada que o carro faz naquela velocidade), nunca além.
+  volanteMax: 0.6,       // rad nas rodas, parado: dá meia-volta numa rua
+  volantePico: 1.05,     // × pico do pneu: folga do curso a toda
+  volanteRapido: 0.2,    // s pra ir de centro a batente (teclado)
+  volanteCentra: 0.11,   // s pra voltar ao centro
+  autoContra: 0.6,       // quanto a roda se alinha sozinha com o carro escorregando
+
+  // ---- estabilidade ----
+  amorteceGiro: 2.2,     // 1/s: segura o carro quando ele escorrega sem querer
+  betaMax: 0.85,         // rad (~49°): a toda, daqui o carro não passa — não roda sozinho
+  segura: 40,            // força do limite acima
+  vRoda: 18,             // m/s (~50 no painel) acima dos quais o limite vale inteiro
 
   // ---- fora da pista ----
   foraArrasto: 3.0,      // m/s² extra na terra
   foraVMax: 0.52,        // fração do topo no barranco
-  foraEsterco: 0.72,
   margemFora: 4,         // m além do acostamento onde trava de vez
-
-  // ---- escorregão natural ----
-  // Sem pedir, o pneu solta um pouco quando a carga lateral passa do limite.
-  // É bonito mas é pequeno; a derrapada de verdade é a de baixo.
-  aderencia: { asfalto: 1, terra: 0.58, molhado: 0.72, terraMolhada: 0.46 },
-  limiteDeriva: 0.52,
-  ganhoDeriva: 1.65,
-  derivaMax: 0.62,       // ~36°
-  tauDerivaSobe: 0.16,
-  tauDerivaDesce: 0.30,
-  maoCarga: 0.85,
-  maoFreio: 5.5,
-  derivaArrasto: 9,      // m/s² de raspagem quando atravessado sem querer
-  derivaDeslize: 0.55,
-  contraEsterco: 0.55,
 
   // ---- derrapada ----
   driftVMin: 17,         // m/s (~47 no painel) pra conseguir atravessar
   driftTapinha: 0.35,    // s: freio segurado mais que isso é frear, não derrapar
   driftFreio: 0.3,       // fração do freio que vale durante o tapinha
-  driftAng: 0.36,        // ~21° atravessado, volante neutro-pra-dentro
-  driftAngExtra: 0.2,    // a mais com o volante todo pra dentro
-  driftTauEntra: 0.11,
-  driftCorta: 0.55,      // quanto da centrífuga some derrapando pra dentro
-  driftLateral: 0.62,    // quanto o volante ainda desloca o carro atravessado
-  driftDeslize: 0.16,    // quanto o ângulo puxa o carro pro lado de dentro
-  driftRaspa: 2.0,       // m/s² que a derrapada come com o pé no fundo
+  driftAng: 0.38,        // ~22° atravessado, volante neutro-pra-dentro
+  driftAngExtra: 0.22,   // a mais com o volante todo pra dentro
+  // Freio de mão (espaço) segurado na derrapada: atravessa mais e fecha mais
+  // a linha. É a derrapada pesada; a do tapinha é a leve.
+  driftMaoAng: 0.16,
+  driftMaoCorta: 2.6,    // × driftCorta
+  driftMaoTraseira: 0.75, // a traseira já está solta: o freio de mão tira só mais um pouco
+  contraEsterco: 0.6,    // o quanto o contra-esterço fecha o ângulo
+  driftTraseira: 0.55,   // aderência que sobra na traseira atravessada
+  driftMola: 26,         // 1/s²: o segura-ângulo
+  driftAmorte: 10,       // 1/s
+  driftContra: 0.9,      // quanto as rodas se alinham sozinhas com o caminho, atravessado
+  driftVolante: 1.3,     // × curso: o quanto o volante ainda fecha/abre a linha
+  driftCorta: 0.25,      // × grip de força extra pra dentro, volante todo pra dentro
+  driftRaspa: 2.4,       // m/s² que a derrapada come com o pé no fundo (mais sem)
   driftCarrega: 17,      // turbo por segundo bem atravessado
   driftSolta: 0.35,      // s de volante solto/contra até sair da derrapada
   driftMinima: 0.7,      // s pra derrapada contar (estilingue, aviso, falas)
+  driftNatural: 0.2,     // rad de escorregada que vira derrapada se o volante for junto
   estilingue: 4.2,       // m/s² de empurrão na saída
   estilingueMax: 1.3,    // s de empurrão, no máximo
+  maoTraseira: 0.3,      // aderência da traseira com o freio de mão puxado
+  maoFreio: 5.5,
+
+  // ---- contramão ----
+  contramaoAng: 1.9,     // rad (~110°) de rumo contra a pista
+  contramaoT: 1.2,       // s andando assim até a família reparar
+
+  // ---- caixa do Uno (pra beira, guard-rail e o que tem plantado nela) ----
+  meioComp: 1.85,
+  meiaLarg: 0.77,
+  faceGuardrail: 0.55,   // m além do acostamento onde fica a face da viga (scenery.js)
 
   // ---- batida ----
   batidaForte: 12,       // m/s de aproximação: daí pra cima é acidente
+  batidaParede: 18,      // m/s entrando no guard-rail (~25° a 140): idem
   rodopioDur: 1.45,      // s rodando (mais um tanto pela força)
   rodopioFica: 0.42,     // fração da velocidade que sobra numa batida leve
   rodopioFicaForte: 0.18,
@@ -119,13 +174,9 @@ export const TUNING = {
   imune: 1.4,            // s sem novo acidente depois de recuperar
 
   // ---- visual ----
-  // O carro gira em volta de um ponto à frente do centro, perto do eixo
-  // dianteiro, então quem sai é a traseira.
-  pivoDeriva: 1.75,
-  rolagem: 0.0115,
-  guinada: 0.75,
+  rolagem: 0.0085,       // rad por m/s² de força lateral
   arfagem: 0.016,
-  derivaVisual: 1.0,
+  estercoVisual: 1.35,
 }
 
 /** m/s do mundo para um número do painel, e vice-versa */
@@ -134,11 +185,36 @@ export const vPraKmh = (v) => v * 3.6 / TUNING.escalaVel
 // Referência de "a toda" pra quem só quer uma fração (câmera, som, HUD)
 TUNING.vMax = kmhPraV(TUNING.kmhTopo)
 
+const G = 9.81
 const expSmooth = (atual, alvo, tau, dt) =>
   atual + (alvo - atual) * (1 - Math.exp(-dt / Math.max(1e-4, tau)))
 const smooth = (a, b, x) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)))
   return t * t * (3 - 2 * t)
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v))
+/** ângulo em (−π, π] */
+const embrulha = (a) => a - Math.PI * 2 * Math.floor((a + Math.PI) / (Math.PI * 2))
+/** interpola ângulo pelo caminho mais curto */
+const mixAng = (a, b, t) => a + embrulha(b - a) * t
+
+/** quanto o pneu agarra a mais (ou a menos) nesta velocidade do mundo */
+export function fatorGrip(v) {
+  const T = TUNING
+  const t = smooth(kmhPraV(T.kmhGripBaixa), kmhPraV(T.kmhGripAlta), Math.abs(v))
+  return T.gripBaixa + (T.gripAlta - T.gripBaixa) * t
+}
+
+/**
+ * Força lateral do pneu (m/s², por massa do carro) para um escorregamento
+ * `alfa`: sobe até o pico e cai pra `deslizando`. `fmax` já vem com carga,
+ * piso e o que o pneu está gastando pra frente.
+ */
+function pneu(alfa, pico, fmax) {
+  const u = Math.abs(alfa) / pico
+  const f = u < 1 ? u * (2 - u)
+    : Math.max(TUNING.deslizando, 1 - (u - 1) * (1 - TUNING.deslizando) * 0.7)
+  return -Math.sign(alfa) * f * fmax
 }
 
 const NINGUEM = { steer: 0, throttle: 0, brake: 0, boost: false, freioMao: false }
@@ -152,8 +228,20 @@ export class Player {
   reset(s = 0) {
     this.s = s
     this.x = 0
-    this.v = 0              // m/s ao longo da pista
-    this.vLat = 0           // m/s lateral
+    this.psi = 0              // rumo do nariz em relação à pista, rad
+    this.r = 0                // velocidade de giro, rad/s
+    this.vf = 0               // m/s pra onde o nariz aponta
+    this.vl = 0               // m/s pro lado direito do carro
+    this.vs = 0               // m/s ao longo da pista (negativo = voltando)
+    this.vx = 0               // m/s de lado na pista
+    this.delta = 0            // rad de esterço nas rodas
+    this.beta = 0             // rad: pra onde o carro anda em relação ao nariz
+    this.aLat = 0             // m/s² de força lateral (pra rolagem e câmera)
+    this.aLong = 0
+    this.aPedal = 0
+    this.alfaF = 0; this.alfaR = 0
+    this.re = false
+    this.reT = 0
     this.marcha = 1
     this.dip = 0
     this.turbo = TUNING.turboMax
@@ -163,10 +251,13 @@ export class Player {
     this.resfriando = 0
     this.foraDaPista = false
     this.foraT = 0
-    this.deriva = 0           // ângulo de derrapagem, rad (+ = traseira indo pra esquerda)
+    this.deriva = 0           // = −beta: + é a traseira indo pra esquerda (fumaça, som)
     this.derrapando = 0       // 0..1, pra fumaça e som
     this.aderencia = 1
-    // derrapada de verdade
+    this.agarre = 1           // 0..1: quanto do agarre de fliperama o pneu tem agora
+    this.contramao = false
+    this.contramaoT = 0
+    // derrapada
     this.drift = false
     this.driftLado = 0
     this.driftT = 0
@@ -181,15 +272,16 @@ export class Player {
     this.vy = 0
     this.imune = 0
     this.sacode = 0           // guinada de susto quando alguém dá pancada
-    this.coice = 0            // m/s de lado vindos de batida: o volante não apaga
     this.raspandoGuard = 0
+    this.naParede = false
+    this._noObstaculo = 0
     this.eventos = []
 
     this.rodaAng = 0
     this.rodaEsterco = 0
     this.rolagem = 0
     this.arfagem = 0
-    this.guinada = 0
+    this.guinada = 0          // rumo desenhado: psi + susto
     this.tremor = 0
     this.aceleracao = 0
     this.pedal = 0
@@ -198,7 +290,7 @@ export class Player {
     this.bateu = 0
     this.ant = {
       s, x: 0, rolagem: 0, arfagem: 0, guinada: 0, rodaAng: 0, rodaEsterco: 0,
-      deriva: 0, giro: 0, capota: 0, altura: 0,
+      giro: 0, capota: 0, altura: 0,
     }
   }
 
@@ -211,7 +303,7 @@ export class Player {
     const a = this.ant
     a.s = this.s; a.x = this.x; a.rolagem = this.rolagem; a.arfagem = this.arfagem
     a.guinada = this.guinada; a.rodaAng = this.rodaAng
-    a.rodaEsterco = this.rodaEsterco; a.deriva = this.deriva
+    a.rodaEsterco = this.rodaEsterco
     a.giro = this.giro; a.capota = this.capota; a.altura = this.altura
   }
 
@@ -222,19 +314,49 @@ export class Player {
     out.x = m(a.x, this.x)
     out.rolagem = m(a.rolagem, this.rolagem)
     out.arfagem = m(a.arfagem, this.arfagem)
-    out.guinada = m(a.guinada, this.guinada)
+    out.guinada = mixAng(a.guinada, this.guinada, alfa)
     out.rodaAng = m(a.rodaAng, this.rodaAng)
     out.rodaEsterco = m(a.rodaEsterco, this.rodaEsterco)
-    out.deriva = m(a.deriva, this.deriva)
     out.giro = m(a.giro, this.giro)
     out.capota = m(a.capota, this.capota)
     out.altura = m(a.altura, this.altura)
     return out
   }
 
-  /** o que o velocímetro mostra */
+  /** velocidade no chão (módulo) — velocímetro, som, câmera. Atravessado
+   * o carro continua andando o mesmo tanto, então o ponteiro não despenca. */
+  get v() { return Math.hypot(this.vf, this.vl) }
+  set v(val) {
+    // muda o tamanho da velocidade sem mudar a direção
+    const atual = Math.hypot(this.vf, this.vl)
+    if (atual > 0.1) { const k = val / atual; this.vf *= k; this.vl *= k }
+    else { this.vf = val; this.vl = 0 }
+    this._praPista()
+  }
+  get rapidez() { return this.v }
+  /** compatibilidade: velocidade de lado na pista */
+  get vLat() { return this.vx }
+
   get kmh() { return vPraKmh(this.v) }
   get vMaxAtual() { return kmhPraV(this.turboAtivo ? TUNING.kmhTurbo : TUNING.kmhTopo) }
+  get marchaPainel() { return this.re ? 'R' : this.marcha }
+
+  /**
+   * Troca a velocidade pelo referencial da pista (quem bate é o trânsito, que
+   * vive em (s, x)). O carro continua apontado pro mesmo lado.
+   */
+  mudaVel(vs, vx) {
+    const c = Math.cos(this.psi), sn = Math.sin(this.psi)
+    this.vs = vs; this.vx = vx
+    this.vf = vs * c + vx * sn
+    this.vl = -vs * sn + vx * c
+  }
+
+  _praPista() {
+    const c = Math.cos(this.psi), sn = Math.sin(this.psi)
+    this.vs = this.vf * c - this.vl * sn
+    this.vx = this.vf * sn + this.vl * c
+  }
 
   /** fração do topo em que a marcha g (1..5) troca pra cima */
   _troca(g) {
@@ -254,6 +376,18 @@ export class Player {
     let r = this.v / fim * T.rpmTroca
     if (this.marcha === 1) r = Math.max(r, T.rpmLenta + (T.rpmArrancada - T.rpmLenta) * this.pedal)
     return Math.min(T.rpmCorte, Math.max(T.rpmLenta, r))
+  }
+
+  /**
+   * Curso máximo do volante (rad nas rodas) a uma velocidade: o bastante pra
+   * levar o pneu da frente ao pico na curva mais fechada que a aderência
+   * deixa, e nunca mais que `volanteMax`.
+   */
+  volanteMaxEm(v) {
+    const T = TUNING
+    const v2 = Math.max(1, v * v)
+    return Math.min(T.volanteMax,
+      T.picoFrente * T.volantePico + T.entreEixos * T.grip * fatorGrip(v) * this.aderencia / v2)
   }
 
   /** empuxo líquido com o pé no fundo, em m/s² */
@@ -285,10 +419,13 @@ export class Player {
       alvo: sinal * voltas * Math.PI * 2,
       capota: forca > 0.82 ? -sinal * Math.PI * 2 : 0,
     }
-    this.v *= T.rodopioFica + (T.rodopioFicaForte - T.rodopioFica) * forca
+    const fica = T.rodopioFica + (T.rodopioFicaForte - T.rodopioFica) * forca
+    this.vf *= fica
+    this.vl *= fica
+    this.r = 0
+    this._praPista()
     this.vy = T.pulo * (0.35 + forca)
     this.drift = false
-    this.deriva = 0
     this.impulso = 0
     this.turboAtivo = false
     this.evento('acidente', { forca, motivo })
@@ -297,9 +434,10 @@ export class Player {
 
   /** empurrão de lado (raspão, ou alguém brabo jogando o carro em cima) */
   empurrao(lado, forca) {
-    this.coice += lado * forca * 0.6
-    this.vLat += lado * forca * 0.4
-    this.sacode += lado * Math.min(0.35, forca * 0.05)
+    this.mudaVel(this.vs, this.vx + lado * forca * 0.55)
+    // a pancada torce o carro: quem leva do lado esquerdo vira o nariz pra direita
+    this.r += lado * Math.min(0.9, forca * 0.08)
+    this.sacode += lado * Math.min(0.2, forca * 0.03)
     this.bateu = Math.min(1, this.bateu + 0.5)
   }
 
@@ -316,7 +454,7 @@ export class Player {
     // ---------------- senta o pé ----------------
     if (this.resfria > 0) this.resfria = Math.max(0, this.resfria - dt)
     const querTurbo = inp.boost && this.resfria <= 0 && this.turbo > 0
-      && this.v > T.vMax * 0.22
+      && this.vf > T.vMax * 0.22 && !this.re
     const ligouAgora = querTurbo && !this.turboAtivo
     this.turboAtivo = querTurbo
     if (querTurbo) {
@@ -357,39 +495,235 @@ export class Player {
     const umido = T.aderencia.molhado * (1 - terra) + T.aderencia.terraMolhada * Math.min(1, terra)
     this.aderencia = seco * (1 - molhado) + umido * molhado
 
+    // ---------------- ré: parado, segurando o freio ----------------
+    if (!this.re) {
+      if (this.vf < 0.6 && inp.brake > 0.5 && inp.throttle < 0.1 && !this.rodopio) {
+        this.reT += dt
+        if (this.reT > T.reEngata) this.re = true
+      } else this.reT = 0
+    } else if (inp.throttle > 0.1 && this.vf > -0.8) {
+      this.re = false
+      this.reT = 0
+    }
+    // de ré os pedais trocam: o freio puxa pra trás, o acelerador segura
+    const acel = this.re ? inp.brake : inp.throttle
+    const freia = this.re ? inp.throttle : inp.brake
+
     // ---------------- freio: tapinha ou frear de verdade ----------------
-    this.freioT = inp.brake > 0.5 ? this.freioT + dt : 0
+    this.freioT = freia > 0.5 ? this.freioT + dt : 0
     const tapinha = this.freioT > 0 && this.freioT <= T.driftTapinha
 
-    // ---------------- longitudinal ----------------
+    // ---------------- derrapada: entra ----------------
+    // pedida (tapinha ou freio de mão com volante), ou natural: o carro já
+    // escorregou e o volante foi junto pra dentro
+    const ladoNariz = -Math.sign(this.beta)
+    if (!this.drift && !this.rodopio && !this.re && this.vf > T.driftVMin
+      && Math.abs(inp.steer) > 0.45
+      && ((inp.freioMao || tapinha)
+        || (Math.abs(this.beta) > T.driftNatural && inp.steer * ladoNariz > 0))) {
+      this.drift = true
+      this.driftLado = Math.sign(inp.steer)
+      this.driftT = 0
+      this.driftSoltaT = 0
+    }
+
+    // ---------------- longitudinal (força nas rodas da frente) ----------------
     const topo = this.vMaxAtual * (1 - quaoFora * (1 - T.foraVMax))
-    let emp = this._empuxo(this.v, this.turboAtivo)
+    let emp = this.re ? T.reForca * Math.max(0, 1 - (-this.vf) / T.reVMax)
+      : this._empuxo(Math.max(0, this.vf), this.turboAtivo)
     if (this.dip > 0) { this.dip -= dt; emp *= T.dipForca }
 
-    let a = 0
-    if (inp.throttle > 0.02) a += emp * inp.throttle
-    else a -= T.reRolamento + T.arrasto * (this.v / T.vMax) ** 2
-    // acima do topo (saiu do turbo, desceu ladeira, caiu no barro) devolve
-    if (this.v > topo) a -= (this.v - topo) * (this.foraDaPista ? 1.4 : T.sangra)
+    const sentido = this.re ? -1 : 1
+    let motor = acel > 0.02 ? emp * acel * sentido : 0
+    // resistências: sempre contra o movimento
+    let resiste = acel > 0.02 ? 0 : T.reRolamento + T.arrasto * (this.v / T.vMax) ** 2
+    if (this.vf > topo) resiste += (this.vf - topo) * (this.foraDaPista ? 1.4 : T.sangra)
     // durante a derrapada o freio é tapinha: segura um pouco, não mata
-    const freio = this.drift || (tapinha && Math.abs(inp.steer) > 0.45 && this.v > T.driftVMin)
+    const fFreio = this.drift || (tapinha && Math.abs(inp.steer) > 0.45 && this.vf > T.driftVMin)
       ? T.driftFreio : 1
-    a -= inp.brake * T.freio * freio
-    if (inp.freioMao) a -= T.maoFreio * (this.drift ? 0.4 : 1)
-    a -= quaoFora * T.foraArrasto
-    a -= tr.subidaEm(this.s) * T.ladeira
+    const freioDeVerdade = freia * T.freio * fFreio
+    resiste += freioDeVerdade
+    // roda travada freia o carro reto; atravessado, quem freia é o pneu de lado
+    if (inp.freioMao) resiste += T.maoFreio * (this.drift ? 0.4 : 1) * (1 - smooth(0.12, 0.45, Math.abs(this.beta)))
+    resiste += quaoFora * T.foraArrasto
     if (this.impulso > 0) {
       this.impulso = Math.max(0, this.impulso - dt)
-      a += T.estilingue
+      motor += T.estilingue
     }
-    if (this.rodopio) a -= 4
+    if (this.rodopio) resiste += 4
+    const ladeira = -tr.subidaEm(this.s) * T.ladeira * Math.cos(this.psi)
 
-    const vAnt = this.v
-    this.v = Math.max(0, this.v + a * dt)
-    this.aceleracao = (this.v - vAnt) / dt
+    // ---------------- volante ----------------
+    const vAbs = Math.abs(this.vf)
+    const dMax = this.volanteMaxEm(vAbs)
+    // escorregando sem derrapada pedida, a roda se alinha com pra onde o carro
+    // anda (é o caster): o volante solto já segura
+    const fora = Math.sign(this.beta) * Math.max(0, Math.abs(this.beta) - 0.07)
+    const alinha = !this.drift && this.vf > 5 ? clamp(fora * T.autoContra, -0.3, 0.3) : 0
+    // Atravessado, as rodas apontam sozinhas pra onde o carro anda (é o
+    // contra-esterço que o piloto faria) e o volante só diz se a linha fecha
+    // ou abre. Sem isso o pneu da frente arrasta de lado e a derrapada morre.
+    const alvoD = this.drift
+      ? clamp(this.beta * T.driftContra + inp.steer * dMax * T.driftVolante, -T.volanteMax, T.volanteMax)
+      : clamp(inp.steer * dMax + alinha, -T.volanteMax, T.volanteMax)
+    const centrando = Math.abs(alvoD) < Math.abs(this.delta) || Math.sign(alvoD) !== Math.sign(this.delta)
+    const curso = this.drift ? Math.max(dMax, 0.5) : dMax
+    const passo = curso / (centrando ? T.volanteCentra : T.volanteRapido) * dt
+    this.delta += clamp(alvoD - this.delta, -passo, passo)
+
+    // ---------------- deriva pedida (segura-ângulo) ----------------
+    let betaAlvo = 0
+    if (this.drift) {
+      const dentro = inp.steer * this.driftLado      // +1 = volante pra dentro
+      let ang = T.driftAng + T.driftAngExtra * Math.max(0, dentro)
+        + (inp.freioMao ? T.driftMaoAng : 0)
+      if (dentro < 0) ang *= 1 - Math.min(1, -dentro) * T.contraEsterco
+      ang *= Math.min(1, 0.6 + this.aderencia * 0.4)
+      betaAlvo = -this.driftLado * ang
+      const solto = inp.freioMao ? dentro < -0.2 : dentro < 0.2
+      this.driftSoltaT = solto ? this.driftSoltaT + dt : 0
+      this.driftT += dt
+      const sai = this.driftSoltaT > T.driftSolta || this.vf < T.driftVMin * 0.7
+        || this.freioT > 0.6 || this.rodopio
+      if (sai) this._saiDaDerrapada()
+    }
+    const atravessado = this.drift ? Math.min(1, Math.abs(this.beta) / T.driftAng) : 0
+
+    // ---------------- dinâmica, em subpassos ----------------
+    const L = T.entreEixos, a = T.cgFrente, b = L - a
+    const k2 = T.inercia * a * b
+    const gripBase = T.grip * this.aderencia
+    // Derrapando ou de freio de mão, o carro perde o agarre de fliperama na
+    // hora (senão devagar a traseira não soltava nunca) e recupera devagar.
+    // Os dois eixos juntos: se a frente voltasse a agarrar antes da
+    // traseira, o carro saía da derrapada chicoteando. Raspando no
+    // guard-rail também: o pneu agarrando a mais só empurrava o carro contra
+    // a defensa, e ela comia a velocidade até quase parar.
+    this.agarre = this.drift || inp.freioMao || this.naParede ? 0
+      : Math.min(1, this.agarre + dt / T.agarreVolta)
+    const n = T.subpassos, h = dt / n
+    let latSoma = 0, longSoma = 0
+    // peso: o freio joga pra frente, o acelerador pra trás
+    const cargaF = clamp(b / L - T.transfere * this.aPedal / G, T.cargaMin, 1 - T.cargaMin)
+    for (let i = 0; i < n; i++) {
+      // O agarre de fliperama é pra quem anda reto no pneu: de lado, o
+      // carro escorrega com o pneu honesto (senão ele chicoteava na volta)
+      const rapG = Math.hypot(this.vf, this.vl)
+      const deLado = rapG > 2 ? smooth(0.12, 0.4, Math.abs(Math.atan2(this.vl, Math.max(Math.abs(this.vf), 0.5)))) : 0
+      const fVel = fatorGrip(rapG)
+      const fGrip = fVel > 1 ? 1 + (fVel - 1) * (1 - deLado) * this.agarre : fVel
+      const gripPiso = gripBase * fGrip
+      // pneu que está freando ou puxando tem menos pra dar de lado
+      const pedeF = (motor - Math.sign(this.vf) * freioDeVerdade * 0.7) / (gripPiso * 1.4)
+      const pedeR = (freioDeVerdade * 0.3) / (gripPiso * 1.4)
+      let fmaxF = gripPiso * cargaF * Math.sqrt(Math.max(0.3, 1 - pedeF * pedeF))
+      let fmaxR = gripPiso * T.gripTraseira * (1 - cargaF) * Math.sqrt(Math.max(0.3, 1 - pedeR * pedeR))
+      if (inp.freioMao && vAbs > 3) fmaxR *= this.drift ? T.driftMaoTraseira : T.maoTraseira
+      if (this.drift) fmaxR *= 1 - (1 - T.driftTraseira) * Math.min(1, this.driftT / 0.15 + 0.3)
+
+      // escorregamento de cada eixo (o denominador não deixa explodir parado)
+      const vfA = Math.max(Math.abs(this.vf), 2)
+      const c = Math.cos(this.delta), sn = Math.sin(this.delta)
+      const vyF = this.vl + a * this.r
+      const uF = this.vf * c + vyF * sn, wF = -this.vf * sn + vyF * c
+      const alfaF = Math.atan2(wF, Math.max(Math.abs(uF), 2))
+      const alfaR = Math.atan2(this.vl - b * this.r, vfA)
+      const fyF = pneu(alfaF, T.picoFrente, fmaxF)
+      const fyR = pneu(alfaR, T.picoTras, fmaxR)
+      this.alfaF = alfaF; this.alfaR = alfaR
+
+      // forças no carro (por massa)
+      let ax = -fyF * sn
+      let ay = fyF * c + fyR
+      let yaw = (a * fyF * c - b * fyR) / k2
+
+      // atravessado de propósito, o carro corta a curva: um empurrão pra
+      // dentro, a graça de derrapar
+      // (de lado em relação a pra onde ele ANDA, não ao nariz: atravessado,
+      // o lado do nariz aponta meio pra trás e o empurrão virava freio)
+      const rapC = Math.hypot(this.vf, this.vl)
+      if (this.drift && rapC > 1) {
+        const corta = this.driftLado * T.driftCorta * gripBase * atravessado
+          * clamp(inp.steer * this.driftLado + (inp.freioMao ? 0.3 : 0), 0, 1)
+          * (inp.freioMao ? T.driftMaoCorta : 1)
+        ax -= corta * this.vl / rapC
+        ay += corta * this.vf / rapC
+      }
+
+      // motor, freio e arrasto
+      const rap = Math.hypot(this.vf, this.vl)
+      ax += motor + ladeira
+      const contra = resiste
+        // (o agarre extra de fliperama não arrasta: curva devagar não come o carro)
+        + T.arrastoPneu * (Math.abs(fyF) * Math.abs(alfaF) + Math.abs(fyR) * Math.abs(alfaR)) / fGrip
+        + (this.drift ? Math.abs(Math.sin(this.beta)) * T.driftRaspa * (acel > 0.5 ? 1 : 1.6) : 0)
+      if (rap > 0.05) {
+        ax -= contra * this.vf / rap
+        ay -= contra * this.vl / rap * 0.3
+      }
+
+      // segura-ângulo da derrapada
+      const beta = rap > 2 ? Math.atan2(this.vl, Math.max(Math.abs(this.vf), 0.5)) : 0
+      const rCaminho = this.vf > 2 ? (ay) / this.vf : this.r
+      if (this.drift) {
+        yaw += T.driftMola * (beta - betaAlvo) - T.driftAmorte * (this.r - rCaminho)
+      } else if (Math.abs(beta) > 0.06 && this.vf > 5) {
+        // escorregou sem querer: amortece o giro (é o que não deixa chicotear)
+        yaw -= T.amorteceGiro * (this.r - rCaminho) * smooth(0.06, 0.25, Math.abs(beta))
+      }
+      // a toda, ninguém roda sozinho
+      // (freio de mão devagar é cavalo de pau de propósito: aí pode)
+      const passou = Math.abs(beta) - T.betaMax
+      if (passou > 0) {
+        const vale = inp.freioMao && !this.drift
+          ? smooth(T.vRoda * 1.1, T.vRoda * 1.3, rap) : smooth(T.vRoda * 0.6, T.vRoda, rap)
+        yaw += (T.segura * Math.sign(beta) * passou * 3 - T.driftAmorte * (this.r - rCaminho)) * vale
+      }
+
+      // integra no referencial do carro
+      const vfAnt = this.vf
+      this.vf += (ax + this.vl * this.r) * h
+      this.vl += (ay - vfAnt * this.r) * h
+      this.r += yaw * h
+      // freio não dá ré
+      if (Math.sign(this.vf) !== Math.sign(vfAnt) && vfAnt !== 0 && !this.re && motor <= 0) this.vf = 0
+      if (this.re && this.vf > 0 && motor < 0) this.vf = 0
+
+      // devagar, o carro é cinemático: vira pelo esterço e não escorrega
+      // (devagar no CHÃO: rodando de lado o nariz anda pouco mas o carro não)
+      const w = smooth(0.8, 4, Math.hypot(this.vf, this.vl))
+      if (w < 1) {
+        const rKin = this.vf * Math.tan(this.delta) / L
+        this.r = rKin + (this.r - rKin) * w
+        this.vl = (b * rKin) + (this.vl - b * rKin) * w
+      }
+      if (this.rodopio) {
+        this.vl *= 1 - h * 2
+        this.r *= 1 - h * 4
+      }
+
+      // anda na pista
+      this._praPista()
+      const k = tr.curvaturaEm(this.s)
+      const sPonto = this.vs / Math.max(0.2, 1 - k * this.x)
+      this.s += sPonto * h
+      this.x += this.vx * h
+      this.psi = embrulha(this.psi + (this.r - k * sPonto) * h)
+
+      latSoma += ay; longSoma += ax
+    }
+    this.aLat = latSoma / n
+    this.aLong = expSmooth(this.aLong, longSoma / n, 0.12, dt)
+    // o peso só passeia com o pedal (o arrasto do pneu não conta: senão a
+    // própria curva aliviava a traseira e o carro rodava sozinho)
+    this.aPedal = expSmooth(this.aPedal, motor - freioDeVerdade
+      - (inp.freioMao ? T.maoFreio : 0), 0.15, dt)
+    this.beta = this.rapidez > 2 ? Math.atan2(this.vl, Math.max(Math.abs(this.vf), 0.5)) : 0
+    this.deriva = -this.beta
+    this.aceleracao = this.aLong
 
     // ---------------- marcha ----------------
-    const f = this.v / T.vMax
+    const f = Math.max(0, this.vf) / T.vMax
     let nova = this.marcha
     while (nova < T.marchas.length && f > this._troca(nova)) nova++
     while (nova > 1 && f < T.marchas[nova - 2] * T.histerese) nova--
@@ -398,124 +732,117 @@ export class Player {
       this.marcha = nova
     }
 
-    // ---------------- derrapada: entra ----------------
-    const fv = this.v / T.vMax
-    if (!this.drift && !this.rodopio && this.v > T.driftVMin
-      && Math.abs(inp.steer) > 0.45 && (inp.freioMao || tapinha)) {
-      this.drift = true
-      this.driftLado = Math.sign(inp.steer)
-      this.driftT = 0
-      this.driftSoltaT = 0
-    }
-
-    // ---------------- lateral ----------------
-    const atravessado = this.drift ? Math.min(1, Math.abs(this.deriva) / T.driftAng) : 0
-    const autoridade = T.esterco * (1 - (1 - T.estercoTopo) * Math.min(1, fv)) *
-      (1 - quaoFora * (1 - T.foraEsterco)) *
-      (1 - atravessado * (1 - T.driftLateral))
-    const alvo = inp.steer * autoridade
-    const tau = Math.abs(alvo) > Math.abs(this.vLat) || Math.sign(alvo) !== Math.sign(this.vLat)
-      ? T.tauEntra : T.tauVolta
-    this.vLat = expSmooth(this.vLat, alvo, tau, dt)
-    if (this.rodopio) this.vLat *= Math.max(0, 1 - dt * 2)
-
-    const k = tr.curvaturaEm(this.s)
-    let empurra = k * this.v * this.v * T.centrifuga
-    // derrapando pra dentro da curva o carro corta: é a graça de atravessar
-    if (this.drift && Math.sign(empurra) === this.driftLado) {
-      empurra *= 1 - T.driftCorta * atravessado
-    }
-
-    // ---------------- deriva ----------------
-    let alvoD
-    if (this.drift) {
-      const dentro = inp.steer * this.driftLado      // +1 = volante pra dentro
-      let ang = T.driftAng + T.driftAngExtra * Math.max(0, dentro)
-      if (dentro < 0) ang *= 1 - Math.min(1, -dentro) * T.contraEsterco
-      alvoD = this.driftLado * Math.min(T.derivaMax, ang * Math.min(1, 0.6 + this.aderencia * 0.4))
-      this.driftSoltaT = dentro < 0.2 ? this.driftSoltaT + dt : 0
-      this.driftT += dt
-      const sai = this.driftSoltaT > T.driftSolta || this.v < T.driftVMin * 0.7
-        || this.freioT > 0.6 || this.rodopio
-      if (sai) this._saiDaDerrapada()
-    } else {
-      // escorregão natural: carga lateral além do que o pneu aguenta
-      const fvD = Math.min(1.2, fv)
-      let carga = Math.abs(this.vLat) / T.esterco * fvD * 1.5
-        + Math.abs(empurra) / T.esterco * 0.8
-        + inp.brake * Math.abs(inp.steer) * 0.45 * fvD
-      if (inp.freioMao && this.v > 6) carga += T.maoCarga * (0.4 + fvD)
-      const sobra = carga - T.limiteDeriva * Math.max(0.3, this.aderencia)
-      const lado = Math.sign(this.vLat + empurra * 0.6)
-      alvoD = sobra > 0 ? Math.min(T.derivaMax, sobra * T.ganhoDeriva) * lado : 0
-      if (Math.sign(inp.steer) === -Math.sign(this.deriva) && inp.steer !== 0) {
-        alvoD *= 1 - Math.abs(inp.steer) * T.contraEsterco
-      }
-    }
-    const subindo = Math.abs(alvoD) > Math.abs(this.deriva)
-    this.deriva = expSmooth(this.deriva, alvoD,
-      subindo ? (this.drift ? T.driftTauEntra : T.tauDerivaSobe) : T.tauDerivaDesce, dt)
-    if (this.v < 3) this.deriva *= Math.max(0, 1 - dt * 5)
+    // ---------------- fumaça, barra do turbo ----------------
+    const rap = this.rapidez
+    const sobraF = Math.abs(this.alfaF) / T.picoFrente - 1.1
+    const sobraR = Math.abs(this.alfaR) / T.picoTras - 0.9
     this.derrapando = this.rodopio
       ? 1 - this.rodopio.t / this.rodopio.dur
-      : Math.min(1, Math.abs(this.deriva) / (T.derivaMax * 0.5))
-
-    // atravessado, o carro puxa pro lado e raspa velocidade
-    const escorrega = this.deriva * this.v * (this.drift ? T.driftDeslize : T.derivaDeslize)
-    const raspa = this.drift && inp.throttle > 0.5 ? T.driftRaspa : T.derivaArrasto
-    this.v = Math.max(0, this.v - Math.abs(this.deriva) * raspa * dt)
-
-    // bem atravessado, a barra do turbo enche
-    if (Math.abs(this.deriva) > 0.16 && this.v > T.driftVMin && this.resfria <= 0
+      : clamp(Math.max((Math.abs(this.beta) - 0.07) / 0.3, sobraR * 1.2, sobraF * 0.7,
+        inp.freioMao && rap > 5 ? 0.6 : 0), 0, 1) * Math.min(1, rap / 8)
+    if (Math.abs(this.beta) > 0.16 && this.vf > T.driftVMin && this.resfria <= 0
       && !this.turboAtivo) {
       this.turbo = Math.min(T.turboMax, this.turbo +
-        T.driftCarrega * Math.min(1, Math.abs(this.deriva) / T.driftAng) * dt)
+        T.driftCarrega * Math.min(1, Math.abs(this.beta) / T.driftAng) * dt)
     }
 
-    const deslize = this.vLat - empurra + escorrega + this.coice
-    this.coice = expSmooth(this.coice, 0, 0.22, dt)
-    this.x += deslize * dt
+    // ---------------- poste, árvore, muro, placa... ----------------
+    this._bateNoCenario(dt)
 
-    // limite macio: resiste cada vez mais, nunca é uma parede
-    if (Math.abs(this.x) > limite) {
-      const excesso = Math.abs(this.x) - limite
+    // ---------------- beira: guard-rail ou barranco ----------------
+    // O guard-rail para a LATARIA, não o meio do carro: quanto o Uno ocupa
+    // de lado depende de como ele está apontado (de lado, ocupa o comprimento)
+    const ocupa = T.meioComp * Math.abs(Math.sin(this.psi)) + T.meiaLarg * Math.abs(Math.cos(this.psi))
+    const parede = zona.guardrail ? hw + acost + T.faceGuardrail - ocupa : limite
+    if (Math.abs(this.x) > parede) {
+      const excesso = Math.abs(this.x) - parede
       const lado = Math.sign(this.x)
-      this.x -= lado * Math.min(excesso, excesso * 14 * dt + 0.02)
-      const contra = Math.max(0, this.vLat * lado)
-      this.vLat *= 0.78
+      const pra = this.vx * lado                    // quanto ainda vai pra fora
+      let vs = this.vs, vx = this.vx
       if (zona.guardrail) {
-        this.v = Math.max(this.v * 0.99, this.v - 1.2 * dt)
-        // raspando no guard-rail com vontade: faísca e falação
-        if (this.v > 14) {
-          if (!this.raspandoGuard && (contra > 3 || Math.abs(deslize) > 4)) {
+        this.x = lado * parede
+        if (pra > 0) {
+          // de frente demais no guard-rail é pancada de verdade
+          if (pra > T.batidaParede && this.acidente((pra - T.batidaParede) / 18 + 0.35, -lado, 'guardrail')) {
+            // o rodopio acaba deitado junto da defensa, não de nariz nela
+            this.psi *= 0.25
+            this.mudaVel(this.vs, this.vx)
+            vs = this.vs; vx = this.vx
+          }
+          vx = -lado * pra * 0.2
+          // a pancada come velocidade uma vez; encostado, é só raspar
+          const perde = pra > 3 && !this.naParede ? pra * 0.35 : pra * 0.04 + 3 * dt
+          vs -= Math.sign(vs) * Math.min(Math.abs(vs), perde)
+        }
+        this.naParede = true
+        vs -= Math.sign(vs) * Math.min(Math.abs(vs) * 0.01, 1.2 * dt)
+        // raspando, a defensa vai deitando o carro junto dela, pro lado
+        // paralelo mais perto (pra frente ou pra trás na pista): ninguém fica
+        // de nariz — ou de traseira, de ré — enfiado no guard-rail
+        const sentido = Math.sign(this.vf) || (this.re ? -1 : 1)
+        const entra = Math.sin(this.psi) * lado * sentido
+        if (entra > 0.02 && (Math.abs(this.vf) > 0.5 || acel > 0.1)) {
+          const alvo = Math.cos(this.psi) >= 0 ? 0 : Math.PI * (Math.sign(this.psi) || 1)
+          const falta = embrulha(alvo - this.psi)
+          this.psi = embrulha(this.psi + Math.sign(falta) *
+            Math.min(Math.abs(falta), (0.8 + Math.abs(this.vf) * 0.06) * dt))
+          // e não deixa o pneu virar o carro pra dentro dela de novo
+          if (this.r * Math.cos(this.psi) * lado * sentido > 0) this.r = 0
+          this.mudaVel(vs, vx)
+          vs = this.vs; vx = this.vx
+        }
+        if (Math.abs(vs) > 14) {
+          if (!this.raspandoGuard && (pra > 3 || Math.abs(this.vx) > 4)) {
             this.evento('guardrail', { lado })
           }
           this.raspandoGuard = lado
         }
+      } else {
+        // barranco: resiste cada vez mais, nunca é uma parede
+        this.x -= lado * Math.min(excesso, excesso * 14 * dt + 0.02)
+        if (pra > 0) vx *= 0.78
       }
+      this.mudaVel(vs, vx)
       this.bateu = Math.min(1, this.bateu + dt * 4)
     } else {
+      this.naParede = false
       this.bateu = Math.max(0, this.bateu - dt * 3)
-      if (Math.abs(this.x) < limite - 0.6) this.raspandoGuard = 0
+      if (Math.abs(this.x) < parede - 0.6) this.raspandoGuard = 0
     }
-    if (this.v < 14) this.raspandoGuard = 0
+    if (Math.abs(this.vs) < 14) this.raspandoGuard = 0
 
-    // ---------------- avanço ----------------
-    this.s += this.v * dt
+    // ---------------- começo e fim da etapa ----------------
+    if (this.s < 0) { this.s = 0; if (this.vs < 0) this.mudaVel(0, this.vx) }
     if (this.s > tr.comprimento - 40) this.s = tr.comprimento - 40
+
+    // ---------------- contramão ----------------
+    const voltando = Math.abs(this.psi) > T.contramaoAng && this.vs < -3
+    if (voltando) {
+      this.contramaoT += dt
+      if (!this.contramao && this.contramaoT > T.contramaoT) {
+        this.contramao = true
+        this.evento('contramao')
+      }
+    } else {
+      this.contramaoT = 0
+      if (this.contramao && Math.abs(this.psi) < 1.2) {
+        this.contramao = false
+        this.evento('desvirou')
+      }
+    }
 
     // ---------------- rodopio e pulo (só visual) ----------------
     if (this.rodopio) {
-      const r = this.rodopio
-      r.t += dt
-      const p = Math.min(1, r.t / r.dur)
+      const rd = this.rodopio
+      rd.t += dt
+      const p = Math.min(1, rd.t / rd.dur)
       const ease = 1 - (1 - p) ** 3
-      this.giro = r.alvo * ease
-      this.capota = r.capota * smooth(0.05, 0.55, p)
+      this.giro = rd.alvo * ease
+      this.capota = rd.capota * smooth(0.05, 0.55, p)
       if (p >= 1) {
         // volta inteira: zera sem o desenho interpolar de volta pra trás
-        this.ant.giro -= r.alvo
-        this.ant.capota -= r.capota
+        this.ant.giro -= rd.alvo
+        this.ant.capota -= rd.capota
         this.giro = 0
         this.capota = 0
         this.rodopio = null
@@ -534,20 +861,64 @@ export class Player {
     this.sacode = expSmooth(this.sacode, 0, 0.25, dt)
 
     // ---------------- visual (não realimenta a física) ----------------
-    const rolAlvo = (-this.vLat * T.rolagem) + (empurra * T.rolagem * 0.55)
-    this.rolagem = expSmooth(this.rolagem, rolAlvo, 0.13, dt)
+    this.rolagem = expSmooth(this.rolagem, -this.aLat * T.rolagem, 0.13, dt)
     this.arfagem = expSmooth(this.arfagem, -this.aceleracao * T.arfagem * 0.1, 0.18, dt)
-    const guiAlvo = Math.atan2(deslize, Math.max(7, this.v)) * T.guinada
-      + this.deriva * T.derivaVisual + this.sacode
-    this.guinada = expSmooth(this.guinada, guiAlvo, 0.1, dt)
-    this.rodaEsterco = expSmooth(this.rodaEsterco,
-      (this.vLat / T.esterco) * 0.52 - this.deriva * 0.7, 0.09, dt)
-    this.rodaAng += (this.v / 0.29) * dt
+    this.guinada = embrulha(this.psi + this.sacode)
+    this.rodaEsterco = clamp(this.delta * T.estercoVisual, -0.62, 0.62)
+    this.rodaAng += (this.vf / 0.29) * dt
 
+    const fv = this.v / T.vMax
     const tremAlvo = quaoFora * 0.85 + Math.max(0, fv - 0.8) * 0.9 + this.bateu * 0.5
       + this.derrapando * 0.35 + (this.turboAtivo ? 0.25 : 0)
       + (this.rodopio ? 0.9 : 0)
     this.tremor = expSmooth(this.tremor, tremAlvo, 0.07, dt)
+  }
+
+  /**
+   * Bate no que está plantado na beira (ver world/obstaculos.js): desfaz a
+   * invasão, come a velocidade que entrava e, de frente e forte, é acidente.
+   */
+  _bateNoCenario(dt) {
+    const T = TUNING
+    const obs = this.obstaculos
+    if (!obs || this.altura > 0.6) return
+    obs.perto(this.s, 8, (o) => {
+      const inv = invasao(o, this.s, this.x, this.psi, T.meioComp, T.meiaLarg)
+      if (!inv) return
+      this.s += inv.ns * inv.prof
+      this.x += inv.nx * inv.prof
+      // velocidade pra dentro do obstáculo (a normal aponta dele pro carro)
+      const vn = this.vs * inv.ns + this.vx * inv.nx
+      if (vn >= 0) return
+      const entra = -vn
+      const primeiro = !(this._noObstaculo > 0)
+      if (primeiro && entra > T.batidaParede * 0.85) {
+        const lado = Math.sign(inv.nx * Math.cos(this.psi) - inv.ns * Math.sin(this.psi)) || 1
+        if (this.acidente(Math.min(1, 0.35 + (entra - T.batidaParede * 0.85) / 18), lado, 'poste')) {
+          // parou no poste: o que sobra vai de lado, não pra dentro dele
+          const vn2 = this.vs * inv.ns + this.vx * inv.nx
+          if (vn2 < 0) this.mudaVel(this.vs - inv.ns * vn2 * 1.3, this.vx - inv.nx * vn2 * 1.3)
+          this._noObstaculo = 0.3
+          return
+        }
+      }
+      // tira a parte que entra (com um tiquinho de quique) e raspa o resto
+      let vs = this.vs - inv.ns * vn * 1.2, vx = this.vx - inv.nx * vn * 1.2
+      const vt = Math.hypot(vs, vx)
+      if (vt > 0.01) {
+        const k = Math.max(0, vt - (primeiro ? entra * 0.35 : 4 * dt)) / vt
+        vs *= k; vx *= k
+      }
+      this.mudaVel(vs, vx)
+      // a pancada fora do meio torce o carro
+      if (primeiro && entra > 2) {
+        this.r += (Math.random() - 0.5) * Math.min(2, entra * 0.12)
+        this.bateu = Math.min(1, this.bateu + 0.6)
+        if (entra > 4) this.evento('obstaculo', { forca: Math.min(1, entra / 15) })
+      }
+      this._noObstaculo = 0.3
+    })
+    if (this._noObstaculo > 0) this._noObstaculo -= dt
   }
 
   _saiDaDerrapada() {
@@ -560,4 +931,44 @@ export class Player {
     this.driftLado = 0
     this.driftT = 0
   }
+}
+
+/**
+ * Volante de quem só quer seguir a pista (piloto automático e testes): mira
+ * um rumo que leva o carro até `xAlvo` e compensa a curva que vem.
+ */
+export function pilotoAutomatico(p, xAlvo = 0) {
+  const T = TUNING
+  const v = Math.max(3, p.vf)
+  const k = p.track.curvaturaEm(p.s + v * 0.25)
+  const olha = Math.max(12, v * 0.9)
+  const psiAlvo = Math.atan2(xAlvo - p.x, olha)
+  const rAlvo = k * v + embrulha(psiAlvo - p.psi) * 2.2
+  // esterço cinemático + o escorregamento que o pneu da frente precisa
+  const delta = T.entreEixos * rAlvo / v + (rAlvo - p.r) * 0.1
+    + rAlvo * v / (T.grip * 0.6) * T.picoFrente * 0.35
+  return clamp(delta / p.volanteMaxEm(v), -1, 1)
+}
+
+/**
+ * Pé de quem não quer sair da pista: olha a curva mais fechada dos próximos
+ * metros e tira o pé (ou freia) se ela pedir mais do que `margem` do pneu.
+ * Devolve { throttle, brake }.
+ */
+export function peAutomatico(p, margem = 0.82) {
+  const T = TUNING
+  const v = Math.max(0, p.vf)
+  const olhar = 30 + v * v / (2 * 6)
+  let vLim = Infinity
+  for (let d = 0; d <= olhar; d += 10) {
+    const k = Math.abs(p.track.curvaturaEm(p.s + d))
+    if (k < 1e-5) continue
+    // dá pra frear até a velocidade da curva até chegar nela?
+    // (o agarre na velocidade de agora: devagar ele só cresce, então sobra)
+    const vc = Math.sqrt(T.grip * fatorGrip(v) * p.aderencia * margem / k)
+    vLim = Math.min(vLim, Math.sqrt(vc * vc + 2 * 6 * d))
+  }
+  if (v < vLim - 0.5) return { throttle: 1, brake: 0 }
+  if (v < vLim + 2) return { throttle: 0, brake: 0 }
+  return { throttle: 0, brake: Math.min(1, (v - vLim) / 6) }
 }

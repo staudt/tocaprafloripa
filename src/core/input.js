@@ -12,8 +12,8 @@ const KEYS = {
   dir:   ['ArrowRight', 'KeyD'],
   acel:  ['ArrowUp', 'KeyW'],
   freio: ['ArrowDown', 'KeyS'],
-  boost: ['Space', 'ShiftLeft', 'ShiftRight'],
-  mao:   ['KeyZ', 'KeyK', 'ControlLeft'],
+  boost: ['ShiftLeft', 'ShiftRight'],
+  mao:   ['Space', 'KeyZ', 'KeyK', 'ControlLeft'],
   camera: ['KeyC'],
 }
 
