@@ -20,7 +20,7 @@ export const etapa2 = {
   comecaEm: 0,
 
   // a passagem pra etapa 3: ninguém almoça dirigindo
-  cartaoFim: { titulo: 'Parada em Maquiné', sub: 'pastel, banheiro e um cafezinho', subFinal: 'almoço da família · a viagem continua na próxima versão' },
+  cartaoFim: { titulo: 'Parada em Maquiné', sub: 'pastel, banheiro e um cafezinho' },
 
   marcos: [
     { s: 0, nome: 'CACHOEIRINHA' },
@@ -73,33 +73,33 @@ export const etapa2 = {
     // Freeway: quatro faixas, cheia e andando, arrozal a perder de vista
     { ate: 9800, tema: 'freeway', chao: 0x6f9a48, relevo: 0.12, morros: 0.15, largura: 9.4,
       acostamento: 3.5, guardrail: true,
-      transito: 3.0, transitoMax: 22, transitoRitmo: 1.3, faixas: 4,
+      transito: 9.0, transitoMax: 66, transitoRitmo: 1.3, faixas: 4,
       frota: { opala: 3, chevette: 3, brasilia: 3, fusca: 2, kombi: 2, caminhao: 2 },
-      contramao: { canteiro: 6, faixas: 4, densidade: 2.2, ritmo: 1.25 },
+      contramao: { canteiro: 6, faixas: 4, densidade: 6.6, ritmo: 1.25, max: 36 },
       conversa: 'freeway' },
 
     // ... e abre pra cinco
     { ate: 13900, tema: 'freeway', chao: 0x6f9a48, relevo: 0.12, morros: 0.15, largura: 11.5,
       acostamento: 4.0, guardrail: true,
-      transito: 3.2, transitoMax: 24, transitoRitmo: 1.35, faixas: 5,
+      transito: 9.6, transitoMax: 72, transitoRitmo: 1.35, faixas: 5,
       frota: { opala: 3, chevette: 3, brasilia: 3, fusca: 2, kombi: 2, caminhao: 2 },
-      contramao: { canteiro: 6, faixas: 4, densidade: 2.2, ritmo: 1.25 },
+      contramao: { canteiro: 6, faixas: 4, densidade: 6.6, ritmo: 1.25, max: 36 },
       conversa: 'freeway' },
 
     // a Lagoa dos Barros encosta na pista
     { ate: 17300, tema: 'lagoa', chao: 0x7a9a55, relevo: 0.1, morros: 0.2, largura: 11.5,
       acostamento: 4.0, guardrail: true,
-      transito: 2.7, transitoMax: 21, transitoRitmo: 1.3, faixas: 5,
+      transito: 8.1, transitoMax: 63, transitoRitmo: 1.3, faixas: 5,
       frota: { opala: 3, chevette: 3, brasilia: 3, fusca: 2, kombi: 2, caminhao: 2 },
-      contramao: { canteiro: 6, faixas: 4, densidade: 1.9, ritmo: 1.25 },
+      contramao: { canteiro: 6, faixas: 4, densidade: 5.7, ritmo: 1.25, max: 32 },
       conversa: 'freeway' },
 
     // Osório: parque eólico, o morro de frente, a Freeway acabando
     { ate: 21500, tema: 'osorio', chao: 0x6c8f4a, relevo: 0.35, morros: 0.9, largura: 9.4,
       acostamento: 4.0, guardrail: true,
-      transito: 2.0, transitoMax: 16, transitoRitmo: 1.2, faixas: 4,
+      transito: 4.0, transitoMax: 32, transitoRitmo: 1.2, faixas: 4,
       frota: { opala: 2, chevette: 3, brasilia: 3, fusca: 2, kombi: 3, caminhao: 2 },
-      contramao: { canteiro: 6, faixas: 3, densidade: 1.6, ritmo: 1.2 },
+      contramao: { canteiro: 6, faixas: 3, densidade: 3.2, ritmo: 1.2, max: 20 },
       conversa: 'osorio' },
 
     // BR-101 rumo a Maquiné: duas faixas, serra e mata à esquerda, bananal

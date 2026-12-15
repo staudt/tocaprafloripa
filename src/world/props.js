@@ -3,7 +3,7 @@ import {
   caixa, cilindro, cone, esfera, cunha, placa, junta, pinta, tr, rnd,
 } from './geo.js'
 import {
-  ent, esc, mul, orienta, barra, ripa, pico, bola, folha, pano, janelasAcesas, fim,
+  ent, esc, mul, orienta, barra, ripa, pico, bola, folha, pano, janelasAcesas, fim, morroGirado, degrade,
 } from './kit.js'
 import { cataVento } from './marcos/freeway.js'
 import {
@@ -17,6 +17,10 @@ import {
 } from './marcos/cidade.js'
 import { ponteRio, fabrica, cegonha, garca, junco, vaca, arrozal } from './marcos/gravatai.js'
 import { pedagio, morroOsorio, paradaMaquine, bancaBanana, bananeira } from './marcos/osorio.js'
+import {
+  tunel, plataformaPesca, guarita, guardaSois, duna, quiosque, casaVeraneio, barco,
+  torrePedra, morroFarol, ilhaLobos, baloes,
+} from './marcos/litoral.js'
 
 /**
  * Catálogo de props do cenário (prédios, monumentos, mobiliário de estrada,
@@ -735,53 +739,6 @@ function outdoor(rand) {
 
 // -------------------------------------------------------------------- morros
 
-/**
- * Morro de fundo, baratíssimo: um perfil girado em N lados (cada anel é
- * [fração do raio, fração da altura]) com os vértices sacudidos pelo `rand`.
- * A saia desce abaixo do chão pra esconder a emenda com o terreno inclinado.
- * `topo` fecha a crista chata (mesa) em vez de terminar em ponta.
- * `cor(t, rand)` devolve a cor de uma face a t = 0 (pé) … 1 (cume).
- */
-function morroGirado(rand, { raio, alt, lados, perfil, topo, tremor, cor }) {
-  const SAIA = 16
-  const aneis = perfil.map(([fr, fa], k) => {
-    const y = fa < 0 ? fa * SAIA : fa * alt
-    const ring = []
-    for (let i = 0; i < lados; i++) {
-      const a = (i / lados) * 2 * PI + ent(rand, -0.12, 0.12)
-      const r = raio * fr * (1 + ent(rand, -tremor, tremor))
-      ring.push([Math.cos(a) * r, y + (fa > 0 ? ent(rand, -0.05, 0.05) * alt : 0), Math.sin(a) * r])
-    }
-    return ring
-  })
-  const pos = [], col = []
-  const c = new THREE.Color()
-  const face = (a, b, d) => {
-    pos.push(...a, ...b, ...d)
-    const tt = Math.max(0, Math.min(1, (a[1] + b[1] + d[1]) / 3 / alt))
-    c.set(cor(tt, rand))
-    for (let q = 0; q < 3; q++) col.push(c.r, c.g, c.b)
-  }
-  for (let k = 0; k < aneis.length - 1; k++) {
-    for (let i = 0; i < lados; i++) {
-      const j = (i + 1) % lados
-      const A = aneis[k][i], B = aneis[k][j], C = aneis[k + 1][j], D = aneis[k + 1][i]
-      face(A, D, B); face(B, D, C)
-    }
-  }
-  const ult = aneis[aneis.length - 1]
-  const T = [0, topo ? ult[0][1] : alt, 0]
-  for (let i = 0; i < lados; i++) face(ult[i], T, ult[(i + 1) % lados])
-  const g = new THREE.BufferGeometry()
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3))
-  g.computeVertexNormals()
-  return g
-}
-
-const _cA = new THREE.Color(), _cB = new THREE.Color()
-const degrade = (a, b, t) => _cA.set(a).lerp(_cB.set(b), t).getHex()
-
 // Morro com mata (Porto Alegre, a volta): arredondado, verde escuro embaixo e mais claro no cume.
 function morroMata(rand) {
   const raio = ent(rand, 55, 95), alt = ent(rand, 26, 52)
@@ -827,6 +784,8 @@ const FABRICAS = {
   casarioAcoriano, predioEcletico, predioAnos70, torreVidro, vilaMorro, igrejaMatriz, farolItapua,
   ponteRio, fabrica, cegonha, garca, junco, vaca, arrozal,
   pedagio, morroOsorio, paradaMaquine, bancaBanana, bananeira,
+  tunel, plataformaPesca, guarita, guardaSois, duna, quiosque, casaVeraneio, barco,
+  torrePedra, morroFarol, ilhaLobos, baloes,
 }
 
 /** Troca Math.random pelo `rand` durante a fábrica (o geo.js sorteia a variação de cor com ele). */
@@ -863,4 +822,6 @@ export const ALTURA_PROP = {
   farolItapua: 32,
   ponteRio: 7, fabrica: 45, cegonha: 4.5, garca: 1.1, junco: 2.3, vaca: 1.7, arrozal: 0.4,
   pedagio: 11, morroOsorio: 322, paradaMaquine: 14.3, bancaBanana: 3, bananeira: 5.3,
+  tunel: 95, plataformaPesca: 13, guarita: 8.4, guardaSois: 2.9, duna: 10, quiosque: 4.7, casaVeraneio: 8,
+  barco: 4.2, torrePedra: 66, morroFarol: 77, ilhaLobos: 9, baloes: 160,
 }

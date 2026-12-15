@@ -1027,6 +1027,108 @@ export const CONVERSAS = {
     ] },
   ],
 
+  // Depois do almoço, na planície da Lagoa dos Quadros: barriga cheia, sono,
+  // enjoo de sobremesa. Ninguém tem pressa, menos o guri.
+  quadros: [
+    { falas: [
+      { quem: 'guri', txt: 'Pai, tô com sono de pastel.' },
+      { quem: 'pai', txt: 'Isso é digestão.' },
+      { quem: 'mae', txt: 'Isso é o terceiro pastel.' },
+    ] },
+    { falas: [
+      { quem: 'guria', txt: 'Tô enjoada.' },
+      { quem: 'mae', txt: 'Foi a curva ou o sorvete?' },
+      { quem: 'guria', txt: 'Foi a curva com o sorvete dentro.' },
+    ] },
+    { falas: [
+      { quem: 'pai', txt: 'Depois do almoço o Uno anda melhor.' },
+      { quem: 'mae', txt: 'Tu é que tá mais calmo.' },
+      { quem: 'pai', txt: 'Ele sente o cheiro da praia.' },
+    ] },
+    { falas: [
+      { quem: 'radio', txt: '♪ ...trânsito bom na BR-101 nesta tarde... ♪' },
+      { quem: 'pai', txt: 'Viu? Até o rádio concorda comigo.' },
+      { quem: 'mae', txt: 'O rádio não te conhece.' },
+    ] },
+    { falas: [
+      { quem: 'vo', txt: 'Alô? Já almoçaram?' },
+      { quem: 'pai', txt: 'Já, mãe. Pastel.' },
+      { quem: 'vo', txt: 'Pastel não é comida. Come uma fruta.' },
+      { quem: 'guria', txt: 'Tem banana no porta-malas!' },
+    ] },
+    { falas: [
+      { quem: 'guri', txt: 'Por que tem tanta lagoa aqui?' },
+      { quem: 'mae', txt: 'O litoral é uma lagoa do lado da outra.' },
+      { quem: 'guri', txt: 'Parece colar de miçanga.' },
+      { quem: 'pai', txt: 'Colar de água doce.' },
+    ] },
+    { falas: [
+      { quem: 'guria', txt: 'Vou dormir. Quando eu acordar é praia.' },
+      { quem: 'pai', txt: 'Combinado.' },
+      { quem: 'guria', txt: 'Já é praia?' },
+      { quem: 'pai', txt: 'Tu dormiu dez segundos.' },
+    ] },
+    { falas: [
+      { quem: 'guri', txt: 'Pai, quanto falta pra Floripa?' },
+      { quem: 'pai', txt: 'Menos que antes do almoço.' },
+      { quem: 'guri', txt: 'Isso não é número.' },
+      { quem: 'mae', txt: 'É resposta de pai.' },
+    ] },
+  ],
+
+  // Torres: as pedras, o farol, a ilha dos lobos, os balões e o pôr do sol.
+  // Último pedaço de Rio Grande: a família fica um pouco saudosa.
+  torres: [
+    { falas: [
+      { quem: 'guri', txt: 'Dá pra subir no Morro do Farol?' },
+      { quem: 'pai', txt: 'Dá. A pé.' },
+      { quem: 'guri', txt: 'Com o Uno não?' },
+      { quem: 'mae', txt: 'O Uno já subiu a serra. Deixa ele.' },
+    ] },
+    { falas: [
+      { quem: 'guria', txt: 'O farol acende de dia?' },
+      { quem: 'pai', txt: 'Só de noite. Pros navios.' },
+      { quem: 'guria', txt: 'E de dia os navios fazem o quê?' },
+      { quem: 'mae', txt: 'Enxergam.' },
+    ] },
+    { falas: [
+      { quem: 'mae', txt: 'Que pôr do sol bonito.' },
+      { quem: 'pai', txt: 'Encomendei pra ti.' },
+      { quem: 'mae', txt: 'Chegou atrasado, que nem o motorista.' },
+    ] },
+    { falas: [
+      { quem: 'guri', txt: 'O mar daqui é mais azul que o de Tramandaí.' },
+      { quem: 'pai', txt: 'Não fala isso alto em Tramandaí.' },
+    ] },
+    { falas: [
+      { quem: 'guria', txt: 'Quero morar em Torres.' },
+      { quem: 'mae', txt: 'E a escola?' },
+      { quem: 'guria', txt: 'Escola de surf.' },
+    ] },
+    { falas: [
+      { quem: 'guri', txt: 'Por que lobo-marinho mora em ilha?' },
+      { quem: 'mae', txt: 'Pra ninguém incomodar.' },
+      { quem: 'pai', txt: 'E pra não pagar estacionamento.' },
+    ] },
+    { falas: [
+      { quem: 'guria', txt: 'As pedras tão de pé dentro do mar.' },
+      { quem: 'guri', txt: 'Tão tomando banho.' },
+      { quem: 'pai', txt: 'Faz milhões de anos.' },
+      { quem: 'mae', txt: 'Igual teu pai no chuveiro.' },
+    ] },
+    { falas: [
+      { quem: 'pai', txt: 'Último pedaço de Rio Grande. Alguém quer se despedir?' },
+      { quem: 'guri', txt: 'Tchau, Grêmio! Tchau, Inter!' },
+      { quem: 'pai', txt: 'Hoje eu sou motorista dos dois.' },
+    ] },
+    { falas: [
+      { quem: 'radio', txt: '♪ ...céu colorido em Torres: é temporada de balão... ♪' },
+      { quem: 'guri', txt: 'Tem balão no rádio e no céu!' },
+      { quem: 'guria', txt: 'O do rádio eu não vejo.' },
+      { quem: 'pai', txt: 'Esse é de ouvir.' },
+    ] },
+  ],
+
   // Santa Catarina: sotaque diferente, camarão, as pontes da ilha. A família
   // gaúcha em visita, tentando se comportar, e o pai com orgulho ferido.
   sc: [
@@ -1638,6 +1740,108 @@ export const ROTEIRO = {
       { quem: 'pai', txt: 'Eu ia encostar.' },
       { quem: 'guria', txt: 'BANHEIRO!' },
       { quem: 'guri', txt: 'Pastel!' },
+    ] },
+  ],
+  'maquine-torres': [
+    // saída da parada, de barriga cheia
+    { s: 40, falas: [
+      { quem: 'pai', txt: 'Barriga cheia! Agora é praia.' },
+      { quem: 'mae', txt: 'Tu disse isso antes do almoço.' },
+      { quem: 'pai', txt: 'Antes do almoço era a fome falando.' },
+      { quem: 'guri', txt: 'Comi três pastéis.' },
+      { quem: 'guria', txt: 'Eu vi. Foram quatro.' },
+    ] },
+    // o túnel do Morro Alto aparece
+    { s: 3600, falas: [
+      { quem: 'guri', txt: 'Um túnel! Vai ficar escuro?' },
+      { quem: 'pai', txt: 'Farol aceso, mão firme.' },
+      { quem: 'guria', txt: 'Dá medo?' },
+      { quem: 'mae', txt: 'Dá eco.' },
+    ] },
+    // dentro do túnel
+    { s: 4180, falas: [
+      { quem: 'guria', txt: 'ÊÔÔÔ!' },
+      { quem: 'guri', txt: 'ÊÔÔÔ!' },
+      { quem: 'mae', txt: 'Dentro do túnel não se grita.' },
+      { quem: 'pai', txt: 'ÊÔÔÔ!' },
+    ] },
+    // a Lagoa dos Quadros: a guria ainda espera o mar
+    { s: 5450, falas: [
+      { quem: 'guria', txt: 'AGORA é o mar!' },
+      { quem: 'mae', txt: 'Lagoa dos Quadros.' },
+      { quem: 'guria', txt: 'Quem botou tanta lagoa no caminho?' },
+      { quem: 'pai', txt: 'É pra treinar o olho pro mar.' },
+    ] },
+    // a placa manda seguir pra Torres; o pai entra em Tramandaí
+    { s: 7850, falas: [
+      { quem: 'mae', txt: 'A placa diz Torres reto.' },
+      { quem: 'pai', txt: 'Vamos por Tramandaí. As crianças querem ver o mar.' },
+      { quem: 'guri', txt: 'A gente quer é chegar.' },
+      { quem: 'mae', txt: 'Isso não é atalho, é passeio.' },
+      { quem: 'pai', txt: 'Passeio também é caminho.' },
+    ] },
+    // o mar, finalmente o de verdade
+    { s: 9600, falas: [
+      { quem: 'guria', txt: 'Aquilo é o mar? Me diz que é o mar!' },
+      { quem: 'pai', txt: 'Agora é. O de verdade.' },
+      { quem: 'mae', txt: 'Pode gritar, filha.' },
+      { quem: 'guria', txt: 'MAAAAR!' },
+    ] },
+    // a plataforma de pesca
+    { s: 10800, falas: [
+      { quem: 'guri', txt: 'Uma ponte que não vai pra lugar nenhum!' },
+      { quem: 'pai', txt: 'É a plataforma de pesca.' },
+      { quem: 'guri', txt: 'E onde ela acaba?' },
+      { quem: 'mae', txt: 'No peixe.' },
+    ] },
+    // a barra do rio
+    { s: 12900, falas: [
+      { quem: 'guri', txt: 'Olha os barquinhos voltando!' },
+      { quem: 'mae', txt: 'É a barra. O rio entra no mar bem aqui.' },
+      { quem: 'guria', txt: 'O rio sabe nadar?' },
+      { quem: 'pai', txt: 'Melhor que o pai.' },
+    ] },
+    // a Estrada do Mar (eco do "Confia" da Lagoa dos Barros)
+    { s: 13700, falas: [
+      { quem: 'pai', txt: 'Estrada do Mar. Duna de um lado, casa do outro.' },
+      { quem: 'guri', txt: 'E o mar?' },
+      { quem: 'pai', txt: 'Atrás da duna. Confia.' },
+      { quem: 'guria', txt: 'Vocês sempre dizem confia.' },
+    ] },
+    // as torres de basalto
+    { s: 19400, falas: [
+      { quem: 'guri', txt: 'Quem empilhou essas pedras?' },
+      { quem: 'pai', txt: 'Vulcão. Faz muito tempo.' },
+      { quem: 'guria', txt: 'Tem vulcão aqui?!' },
+      { quem: 'mae', txt: 'Tinha. Foi embora, que nem a gente vai.' },
+    ] },
+    // a Ilha dos Lobos
+    { s: 20700, falas: [
+      { quem: 'guri', txt: 'Tem uma ilha lá no meio do mar!' },
+      { quem: 'mae', txt: 'A Ilha dos Lobos. Mora lobo-marinho lá.' },
+      { quem: 'guria', txt: 'Lobo que nada?' },
+      { quem: 'pai', txt: 'Lobo de férias.' },
+    ] },
+    // os balões sobre a cidade
+    { s: 21500, falas: [
+      { quem: 'guria', txt: 'Balão! Tem balão no céu!' },
+      { quem: 'guri', txt: 'Dá pra ir de balão até Floripa?' },
+      { quem: 'pai', txt: 'Dá. Mas o Uno não cabe no cesto.' },
+      { quem: 'mae', txt: 'E tu não larga o Uno.' },
+    ] },
+    // o Mampituba: tchau, Rio Grande
+    { s: 22850, falas: [
+      { quem: 'mae', txt: 'Rio Mampituba. Do outro lado é Santa Catarina.' },
+      { quem: 'guri', txt: 'A gente vai sair do Rio Grande?' },
+      { quem: 'pai', txt: 'Só de corpo. O coração fica.' },
+      { quem: 'mae', txt: 'E a cuia vai no porta-luvas.' },
+      { quem: 'guria', txt: 'Tchau, Rio Grande!' },
+    ] },
+    // Santa Catarina (eco dos "quatrocentos e trinta quilômetros de pouco")
+    { s: 23750, falas: [
+      { quem: 'guri', txt: 'Já é Floripa?' },
+      { quem: 'pai', txt: 'Quase.' },
+      { quem: 'mae', txt: 'Duzentos e oitenta quilômetros de quase.' },
     ] },
   ],
 }

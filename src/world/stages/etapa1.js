@@ -63,7 +63,7 @@ export const etapa1 = {
 
   // Cada zona define a cara do trecho: largura, chão, acostamento, guard-rail,
   // quanto trânsito tem e de que conversa a família está no clima.
-  //   transito     densidade (0 = estrada vazia, 3 = engarrafamento)
+  //   transito     densidade (0 = estrada vazia, 3 = cheia, 10 = trancada)
   //   transitoMax  teto de carros ao mesmo tempo
   //   transitoRitmo multiplica a velocidade do trânsito (0.3 = arrastado)
   //   onda         0..1, pare-e-siga · frota  pesos por tipo de carro
@@ -73,28 +73,28 @@ export const etapa1 = {
     // orla do Guaíba, Beira-Rio: avenida larga de três faixas, cheia mas andando
     { ate: 1500, tema: 'urbano', chao: 0x5c5566, relevo: 0.12, morros: 0.35, largura: 7.5,
       acostamento: 3.2, guardrail: true,
-      transito: 1.8, transitoMax: 14, transitoRitmo: 0.9, faixas: 3,
+      transito: 3.6, transitoMax: 28, transitoRitmo: 0.9, faixas: 3,
       frota: { fusca: 3, chevette: 3, brasilia: 2, opala: 2, kombi: 2, caminhao: 1 },
       conversa: 'cidade' },
 
     // Centro Histórico: duas faixas, sinaleira atrás de sinaleira
     { ate: 2300, tema: 'urbano', chao: 0x5c5566, relevo: 0.12, morros: 0.35, largura: 5.0,
       acostamento: 2.6, guardrail: true,
-      transito: 2.4, transitoMax: 14, transitoRitmo: 0.65, onda: 0.45, faixas: 2,
+      transito: 4.8, transitoMax: 28, transitoRitmo: 0.65, onda: 0.45, faixas: 2,
       frota: { fusca: 3, chevette: 3, brasilia: 3, opala: 1, kombi: 3 },
       conversa: 'cidade' },
 
     // saída da cidade pela Bento Gonçalves: todo mundo saindo junto, trancado
     { ate: 3400, tema: 'avenida', chao: 0x6b6a58, relevo: 0.25, morros: 0.2, largura: 5.0,
       acostamento: 3.0, guardrail: true,
-      transito: 3.4, transitoMax: 18, transitoRitmo: 0.42, onda: 0.9, faixas: 2,
+      transito: 6.8, transitoMax: 36, transitoRitmo: 0.42, onda: 0.9, faixas: 2,
       frota: { fusca: 3, chevette: 3, brasilia: 3, opala: 2, kombi: 2, caminhao: 2 },
       conversa: 'avenida' },
 
     // zona leste: o trânsito solta, três faixas rumo à Lomba (o pai jura que é o caminho da Freeway)
     { ate: 4300, tema: 'avenida', chao: 0x6b6a58, relevo: 0.25, morros: 0.2, largura: 7.2,
       acostamento: 3.4, guardrail: true,
-      transito: 1.3, transitoMax: 12, transitoRitmo: 1.05, faixas: 3,
+      transito: 2.6, transitoMax: 24, transitoRitmo: 1.05, faixas: 3,
       conversa: 'avenida' },
 
     // estrada de duas faixas, pouca gente
@@ -121,27 +121,36 @@ export const etapa1 = {
       transito: 0.8, transitoMax: 9, transitoRitmo: 1.1, faixas: 3,
       conversa: 'campo' },
 
-    // Porto Alegre de novo, agora parado
-    { ate: 19940, tema: 'engarrafamento', chao: 0x58515f, relevo: 0.1, morros: 0.3, largura: 7.5,
+    // Porto Alegre de novo, agora devagar: a cidade inteira indo pro mesmo lado
+    { ate: 18200, tema: 'engarrafamento', chao: 0x58515f, relevo: 0.1, morros: 0.3, largura: 7.5,
       acostamento: 2.6, guardrail: true,
-      transito: 3.6, transitoMax: 20, transitoRitmo: 0.5, onda: 1, faixas: 3,
+      transito: 7.2, transitoMax: 40, transitoRitmo: 0.5, onda: 1, faixas: 3,
       frota: { fusca: 3, chevette: 3, brasilia: 3, opala: 2, kombi: 2, caminhao: 1 },
+      conversa: 'engarrafamento' },
+
+    // o funil da saída pra Canoas (Arena, Ponte do Guaíba): engarrafamento de
+    // verdade, as três faixas trancadas e a fila andando de onda em onda. O
+    // acostamento é mais largo — o pai jura que não vai usar.
+    { ate: 19940, tema: 'engarrafamento', chao: 0x58515f, relevo: 0.1, morros: 0.3, largura: 7.5,
+      acostamento: 3.4, guardrail: true,
+      transito: 10, transitoMax: 54, transitoRitmo: 0.3, onda: 1, faixas: 3,
+      frota: { fusca: 3, chevette: 3, brasilia: 3, opala: 2, kombi: 3, caminhao: 2 },
       conversa: 'engarrafamento' },
 
     // Canoas: BR-116 de quatro faixas, lotada mas andando bem
     { ate: 21880, tema: 'canoas', chao: 0x6b6a58, relevo: 0.2, morros: 0.0, largura: 9.2,
       acostamento: 2.4, guardrail: true,
-      transito: 2.8, transitoMax: 20, transitoRitmo: 1.05, faixas: 4,
+      transito: 4.2, transitoMax: 30, transitoRitmo: 1.05, faixas: 4,
       frota: { caminhao: 4, kombi: 2, fusca: 2, chevette: 2, brasilia: 2, opala: 2 },
-      contramao: { canteiro: 3, faixas: 3, densidade: 2.4, ritmo: 1.0 },
+      contramao: { canteiro: 3, faixas: 3, densidade: 3.6, ritmo: 1.0, max: 18 },
       conversa: 'canoas' },
 
     // ... até a obra eterna, que come uma faixa e segura todo mundo
     { ate: 99999, tema: 'canoas', chao: 0x6b6a58, relevo: 0.2, morros: 0.0, largura: 7.0,
       acostamento: 2.2, guardrail: true,
-      transito: 2.6, transitoMax: 17, transitoRitmo: 0.7, onda: 0.35, faixas: 3,
+      transito: 3.9, transitoMax: 26, transitoRitmo: 0.7, onda: 0.35, faixas: 3,
       frota: { caminhao: 4, kombi: 2, fusca: 2, chevette: 2, brasilia: 2, opala: 1 },
-      contramao: { canteiro: 3, faixas: 2, densidade: 2.2, ritmo: 0.75, onda: 0.4 },
+      contramao: { canteiro: 3, faixas: 2, densidade: 3.3, ritmo: 0.75, onda: 0.4, max: 16 },
       conversa: 'canoas' },
   ],
 

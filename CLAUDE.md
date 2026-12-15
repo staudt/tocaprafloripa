@@ -43,7 +43,10 @@ HUD amarelo/quase-preto.
    e `contramao` na zona, e as faixas pintadas também (`faixas`: 2 na
    cidade, 3 na orla, 4–5 na freeway; o tracejado é malha, não textura). Prédio tem a fachada em +Z: `fachadaPraPista: true`
    vira ela pra estrada dos dois lados. Os ajudantes de modelagem (`barra`,
-   `ripa`, `pano`, `janelasAcesas`…) ficam em `src/world/kit.js`.
+   `ripa`, `pano`, `janelasAcesas`, `morroGirado`…) ficam em `src/world/kit.js`.
+   Túnel é a peça `tunel` no `centro`, numa reta chata e com folga de uns
+   150 m em cada boca, mais `tuneis: [{ de, ate }]` na etapa: lá dentro o
+   clima apaga o céu e o farol acende sozinho.
 6. **As constantes de condução ficam todas em `TUNING`** (`src/entities/player.js`).
    Nada de número mágico espalhado.
 7. Cor por vértice + `flatShading` em tudo que é cenário, pra cair em dois
@@ -75,6 +78,8 @@ Não dá pra julgar este jogo lendo o código. Sempre:
   mede 0–100, 100→140, senta o pé, volante cheio por velocidade, curva por
   raio (com e sem tirar o pé), derrapada, "ninguém roda sozinho", meia-volta,
   ré, contramão, guard-rail, ladeira, acidente e a etapa 1 no piloto automático.
+  Mexeu na derrapada? `node dev/saida-derrapada.mjs` mede a saída: chicote pro
+  outro lado, derrapada nova do lado oposto e tempo pra assentar.
 
 ## O caminho (ordem definitiva)
 
@@ -181,7 +186,9 @@ src/
   traseira). Daí um segura-ângulo mantém ele atravessado enquanto o volante
   estiver pra dentro; as rodas contra-esterçam sozinhas e o volante só fecha
   ou abre a linha. Segurando o freio de mão ela é pesada: atravessa mais,
-  fecha mais a linha e não desfaz com o volante no meio. Enche o senta o pé e solta um estilingue na saída. A toda,
+  fecha mais a linha e não desfaz com o volante no meio. Na saída o carro
+  endireita sozinho por ~1 s (`endireita` no TUNING): amortece, as rodas
+  seguem o caminho e escorregada não vira derrapada nova do outro lado. Enche o senta o pé e solta um estilingue na saída. A toda,
   ninguém roda sozinho (`betaMax`) — rodar é só batendo.
 - Dá pra dar meia-volta, andar de ré (freio segurado parado engata a ré) e ir
   na contramão: a câmera vira junto, a família reclama (`contramao`,
@@ -204,3 +211,10 @@ src/
 - Estádio aparece com nome e cor do clube, nunca escudo; piada de Gre-Nal é
   sempre espelhada (o pai é "da Suíça").
 - Pista contrária (`contramao`) é só paisagem: ninguém bate em quem vem.
+- Densidade do trânsito (`transito` na zona): 0 vazia, ~3 cheia, ~10
+  trancada; `transitoMax` e `contramao.max` são o teto por zona. O carro nasce
+  numa faixa livre, troca de faixa só pra uma livre e ultrapassa quem está
+  devagar na frente, então dá pra encher a freeway sem ninguém parar. Longe
+  (`LONGE_RODAS`/`LONGE_SOMBRA` no traffic.js) as rodas viram uma malha só e a
+  sombra some, pra segurar os draw calls. O engarrafamento de verdade é o funil
+  da saída pra Canoas, no fim da etapa 1.

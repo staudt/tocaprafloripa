@@ -149,6 +149,14 @@ export const TUNING = {
   driftSolta: 0.35,      // s de volante solto/contra até sair da derrapada
   driftMinima: 0.7,      // s pra derrapada contar (estilingue, aviso, falas)
   driftNatural: 0.2,     // rad de escorregada que vira derrapada se o volante for junto
+  // Saindo da derrapada o carro endireita sozinho por um instante: amortece o
+  // giro, puxa o ângulo pra zero e devolve o agarre da traseira aos poucos.
+  // Sem isso ele saía feito pêndulo — a traseira agarrava de uma vez, chicoteava
+  // pro outro lado, e a tecla de quem corrigia virava uma derrapada nova.
+  endireita: 0.9,        // s de ajuda depois da derrapada (some aos poucos)
+  endireitaMola: 14,     // 1/s²: puxa o ângulo de volta pra zero
+  endireitaAmorte: 7,    // 1/s: segura o giro que sobrou
+  endireitaVolante: 0.6, // quanto do volante some nesse instante (as rodas seguem o caminho)
   estilingue: 4.2,       // m/s² de empurrão na saída
   estilingueMax: 1.3,    // s de empurrão, no máximo
   maoTraseira: 0.3,      // aderência da traseira com o freio de mão puxado
@@ -262,6 +270,7 @@ export class Player {
     this.driftLado = 0
     this.driftT = 0
     this.driftSoltaT = 0
+    this.endireita = 0        // s que ainda restam da ajuda pra sair da derrapada
     this.freioT = 0
     this.impulso = 0          // s de estilingue que ainda faltam
     // batida
@@ -426,6 +435,7 @@ export class Player {
     this._praPista()
     this.vy = T.pulo * (0.35 + forca)
     this.drift = false
+    this.endireita = 0
     this.impulso = 0
     this.turboAtivo = false
     this.evento('acidente', { forca, motivo })
@@ -520,11 +530,12 @@ export class Player {
     if (!this.drift && !this.rodopio && !this.re && this.vf > T.driftVMin
       && Math.abs(inp.steer) > 0.45
       && ((inp.freioMao || tapinha)
-        || (Math.abs(this.beta) > T.driftNatural && inp.steer * ladoNariz > 0))) {
+        || (this.endireita <= 0 && Math.abs(this.beta) > T.driftNatural && inp.steer * ladoNariz > 0))) {
       this.drift = true
       this.driftLado = Math.sign(inp.steer)
       this.driftT = 0
       this.driftSoltaT = 0
+      this.endireita = 0
     }
 
     // ---------------- longitudinal (força nas rodas da frente) ----------------
@@ -553,6 +564,10 @@ export class Player {
     if (this.rodopio) resiste += 4
     const ladeira = -tr.subidaEm(this.s) * T.ladeira * Math.cos(this.psi)
 
+    // saindo da derrapada: 1 logo que saiu, 0 quando a ajuda acabou
+    if (this.endireita > 0) this.endireita = Math.max(0, this.endireita - dt)
+    const endireitando = T.endireita > 0 ? smooth(0, 1, this.endireita / T.endireita) : 0
+
     // ---------------- volante ----------------
     const vAbs = Math.abs(this.vf)
     const dMax = this.volanteMaxEm(vAbs)
@@ -563,9 +578,12 @@ export class Player {
     // Atravessado, as rodas apontam sozinhas pra onde o carro anda (é o
     // contra-esterço que o piloto faria) e o volante só diz se a linha fecha
     // ou abre. Sem isso o pneu da frente arrasta de lado e a derrapada morre.
+    // Logo depois dela, um tico disso continua: o contra-esterço que a pessoa
+    // ainda segura não joga o carro pro outro lado.
     const alvoD = this.drift
       ? clamp(this.beta * T.driftContra + inp.steer * dMax * T.driftVolante, -T.volanteMax, T.volanteMax)
-      : clamp(inp.steer * dMax + alinha, -T.volanteMax, T.volanteMax)
+      : clamp(inp.steer * dMax * (1 - T.endireitaVolante * endireitando)
+        + (endireitando > 0 ? this.beta * T.driftContra * endireitando : alinha), -T.volanteMax, T.volanteMax)
     const centrando = Math.abs(alvoD) < Math.abs(this.delta) || Math.sign(alvoD) !== Math.sign(this.delta)
     const curso = this.drift ? Math.max(dMax, 0.5) : dMax
     const passo = curso / (centrando ? T.volanteCentra : T.volanteRapido) * dt
@@ -620,6 +638,7 @@ export class Player {
       let fmaxR = gripPiso * T.gripTraseira * (1 - cargaF) * Math.sqrt(Math.max(0.3, 1 - pedeR * pedeR))
       if (inp.freioMao && vAbs > 3) fmaxR *= this.drift ? T.driftMaoTraseira : T.maoTraseira
       if (this.drift) fmaxR *= 1 - (1 - T.driftTraseira) * Math.min(1, this.driftT / 0.15 + 0.3)
+      else if (endireitando > 0) fmaxR *= 1 - (1 - T.driftTraseira) * endireitando
 
       // escorregamento de cada eixo (o denominador não deixa explodir parado)
       const vfA = Math.max(Math.abs(this.vf), 2)
@@ -667,6 +686,9 @@ export class Player {
       const rCaminho = this.vf > 2 ? (ay) / this.vf : this.r
       if (this.drift) {
         yaw += T.driftMola * (beta - betaAlvo) - T.driftAmorte * (this.r - rCaminho)
+      } else if (endireitando > 0 && this.vf > 5) {
+        // acabou de sair da derrapada: endireita em vez de chicotear
+        yaw += (T.endireitaMola * beta - T.endireitaAmorte * (this.r - rCaminho)) * endireitando
       } else if (Math.abs(beta) > 0.06 && this.vf > 5) {
         // escorregou sem querer: amortece o giro (é o que não deixa chicotear)
         yaw -= T.amorteceGiro * (this.r - rCaminho) * smooth(0.06, 0.25, Math.abs(beta))
@@ -930,6 +952,7 @@ export class Player {
     this.drift = false
     this.driftLado = 0
     this.driftT = 0
+    this.endireita = T.endireita
   }
 }
 

@@ -292,12 +292,17 @@ class Chuva {
 
 // ---------------------------------------------------------------- clima
 
+const RAMPA_TUNEL = 45        // m da boca até o escuro de dentro
+const BRANCO = new THREE.Color(0xffffff)
+const SODIO = new THREE.Color(0xffc07a)
+
 export class Clima {
   constructor(scene, { hora = 5.4, etapa = null } = {}) {
     this.scene = scene
     this.hora = hora
     this.chuva = 0
     this.chuvaAlvo = 0
+    this.tunel = 0             // 0..1, o quanto o carro está dentro de um túnel (`tuneis` na etapa)
     this.etapa = etapa
     this.paleta = paletaEm(hora)
 
@@ -349,7 +354,8 @@ export class Clima {
   /** 0..1 — o quanto está escuro; o jogo acende os faróis com isto */
   get escuridao() {
     const p = this.paleta
-    return Math.min(1, Math.max(0, 1 - p.luzI / 1.6)) * 0.75 + this.chuva * 0.25
+    const ceu = Math.min(1, Math.max(0, 1 - p.luzI / 1.6)) * 0.75 + this.chuva * 0.25
+    return Math.max(ceu, this.tunel)
   }
 
   get molhado() { return Math.min(1, this.chuva * 1.1) }
@@ -374,10 +380,27 @@ export class Clima {
     this.hemi.color.copy(p.ceuH); this.hemi.groundColor.copy(p.chaoH)
     this.hemi.intensity = p.hemiI
     this.ambiente.intensity = p.amb
+    // dentro do túnel o céu some: sobra a luz de sódio das luminárias
+    const t = this.tunel
+    if (t > 0) {
+      this.sol.intensity *= 1 - 0.95 * t
+      this.hemi.intensity *= 1 - 0.85 * t
+      this.ambiente.intensity += (0.55 - this.ambiente.intensity) * t
+    }
+    this.ambiente.color.copy(BRANCO).lerp(SODIO, t)
 
     this.scene.fog.color.copy(p.horizonte).lerp(p.baixo, 0.12)
     this.scene.fog.near = p.nevoa[0]
     this.scene.fog.far = p.nevoa[1]
+  }
+
+  /** 0..1: dentro de um túnel da etapa, com rampa nas bocas */
+  _tunelDaEtapa(s) {
+    for (const t of this.etapa?.tuneis ?? []) {
+      if (s < t.de || s > t.ate) continue
+      return Math.min(1, (s - t.de) / RAMPA_TUNEL, (t.ate - s) / RAMPA_TUNEL)
+    }
+    return 0
   }
 
   /** quanta chuva a etapa manda neste ponto */
@@ -409,6 +432,7 @@ export class Clima {
       this.chuvaAlvo = this._chuvaDaEtapa(player.s)
       this.chuva += (this.chuvaAlvo - this.chuva) * Math.min(1, dt * 0.7)
     }
+    this.tunel = this._tunelDaEtapa(player.s)
     this._aplica()
     this.uniforms.tempo.value += dt
 
@@ -424,7 +448,7 @@ export class Clima {
     )
     this.sol.target.position.copy(cam.position)
 
-    this.gotas.update(dt, cam, this.chuva, player.v)
+    this.gotas.update(dt, cam, this.chuva * (1 - this.tunel), player.v)
   }
 
   dispose() {

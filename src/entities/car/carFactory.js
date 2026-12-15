@@ -211,8 +211,11 @@ export function montaCarro({ lataGeo, luzGeo, vidros = [], decalques = [], rodas
     r[nome] = { pivo, roda: w }
   }
 
-  grupo.add(sombra(comp, larg))
+  const somb = sombra(comp, larg)
+  grupo.add(somb)
   grupo.userData.rodas = r
+  grupo.userData.decalques = decalques
+  grupo.userData.sombra = somb
   grupo.userData.comp = comp
   grupo.userData.larg = larg
   return grupo
@@ -225,6 +228,31 @@ export function animaRodas(carro, angulo, esterco) {
   for (const [nome, w] of Object.entries(r)) {
     w.roda.rotation.x = angulo
     w.pivo.rotation.y = nome.startsWith('f') ? -esterco : 0
+  }
+}
+
+/**
+ * Detalhe por distância, pro trânsito pesado: longe, as quatro rodas (que
+ * giram, cada uma um draw call) viram uma malha parada só e a placa some; bem
+ * longe a sombra some também. De perto o carro é o de sempre.
+ */
+export function detalhe(carro, longe, semSombra) {
+  const u = carro.userData
+  if (u.longe !== longe) {
+    u.longe = longe
+    if (longe && !u.rodasJuntas && u.rodas) {
+      const geos = Object.values(u.rodas).map(({ pivo, roda: w }) =>
+        w.geometry.clone().translate(pivo.position.x, pivo.position.y, pivo.position.z))
+      u.rodasJuntas = new THREE.Mesh(junta(geos), matsCarro().lata)
+      carro.add(u.rodasJuntas)
+    }
+    for (const w of Object.values(u.rodas ?? {})) w.pivo.visible = !longe
+    if (u.rodasJuntas) u.rodasJuntas.visible = longe
+    for (const d of u.decalques ?? []) d.visible = !longe
+  }
+  if (u.semSombra !== semSombra) {
+    u.semSombra = semSombra
+    if (u.sombra) u.sombra.visible = !semSombra
   }
 }
 

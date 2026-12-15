@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { animaRodas, criaPintavel, repinta } from './car/carFactory.js'
+import { animaRodas, criaPintavel, repinta, detalhe } from './car/carFactory.js'
 import { anguloDoRumo } from '../world/track.js'
 import { zonaEm, contramaoEm } from '../world/trackBuilder.js'
 import { TUNING } from './player.js'
@@ -26,12 +26,15 @@ import { TUNING } from './player.js'
  * e o que os outros gritam vai pro `this.falas` (FalasDeFora).
  *
  * Cada zona da etapa diz como é o trânsito ali:
- *   transito      densidade (0 = estrada vazia, 3 = engarrafamento)
+ *   transito      densidade (0 = estrada vazia, 3 = cheia, 10 = trancada)
  *   transitoMax   teto de carros ao mesmo tempo
  *   transitoRitmo multiplica a velocidade (0.3 = arrastado, 1.3 = freeway fluindo)
  *   onda          0..1, pare-e-siga: a fila anda e para em ondas que correm pra trás
  *   frota         pesos por tipo, { caminhao: 3, fusca: 1 } — o resto não aparece
- *   contramao     pista do outro sentido (ver trackBuilder), com densidade/ritmo/onda/frota próprios
+ *   contramao     pista do outro sentido (ver trackBuilder), com densidade/ritmo/onda/frota/max próprios
+ *
+ * Quem está preso atrás de alguém mais lento procura a faixa do lado e passa
+ * (menos na fila do pare-e-siga, onde ninguém ganha nada trocando).
  */
 
 const ADIANTE = 460      // m à frente onde nascem
@@ -78,8 +81,12 @@ const ONDA_COMP = 160    // m entre dois "anda" da fila
 const ONDA_PERIODO = 24  // s — a onda corre pra trás a ~7 m/s, como engarrafamento de verdade
 const ONDA_FUNDO = 0.08  // no vale da onda o carro cai pra 8 % do ritmo
 
+// ---- detalhe por distância (m de pista até o Uno) ----
+const LONGE_RODAS = 70   // daqui pra lá as rodas não giram (viram uma malha só) e a placa some
+const LONGE_SOMBRA = 130 // e daqui, a sombra
+
 // ---- quem vem no outro sentido ----
-const CONTRA_MAX = 12
+const CONTRA_MAX = 12     // teto de quem vem, se a contramão da zona não disser outro (`max`)
 const CONTRA_ADIANTE = 620
 
 export class Transito {
@@ -223,8 +230,8 @@ export class Transito {
   }
 
   _nasceContra(s) {
-    if (this.contra.length >= CONTRA_MAX) return
     const cm = contramaoEm(this.track, s)
+    if (this.contra.length >= (cm?.max ?? CONTRA_MAX)) return
     if (!cm || (cm.densidade ?? 1) <= 0.01) return
     const n = cm.faixas ?? 2
     const faixas = []
@@ -240,12 +247,6 @@ export class Transito {
       def, obj: this._pega(def), s, x, sAnt: s, xAnt: x, angAnt: 0, ang: 0,
       vNat, v: vNat * (cm.ritmo ?? 1), desvio: 0,
     })
-  }
-
-  /** Já tem carro perto demais desse metro? Então não nasce outro aqui. */
-  _ocupado(s) {
-    for (const c of this.ativos) if (Math.abs(c.s - s) < c.def.comp + 7) return true
-    return false
   }
 
   /**
@@ -284,12 +285,15 @@ export class Transito {
     this.t += dt
     this._dt = dt
     this.som = som
+    this._sJogador = player.s
 
     this._talvezApressado(dt, player)
 
     // ---- nascimento espaçado por distância percorrida ----
+    // (quem decide se cabe é o _nasce, faixa por faixa: numa freeway de cinco
+    // faixas, um carro na da esquerda não impede outro de nascer na da direita)
     while (this.proxS < player.s + ADIANTE) {
-      if (!this._ocupado(this.proxS)) this._nasce(this.proxS)
+      this._nasce(this.proxS)
       const d = Math.max(0.12, this._regime(this.proxS).densidade)
       this.proxS += (34 + Math.random() * 120) / d
     }
@@ -331,12 +335,30 @@ export class Transito {
       if (c.v < 0) c.v = 0
       c.s += c.v * dt
 
-      // deriva preguiçosa de faixa (na fila parada ninguém troca)
+      // deriva preguiçosa de faixa (na fila parada ninguém troca), só pra faixa livre
       if (c.estado === 'normal' && !c.abrindo && c.t > c.deriva) {
         c.t = 0
         c.deriva = 5 + Math.random() * 11
         const faixas = this._faixasLivres(c.s)
-        if (c.v > 4 && Math.random() < 0.45) c.alvoX = faixas[(Math.random() * faixas.length) | 0]
+        const fx = faixas[(Math.random() * faixas.length) | 0]
+        if (c.v > 4 && Math.random() < 0.45 && !this._faixaOcupada(c, fx)) c.alvoX = fx
+      }
+      // preso atrás de alguém mais lento: olha a faixa do lado e passa
+      if (c.estado === 'normal' && !c.abrindo && reg.onda < 0.5 && c.v > 4) {
+        c.olhaLado = (c.olhaLado ?? Math.random()) - dt
+        if (c.olhaLado <= 0) {
+          c.olhaLado = 0.7 + Math.random() * 0.8
+          const quer = c.vNat * reg.ritmo
+          if (alvo < quer * 0.85 && Math.abs(c.alvoX - c.x) < 0.5) {
+            const hw = this.track.meiaLargura(c.s), passo = (hw * 2) / reg.faixas
+            const lados = Math.random() < 0.6 ? [-1, 1] : [1, -1]   // mais pela esquerda, como manda o figurino
+            for (const l of lados) {
+              const fx = c.x + l * passo
+              if (Math.abs(fx) > hw - passo * 0.4) continue
+              if (!this._faixaOcupada(c, fx)) { c.alvoX = fx; break }
+            }
+          }
+        }
       }
       // a zona mudou o número de faixas? quem ficou entre duas vai pra mais perto
       c.confere = (c.confere ?? Math.random()) - dt
@@ -948,7 +970,9 @@ export class Transito {
         const y = contra ? fr.y - 0.13 : fr.y
         c.obj.position.set(fr.x + fr.rightX * x, y, fr.z + fr.rightZ * x)
         c.obj.rotation.set(contra ? Math.atan(fr.subida) : -Math.atan(fr.subida), ang, 0)
-        animaRodas(c.obj, ((contra ? -s : s) / 0.3) % (Math.PI * 2), (c.desvio ?? 0) * 0.7)
+        const longe = Math.abs(s - (this._sJogador ?? s))
+        detalhe(c.obj, longe > LONGE_RODAS, longe > LONGE_SOMBRA)
+        if (longe <= LONGE_RODAS) animaRodas(c.obj, ((contra ? -s : s) / 0.3) % (Math.PI * 2), (c.desvio ?? 0) * 0.7)
       }
     }
   }
