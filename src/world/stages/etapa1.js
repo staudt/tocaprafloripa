@@ -20,8 +20,8 @@ export const etapa1 = {
 
   // chuva autoral: pega os gurís bem no meio do nada
   clima: [
-    { de: 15600, ate: 18200, chuva: 1.0, rampa: 500 },
-    { de: 21000, ate: 22400, chuva: 0.45, rampa: 350 },
+    { de: 13520, ate: 15640, chuva: 1.0, rampa: 500 },
+    { de: 17940, ate: 19340, chuva: 0.45, rampa: 350 },
   ],
 
   // marcos mostrados no trilho de progresso do HUD
@@ -29,9 +29,9 @@ export const etapa1 = {
     { s: 0, nome: 'POA' },
     { s: 4300, nome: 'LOMBA' },
     { s: 9400, nome: 'VIAMÃO' },
-    { s: 15200, nome: 'A VOLTA' },
-    { s: 19400, nome: 'POA 2' },
-    { s: 23000, nome: 'CANOAS' },
+    { s: 13120, nome: 'A VOLTA' },
+    { s: 16340, nome: 'POA 2' },
+    { s: 19940, nome: 'CANOAS' },
   ],
 
   // placas de boas-vindas que aparecem em tela cheia
@@ -39,9 +39,9 @@ export const etapa1 = {
     { s: 120, titulo: 'Porto Alegre', sub: 'CAPITAL · RS' },
     { s: 4400, titulo: 'Lomba do Pinheiro', sub: 'O UNO SENTE A SUBIDA' },
     { s: 9450, titulo: 'Viamão', sub: 'TERRA DE NINGUÉM' },
-    { s: 15300, titulo: 'Meia-volta', sub: 'O PAI NÃO ADMITE' },
-    { s: 19450, titulo: 'Porto Alegre', sub: 'OUTRA VEZ' },
-    { s: 23050, titulo: 'Canoas', sub: 'OBRA DESDE 1994' },
+    { s: 13220, titulo: 'Meia-volta', sub: 'O PAI NÃO ADMITE' },
+    { s: 16390, titulo: 'Porto Alegre', sub: 'OUTRA VEZ' },
+    { s: 19990, titulo: 'Canoas', sub: 'OBRA DESDE 1994' },
   ],
 
   // Lagos, rios e mar (ver trackBuilder): o chão daquele lado afunda depois
@@ -54,11 +54,11 @@ export const etapa1 = {
       off: [[0, 38], [660, 38], [760, 95], [960, 95], [1040, 40], [1110, 390], [1390, 390],
         [1470, 92], [1640, 92], [1740, 135], [2250, 140]] },
     // o delta do Jacuí atrás da Arena, onde passa a Ponte do Guaíba
-    { nome: 'delta', lado: 'esq', de: 21800, ate: 23400, tipo: 'rio', largura: 1600, rampa: 300,
-      off: [[21800, 300], [22400, 320], [23400, 300]] },
+    { nome: 'delta', lado: 'esq', de: 18740, ate: 20340, tipo: 'rio', largura: 1600, rampa: 300,
+      off: [[18740, 300], [19340, 320], [20340, 300]] },
     // fim de Viamão: a Lagoa dos Patos aparece à esquerda (a volta passa pela direita) e a guria jura que é o mar
-    { nome: 'lagoaDosPatos', lado: 'esq', de: 12500, ate: 14900, tipo: 'rio', largura: 1900,
-      rampa: 400, off: [[12500, 170], [12900, 75], [14200, 90], [14900, 210]] },
+    { nome: 'lagoaDosPatos', lado: 'esq', de: 10720, ate: 12820, tipo: 'rio', largura: 1900,
+      rampa: 400, off: [[10720, 170], [11120, 75], [12160, 90], [12820, 210]] },
   ],
 
   // Cada zona define a cara do trecho: largura, chão, acostamento, guard-rail,
@@ -70,52 +70,76 @@ export const etapa1 = {
   //   contramao    pista dupla: { canteiro, faixas, densidade, ritmo, onda }
   //   relevo       ondulação do chão perto da pista · morros  altura dos morros do fundo (0 = plano)
   zonas: [
-    { ate: 2300, tema: 'urbano', chao: 0x5c5566, relevo: 0.12, morros: 0.35, largura: 7.5,
+    // orla do Guaíba, Beira-Rio: avenida larga de três faixas, cheia mas andando
+    { ate: 1500, tema: 'urbano', chao: 0x5c5566, relevo: 0.12, morros: 0.35, largura: 7.5,
       acostamento: 3.2, guardrail: true,
-      transito: 1.5, transitoMax: 12, transitoRitmo: 0.85, faixas: 3,
+      transito: 1.8, transitoMax: 14, transitoRitmo: 0.9, faixas: 3,
       frota: { fusca: 3, chevette: 3, brasilia: 2, opala: 2, kombi: 2, caminhao: 1 },
       conversa: 'cidade' },
 
-    // zona leste: Bento Gonçalves rumo à Lomba (o pai jura que é o caminho da Freeway)
-    { ate: 4300, tema: 'avenida', chao: 0x6b6a58, relevo: 0.25, morros: 0.2, largura: 7.0,
-      acostamento: 4.0, guardrail: true,
-      transito: 1.2, transitoMax: 11, transitoRitmo: 0.9, faixas: 3,
+    // Centro Histórico: duas faixas, sinaleira atrás de sinaleira
+    { ate: 2300, tema: 'urbano', chao: 0x5c5566, relevo: 0.12, morros: 0.35, largura: 5.0,
+      acostamento: 2.6, guardrail: true,
+      transito: 2.4, transitoMax: 14, transitoRitmo: 0.65, onda: 0.45, faixas: 2,
+      frota: { fusca: 3, chevette: 3, brasilia: 3, opala: 1, kombi: 3 },
+      conversa: 'cidade' },
+
+    // saída da cidade pela Bento Gonçalves: todo mundo saindo junto, trancado
+    { ate: 3400, tema: 'avenida', chao: 0x6b6a58, relevo: 0.25, morros: 0.2, largura: 5.0,
+      acostamento: 3.0, guardrail: true,
+      transito: 3.4, transitoMax: 18, transitoRitmo: 0.42, onda: 0.9, faixas: 2,
+      frota: { fusca: 3, chevette: 3, brasilia: 3, opala: 2, kombi: 2, caminhao: 2 },
       conversa: 'avenida' },
 
-    { ate: 8300, tema: 'campo', chao: 0x5e7a45, relevo: 1.0, morros: 1.0, largura: 7.5,
-      acostamento: 5.0, guardrail: true,
-      transito: 0.55, transitoMax: 8, transitoRitmo: 1.1, faixas: 3,
+    // zona leste: o trânsito solta, três faixas rumo à Lomba (o pai jura que é o caminho da Freeway)
+    { ate: 4300, tema: 'avenida', chao: 0x6b6a58, relevo: 0.25, morros: 0.2, largura: 7.2,
+      acostamento: 3.4, guardrail: true,
+      transito: 1.3, transitoMax: 12, transitoRitmo: 1.05, faixas: 3,
+      conversa: 'avenida' },
+
+    // estrada de duas faixas, pouca gente
+    { ate: 8300, tema: 'campo', chao: 0x5e7a45, relevo: 1.0, morros: 1.0, largura: 5.0,
+      acostamento: 3.5, guardrail: true,
+      transito: 0.5, transitoMax: 7, transitoRitmo: 1.1, faixas: 2,
       conversa: 'campo' },
 
-    { ate: 9300, tema: 'periferia', chao: 0x7a6a4a, relevo: 0.75, morros: 0.8, largura: 6.6,
-      acostamento: 4.5, guardrail: false,
-      transito: 0.4, transitoMax: 6, transitoRitmo: 0.9, faixas: 2,
+    { ate: 9300, tema: 'periferia', chao: 0x7a6a4a, relevo: 0.75, morros: 0.8, largura: 5.0,
+      acostamento: 3.0, guardrail: false,
+      transito: 0.3, transitoMax: 4, transitoRitmo: 0.9, faixas: 2,
       conversa: 'deserto' },
 
     // Viamão: estrada de terra ruim e quase ninguém
-    { ate: 15200, tema: 'deserto', chao: 0xa9793f, relevo: 0.9, morros: 0.9, largura: 6.2,
-      acostamento: 6.0, guardrail: false, terra: true,
-      transito: 0.12, transitoMax: 3, transitoRitmo: 0.75, faixas: 2,
+    { ate: 13120, tema: 'deserto', chao: 0xa9793f, relevo: 0.9, morros: 0.9, largura: 5.2,
+      acostamento: 4.0, guardrail: false, terra: true,
+      transito: 0.1, transitoMax: 2, transitoRitmo: 0.75, faixas: 2,
       frota: { kombi: 3, fusca: 2, caminhao: 1, brasilia: 1 },
       conversa: 'deserto' },
 
-    // a volta, de cara feia e na chuva
-    { ate: 19400, tema: 'volta', chao: 0x6e7a52, relevo: 0.8, morros: 1.0, largura: 7.2,
-      acostamento: 4.5, guardrail: true,
-      transito: 0.9, transitoMax: 10, transitoRitmo: 1.0, faixas: 3,
+    // a volta, de cara feia e na chuva: estrada boa, quase vazia, dá pra correr
+    { ate: 16340, tema: 'volta', chao: 0x6e7a52, relevo: 0.8, morros: 1.0, largura: 7.5,
+      acostamento: 3.4, guardrail: true,
+      transito: 0.8, transitoMax: 9, transitoRitmo: 1.1, faixas: 3,
       conversa: 'campo' },
 
     // Porto Alegre de novo, agora parado
-    { ate: 23000, tema: 'engarrafamento', chao: 0x58515f, relevo: 0.1, morros: 0.3, largura: 7.5,
+    { ate: 19940, tema: 'engarrafamento', chao: 0x58515f, relevo: 0.1, morros: 0.3, largura: 7.5,
       acostamento: 2.6, guardrail: true,
-      transito: 3.6, transitoMax: 19, transitoRitmo: 0.55, onda: 1, faixas: 3,
+      transito: 3.6, transitoMax: 20, transitoRitmo: 0.5, onda: 1, faixas: 3,
       frota: { fusca: 3, chevette: 3, brasilia: 3, opala: 2, kombi: 2, caminhao: 1 },
       conversa: 'engarrafamento' },
 
-    // Canoas: pista estreita e obra eterna
-    { ate: 99999, tema: 'canoas', chao: 0x6b6a58, relevo: 0.2, morros: 0.0, largura: 5.4,
+    // Canoas: BR-116 de quatro faixas, lotada mas andando bem
+    { ate: 21880, tema: 'canoas', chao: 0x6b6a58, relevo: 0.2, morros: 0.0, largura: 9.2,
+      acostamento: 2.4, guardrail: true,
+      transito: 2.8, transitoMax: 20, transitoRitmo: 1.05, faixas: 4,
+      frota: { caminhao: 4, kombi: 2, fusca: 2, chevette: 2, brasilia: 2, opala: 2 },
+      contramao: { canteiro: 3, faixas: 3, densidade: 2.4, ritmo: 1.0 },
+      conversa: 'canoas' },
+
+    // ... até a obra eterna, que come uma faixa e segura todo mundo
+    { ate: 99999, tema: 'canoas', chao: 0x6b6a58, relevo: 0.2, morros: 0.0, largura: 7.0,
       acostamento: 2.2, guardrail: true,
-      transito: 3.0, transitoMax: 17, transitoRitmo: 0.5, onda: 0.65, faixas: 3,
+      transito: 2.6, transitoMax: 17, transitoRitmo: 0.7, onda: 0.35, faixas: 3,
       frota: { caminhao: 4, kombi: 2, fusca: 2, chevette: 2, brasilia: 2, opala: 1 },
       contramao: { canteiro: 3, faixas: 2, densidade: 2.2, ritmo: 0.75, onda: 0.4 },
       conversa: 'canoas' },
@@ -133,7 +157,7 @@ export const etapa1 = {
     { prop: 'poste', lado: 'ambos', off: 15, cada: 58, de: 0, ate: 4300, apontaPista: true },
     { prop: 'posteLuz', lado: 'ambos', off: 16.5, cada: 115, de: 400, ate: 4300, apontaPista: true },
     { prop: 'poste', lado: 'dir', off: 17, cada: 110, de: 4300, ate: 9300, apontaPista: true },
-    { prop: 'marcoKm', lado: 'dir', off: 13, cada: 1000, de: 1000, ate: 13500 },
+    { prop: 'marcoKm', lado: 'dir', off: 13, cada: 1000, de: 1000, ate: 11720 },
     { prop: 'placaSeta', lado: 'esq', off: 14, cada: 420, de: 4600, ate: 8200, chance: 0.6 },
 
     // ============================ PORTO ALEGRE (0 – 2300)
@@ -239,9 +263,9 @@ export const etapa1 = {
     // ============================ PERIFERIA (8300 – 9300) — começa a estranhar
     { prop: 'barraco', lado: 'ambos', off: 28, espalha: 16, cada: 42, de: 8300, ate: 9400,
       jitter: 0.5, giroAleatorio: true, chance: 0.85 },
-    { prop: 'arvoreSeca', lado: 'ambos', off: 24, espalha: 14, cada: 34, de: 8300, ate: 13900,
+    { prop: 'arvoreSeca', lado: 'ambos', off: 24, espalha: 14, cada: 34, de: 8300, ate: 12120,
       escala: [0.8, 1.3], giroAleatorio: true, chance: 0.7 },
-    { prop: 'sucata', lado: 'ambos', off: 23, espalha: 10, cada: 58, de: 8400, ate: 13900,
+    { prop: 'sucata', lado: 'ambos', off: 23, espalha: 10, cada: 58, de: 8400, ate: 12120,
       giroAleatorio: true, chance: 0.75 },
     { prop: 'casebre', lado: 'esq', off: 90, espalha: 60, cada: 24, de: 8600, ate: 9800,
       jitter: 0.7, giroAleatorio: true },
@@ -252,120 +276,120 @@ export const etapa1 = {
     { prop: 'bandeiraRS', s: 9330, lado: 'esq', off: 24, escala: 1.2 },
     { prop: 'igrejaMatriz', s: 9800, lado: 'dir', off: 72, giro: -Math.PI / 2, marco: 'igrejaMatriz' },
     // no fim, a Lagoa dos Patos com o Farol de Itapuã na ponta das pedras
-    { prop: 'farolItapua', s: 14600, lado: 'esq', off: 300, agua: true, marco: 'farolItapua' },
+    { prop: 'farolItapua', s: 12520, lado: 'esq', off: 300, agua: true, marco: 'farolItapua' },
     { prop: 'torreVigia', s: 9460, lado: 'dir', off: 26 },
-    { prop: 'barrilFogo', lado: 'ambos', off: 19, espalha: 5, cada: 95, de: 9300, ate: 13900,
+    { prop: 'barrilFogo', lado: 'ambos', off: 19, espalha: 5, cada: 95, de: 9300, ate: 12120,
       chance: 0.8, jitter: 0.5 },
-    { prop: 'defensa', lado: 'ambos', off: 18, cada: 4, de: 9300, ate: 9900 },
-    { prop: 'pilhaPneus', lado: 'ambos', off: 21, espalha: 7, cada: 48, de: 9300, ate: 13900,
+    { prop: 'defensa', lado: 'ambos', off: 18, cada: 4, de: 9300, ate: 9840 },
+    { prop: 'pilhaPneus', lado: 'ambos', off: 21, espalha: 7, cada: 48, de: 9300, ate: 12120,
       chance: 0.7, giroAleatorio: true },
-    { prop: 'tambor', lado: 'ambos', off: 20, espalha: 9, cada: 37, de: 9400, ate: 13900,
+    { prop: 'tambor', lado: 'ambos', off: 20, espalha: 9, cada: 37, de: 9400, ate: 12120,
       chance: 0.6, giroAleatorio: true },
-    { prop: 'barraco', lado: 'ambos', off: 34, espalha: 22, cada: 70, de: 9400, ate: 13900,
+    { prop: 'barraco', lado: 'ambos', off: 34, espalha: 22, cada: 70, de: 9400, ate: 12120,
       jitter: 0.6, giroAleatorio: true, chance: 0.75 },
-    { prop: 'cactus', lado: 'ambos', off: 28, espalha: 24, cada: 26, de: 9500, ate: 13900,
+    { prop: 'cactus', lado: 'ambos', off: 28, espalha: 24, cada: 26, de: 9500, ate: 12120,
       escala: [0.8, 1.4], giroAleatorio: true, chance: 0.65 },
-    { prop: 'capim', lado: 'ambos', off: 17, espalha: 8, cada: 13, de: 9300, ate: 13900,
+    { prop: 'capim', lado: 'ambos', off: 17, espalha: 8, cada: 13, de: 9300, ate: 12120,
       escala: [0.6, 1.1], chance: 0.6, giroAleatorio: true },
-    { prop: 'torreVigia', lado: 'ambos', off: 34, cada: 900, de: 10200, ate: 13500, chance: 0.7 },
-    { prop: 'casebre', lado: 'dir', off: 95, espalha: 70, cada: 26, de: 10000, ate: 11600,
+    { prop: 'torreVigia', lado: 'ambos', off: 34, cada: 900, de: 9940, ate: 11720, chance: 0.7 },
+    { prop: 'casebre', lado: 'dir', off: 95, espalha: 70, cada: 26, de: 9840, ate: 10260,
       jitter: 0.7, giroAleatorio: true },
-    { prop: 'caixaDagua', s: 10400, lado: 'dir', off: 78 },
-    { prop: 'cruz', s: 11200, lado: 'esq', off: 60, escala: 1.6 },
-    { prop: 'bandeiraRS', s: 12000, lado: 'dir', off: 26 },
-    { prop: 'outdoor', s: 10800, lado: 'dir', off: 30,
+    { prop: 'caixaDagua', s: 10140, lado: 'dir', off: 78 },
+    { prop: 'cruz', s: 10244, lado: 'esq', off: 60, escala: 1.6 },
+    { prop: 'bandeiraRS', s: 10402, lado: 'dir', off: 26 },
+    { prop: 'outdoor', s: 10165, lado: 'dir', off: 30,
       texto: { estilo: 'outdoor', linhas: ['ÁGUA  ·  GASOLINA', 'PERGUNTE O PREÇO'],
                fundo: '#7a3b1f', cor: '#ffe9c9', cor2: '#ff7a3d' } },
-    { prop: 'placaRodovia', s: 13200, lado: 'dir', off: 18,
+    { prop: 'placaRodovia', s: 11420, lado: 'dir', off: 18,
       texto: { linhas: ['Litoral SC', 'Torres 142km'] } },
-    { prop: 'placaRodovia', s: 14900, lado: 'dir', off: 18,
+    { prop: 'placaRodovia', s: 12820, lado: 'dir', off: 18,
       texto: { linhas: ['RETORNO', 'P. Alegre ←'] } },
 
     // ============================ A VOLTA (15200 – 19400) — na chuva, de cara feia
-    { prop: 'arvore', lado: 'ambos', off: 24, espalha: 26, cada: 26, de: 15200, ate: 19400,
+    { prop: 'arvore', lado: 'ambos', off: 24, espalha: 26, cada: 26, de: 13120, ate: 16340,
       escala: [0.8, 1.35], jitter: 0.6, giroAleatorio: true, chance: 0.8 },
-    { prop: 'eucalipto', lado: 'ambos', off: 21, espalha: 7, cada: 23, de: 15400, ate: 17600,
+    { prop: 'eucalipto', lado: 'ambos', off: 21, espalha: 7, cada: 23, de: 13320, ate: 15040,
       escala: [0.85, 1.2], jitter: 0.4, chance: 0.75 },
-    { prop: 'cerca', lado: 'ambos', off: 20, cada: 6, de: 15300, ate: 19400, chance: 0.85 },
-    { prop: 'capim', lado: 'ambos', off: 15, espalha: 5, cada: 11, de: 15200, ate: 19400,
+    { prop: 'cerca', lado: 'ambos', off: 20, cada: 6, de: 13220, ate: 16340, chance: 0.85 },
+    { prop: 'capim', lado: 'ambos', off: 15, espalha: 5, cada: 11, de: 13120, ate: 16340,
       escala: [0.7, 1.3], chance: 0.7, giroAleatorio: true },
-    { prop: 'casebre', lado: 'ambos', off: 62, espalha: 38, cada: 180, de: 15600, ate: 19400,
+    { prop: 'casebre', lado: 'ambos', off: 62, espalha: 38, cada: 180, de: 13520, ate: 16340,
       jitter: 0.6, giroAleatorio: true, chance: 0.8 },
-    { prop: 'poste', lado: 'dir', off: 16, cada: 95, de: 15200, ate: 19400, apontaPista: true },
-    { prop: 'marcoKm', lado: 'dir', off: 13, cada: 1000, de: 15500, ate: 26500 },
-    { prop: 'posto', s: 17200, lado: 'dir', off: 30 },
-    { prop: 'outdoor', s: 16400, lado: 'dir', off: 29,
+    { prop: 'poste', lado: 'dir', off: 16, cada: 95, de: 13120, ate: 16340, apontaPista: true },
+    { prop: 'marcoKm', lado: 'dir', off: 13, cada: 1000, de: 13420, ate: 23440 },
+    { prop: 'posto', s: 14640, lado: 'dir', off: 30 },
+    { prop: 'outdoor', s: 14095, lado: 'dir', off: 29,
       texto: { estilo: 'outdoor', linhas: ['VOCÊ ESTÁ INDO', 'PRO LADO ERRADO'],
                fundo: '#6b2d3a', cor: '#ffe9c9', cor2: '#ffd21e' } },
-    { prop: 'placaRodovia', s: 18600, lado: 'dir', off: 17,
+    { prop: 'placaRodovia', s: 15746, lado: 'dir', off: 17,
       texto: { linhas: ['POA 9 km', 'Litoral →'] } },
-    { prop: 'igreja', s: 17900, lado: 'esq', off: 64 },
-    { prop: 'caixaDagua', s: 16900, lado: 'dir', off: 56 },
+    { prop: 'igreja', s: 15340, lado: 'esq', off: 64 },
+    { prop: 'caixaDagua', s: 14340, lado: 'dir', off: 56 },
 
     // ============================ POA DE NOVO (19400 – 23000) — parado
     // Entra pela zona norte: anos 70 e casario, vila no morro, o Trensurb
     // correndo do lado (e ganhando da gente), a Rodoviária, e no fim a Arena
     // e a Ponte do Guaíba na beira do delta, à esquerda.
-    { prop: 'predioAnos70', lado: 'ambos', off: 40, espalha: 14, cada: 30, de: 19400, ate: 21700,
+    { prop: 'predioAnos70', lado: 'ambos', off: 40, espalha: 14, cada: 30, de: 16340, ate: 18640,
       jitter: 0.5, fachadaPraPista: true, chance: 0.8 },
-    { prop: 'casarioAcoriano', lado: 'ambos', off: 23, espalha: 2, cada: 19, de: 19400, ate: 21000,
+    { prop: 'casarioAcoriano', lado: 'ambos', off: 23, espalha: 2, cada: 19, de: 16340, ate: 17940,
       jitter: 0.3, fachadaPraPista: true, chance: 0.45 },
-    { prop: 'predio', lado: 'dir', off: 76, espalha: 30, cada: 36, de: 19400, ate: 23100,
+    { prop: 'predio', lado: 'dir', off: 76, espalha: 30, cada: 36, de: 16340, ate: 20040,
       jitter: 0.6, giroAleatorio: true, chance: 0.7 },
     // à esquerda a cidade acaba antes, pra Arena aparecer inteira desde longe
-    { prop: 'predio', lado: 'esq', off: 76, espalha: 30, cada: 36, de: 19400, ate: 21500,
+    { prop: 'predio', lado: 'esq', off: 76, espalha: 30, cada: 36, de: 16340, ate: 18440,
       jitter: 0.6, giroAleatorio: true, chance: 0.7 },
-    { prop: 'predioEcletico', lado: 'dir', off: 36, espalha: 6, cada: 40, de: 20200, ate: 21800,
+    { prop: 'predioEcletico', lado: 'dir', off: 36, espalha: 6, cada: 40, de: 17140, ate: 18740,
       jitter: 0.4, fachadaPraPista: true, chance: 0.6 },
-    { prop: 'vilaMorro', lado: 'ambos', off: 150, espalha: 50, cada: 260, de: 19500, ate: 21500,
+    { prop: 'vilaMorro', lado: 'ambos', off: 150, espalha: 50, cada: 260, de: 16440, ate: 18440,
       jitter: 0.5, fachadaPraPista: true, chance: 0.8 },
-    { prop: 'galpao', lado: 'dir', off: 44, cada: 160, de: 21800, ate: 23000, chance: 0.8,
+    { prop: 'galpao', lado: 'dir', off: 44, cada: 160, de: 18740, ate: 19940, chance: 0.8,
       giroAleatorio: true },
-    { prop: 'poste', lado: 'ambos', off: 13.5, cada: 52, de: 19400, ate: 26700, apontaPista: true },
-    { prop: 'muro', lado: 'ambos', off: 17, cada: 8, de: 19500, ate: 20600, chance: 0.8,
+    { prop: 'poste', lado: 'ambos', off: 13.5, cada: 52, de: 16340, ate: 23640, apontaPista: true },
+    { prop: 'muro', lado: 'ambos', off: 17, cada: 8, de: 16440, ate: 17540, chance: 0.8,
       apontaPista: true },
-    { prop: 'viaduto', lado: 'centro', off: 0, cada: 560, de: 19800, ate: 21600 },
-    { prop: 'telefone', lado: 'dir', off: 13, cada: 280, de: 19600, ate: 26600, chance: 0.6 },
-    { prop: 'arvore', lado: 'ambos', off: 18, espalha: 4, cada: 46, de: 19400, ate: 23000,
+    { prop: 'viaduto', lado: 'centro', off: 0, cada: 560, de: 16740, ate: 18540 },
+    { prop: 'telefone', lado: 'dir', off: 13, cada: 280, de: 16540, ate: 23540, chance: 0.6 },
+    { prop: 'arvore', lado: 'ambos', off: 18, espalha: 4, cada: 46, de: 16340, ate: 19940,
       escala: [0.65, 0.95], chance: 0.6, giroAleatorio: true },
-    { prop: 'outdoor', s: 20800, lado: 'dir', off: 26,
+    { prop: 'outdoor', s: 17740, lado: 'dir', off: 26,
       texto: { estilo: 'outdoor', linhas: ['PACIÊNCIA', 'É UMA VIRTUDE'],
                fundo: '#243f7a', cor: '#ffffff', cor2: '#7df0ff' } },
-    { prop: 'rodoviaria', s: 21350, lado: 'esq', off: 58, giro: Math.PI / 2, marco: 'rodoviaria' },
-    { prop: 'arenaGremio', s: 22500, lado: 'esq', off: 175, giro: Math.PI / 2, marco: 'arena' },
-    { prop: 'ponteGuaiba', s: 23050, lado: 'esq', off: 620, giro: Math.PI / 2, marco: 'ponteGuaiba', agua: true },
-    { prop: 'placaRodovia', s: 22800, lado: 'dir', off: 16,
+    { prop: 'rodoviaria', s: 18290, lado: 'esq', off: 58, giro: Math.PI / 2, marco: 'rodoviaria' },
+    { prop: 'arenaGremio', s: 19440, lado: 'esq', off: 175, giro: Math.PI / 2, marco: 'arena' },
+    { prop: 'ponteGuaiba', s: 19990, lado: 'esq', off: 620, giro: Math.PI / 2, marco: 'ponteGuaiba', agua: true },
+    { prop: 'placaRodovia', s: 19740, lado: 'dir', off: 16,
       texto: { linhas: ['BR-116  ↑', 'Canoas · Aeroporto'] } },
 
     // o Trensurb, do centro até Canoas, sempre à direita (o trem roda na reta do aeroporto)
-    { prop: 'trensurb', lado: 'dir', off: 27, cada: 40, de: 20600, ate: 26700 },
-    { prop: 'tremTrensurb', s: 23850, lado: 'dir', off: 27, marco: 'trem' },
+    { prop: 'trensurb', lado: 'dir', off: 27, cada: 40, de: 17540, ate: 23640 },
+    { prop: 'tremTrensurb', s: 20790, lado: 'dir', off: 27, marco: 'trem' },
 
     // ============================ CANOAS (23000 →) — BR-116 cheia, aeroporto, e a obra eterna
-    { prop: 'galpao', lado: 'ambos', off: 46, espalha: 10, cada: 85, de: 24200, ate: 26700,
+    { prop: 'galpao', lado: 'ambos', off: 46, espalha: 10, cada: 85, de: 21140, ate: 23640,
       jitter: 0.4, giroAleatorio: true },
-    { prop: 'predio', lado: 'ambos', off: 70, espalha: 26, cada: 44, de: 24600, ate: 26700,
+    { prop: 'predio', lado: 'ambos', off: 70, espalha: 26, cada: 44, de: 21540, ate: 23640,
       jitter: 0.6, giroAleatorio: true, chance: 0.7 },
-    { prop: 'predioAnos70', lado: 'esq', off: 60, espalha: 16, cada: 60, de: 23000, ate: 23500,
+    { prop: 'predioAnos70', lado: 'esq', off: 60, espalha: 16, cada: 60, de: 19940, ate: 20440,
       jitter: 0.5, fachadaPraPista: true, chance: 0.7 },
     // o Laçador na entrada do aeroporto (do lado de lá da pista contrária)
-    { prop: 'lacador', s: 23650, lado: 'esq', off: 34, escala: 1.6, y: 4, marco: 'lacador' },
-    { prop: 'aeroporto', s: 24050, lado: 'dir', off: 300, giro: -Math.PI / 2, marco: 'aeroporto' },
+    { prop: 'lacador', s: 20590, lado: 'esq', off: 34, escala: 1.6, y: 4, marco: 'lacador' },
+    { prop: 'aeroporto', s: 20990, lado: 'dir', off: 300, giro: -Math.PI / 2, marco: 'aeroporto' },
     // vem de frente, desce por cima da pista e some atrás, à direita, no rumo do aeroporto
-    { prop: 'aviaoPouso', s: 24000, lado: 'centro', off: 0, giro: -Math.PI / 2 + 0.4, marco: 'aviao' },
-    { prop: 'jatoPedestal', s: 25000, lado: 'dir', off: 48, giro: -Math.PI / 2, marco: 'baseAerea' },
+    { prop: 'aviaoPouso', s: 20940, lado: 'centro', off: 0, giro: -Math.PI / 2 + 0.4, marco: 'aviao' },
+    { prop: 'jatoPedestal', s: 21940, lado: 'dir', off: 48, giro: -Math.PI / 2, marco: 'baseAerea' },
     // a obra: estreita, cone, pneu e tambor
-    { prop: 'defensa', lado: 'ambos', off: 8.6, cada: 4, de: 25200, ate: 26700 },
-    { prop: 'placaSeta', lado: 'esq', off: 11, cada: 160, de: 25300, ate: 26600 },
-    { prop: 'pilhaPneus', lado: 'ambos', off: 11, espalha: 2, cada: 90, de: 25300, ate: 26600,
+    { prop: 'defensa', lado: 'ambos', off: 8.6, cada: 4, de: 22140, ate: 23640 },
+    { prop: 'placaSeta', lado: 'esq', off: 11, cada: 160, de: 22240, ate: 23540 },
+    { prop: 'pilhaPneus', lado: 'ambos', off: 11, espalha: 2, cada: 90, de: 22240, ate: 23540,
       chance: 0.7, giroAleatorio: true },
-    { prop: 'tambor', lado: 'dir', off: 10.5, espalha: 1.5, cada: 48, de: 25200, ate: 26600,
+    { prop: 'tambor', lado: 'dir', off: 10.5, espalha: 1.5, cada: 48, de: 22140, ate: 23540,
       chance: 0.7 },
-    { prop: 'caixaDagua', s: 25700, lado: 'dir', off: 52 },
-    { prop: 'outdoor', s: 25500, lado: 'dir', off: 34,
+    { prop: 'caixaDagua', s: 22640, lado: 'dir', off: 52 },
+    { prop: 'outdoor', s: 22440, lado: 'dir', off: 34,
       texto: { estilo: 'outdoor', linhas: ['OBRAS NA PISTA', 'DESDE 1994'],
                fundo: '#a8601c', cor: '#2b1030', cor2: '#ffffff' } },
-    { prop: 'placaRodovia', s: 26400, lado: 'dir', off: 14,
+    { prop: 'placaRodovia', s: 23340, lado: 'dir', off: 14,
       texto: { linhas: ['Gravataí 18km', 'Osório 86 km'] } },
 
     // ============================ MORROS DO FUNDO (barato: ~60 tris cada, assam junto)
@@ -384,13 +408,13 @@ export const etapa1 = {
     { prop: 'morroSeco', lado: 'ambos', off: 300, espalha: 200, cada: 260, de: 8400, ate: 9400,
       jitter: 0.5, giroAleatorio: true, chance: 0.8 },
     // Viamão: mesas e pedra pelada de Mad Max
-    { prop: 'morroSeco', lado: 'ambos', off: 300, espalha: 220, cada: 240, de: 9400, ate: 15300,
+    { prop: 'morroSeco', lado: 'ambos', off: 300, espalha: 220, cada: 240, de: 9400, ate: 13220,
       escala: [0.9, 1.5], jitter: 0.5, giroAleatorio: true, chance: 0.8 },
     // a volta: morro com mata de novo, e cinza de chuva
-    { prop: 'morroMata', lado: 'ambos', off: 300, espalha: 200, cada: 240, de: 15300, ate: 19500,
+    { prop: 'morroMata', lado: 'ambos', off: 300, espalha: 200, cada: 240, de: 13220, ate: 16440,
       escala: [0.9, 1.4], jitter: 0.5, giroAleatorio: true, chance: 0.85 },
     // Porto Alegre outra vez: só uns morros longe
-    { prop: 'morroMata', lado: 'dir', off: 380, espalha: 120, cada: 340, de: 19500, ate: 23000,
+    { prop: 'morroMata', lado: 'dir', off: 380, espalha: 120, cada: 340, de: 16440, ate: 19940,
       jitter: 0.5, giroAleatorio: true, chance: 0.6 },
   ],
 
@@ -431,30 +455,22 @@ export const etapa1 = {
 
     // ---------- Viamão: terra, poeira e curvas erradas ----------
     { len: 380, curva: -4.2, subida: -0.02 },
-    { len: 260, curva: 0, subida: 0.03 },
     { len: 420, curva: 4.6, subida: 0.01 },
-    { len: 300, curva: -1.0, subida: -0.045 },
-    { len: 480, curva: -3.6, subida: 0 },
-    { len: 340, curva: 0, subida: 0.05 },
-    { len: 400, curva: 5.0, subida: -0.02 },
     { len: 320, curva: -2.2, subida: -0.03 },
     { len: 560, curva: 1.4, subida: 0.015 },
     { len: 420, curva: -4.8, subida: 0 },
     { len: 600, curva: 0.6, subida: -0.02 },
 
     // ---------- a meia-volta: o pai finalmente aceita (sem dizer nada) ----------
-    { len: 300, curva: 0, subida: 0 },
     { len: 420, curva: 3.8, subida: 0.01 },      // o retorno
     { len: 380, curva: 3.4, subida: -0.01 },
     { len: 520, curva: 0.2, subida: 0.02 },
 
     // ---------- voltando pra capital, agora na chuva ----------
     { len: 640, curva: -2.8, subida: -0.03 },
-    { len: 480, curva: 0, subida: 0.04 },
     { len: 560, curva: 3.2, subida: -0.02 },
     { len: 420, curva: -1.6, subida: 0.015 },
     { len: 580, curva: 2.0, subida: -0.035 },
-    { len: 500, curva: 0, subida: 0 },
 
     // ---------- engarrafamento de Porto Alegre ----------
     { len: 440, curva: -1.8, subida: 0.01 },

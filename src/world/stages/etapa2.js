@@ -50,47 +50,62 @@ export const etapa2 = {
 
   zonas: [
     // Cachoeirinha: avenida cheia, casas, comércio, a ponte
-    { ate: 3200, tema: 'cachoeirinha', chao: 0x66705a, relevo: 0.12, morros: 0.1, largura: 7.5,
+    { ate: 2400, tema: 'cachoeirinha', chao: 0x66705a, relevo: 0.12, morros: 0.1, largura: 7.5,
       acostamento: 3.0, guardrail: true,
-      transito: 1.8, transitoMax: 14, transitoRitmo: 0.8, faixas: 3,
+      transito: 1.9, transitoMax: 15, transitoRitmo: 0.85, faixas: 3,
       frota: { caminhao: 3, kombi: 2, fusca: 2, chevette: 2, brasilia: 2, opala: 1 },
       conversa: 'cachoeirinha' },
+
+    // a saída de Cachoeirinha pra Gravataí: todo mundo indo pra praia na mesma hora
+    { ate: 3200, tema: 'cachoeirinha', chao: 0x66705a, relevo: 0.12, morros: 0.1, largura: 7.5,
+      acostamento: 3.0, guardrail: true,
+      transito: 3.3, transitoMax: 19, transitoRitmo: 0.45, onda: 0.85, faixas: 3,
+      frota: { caminhao: 3, kombi: 2, fusca: 2, chevette: 2, brasilia: 2, opala: 1 },
+      conversa: 'engarrafamento' },
 
     // Gravataí: fábrica, galpão, caminhão e a entrada da Freeway
     { ate: 5600, tema: 'gravatai', chao: 0x6b6d55, relevo: 0.2, morros: 0.2, largura: 7.5,
       acostamento: 3.5, guardrail: true,
-      transito: 1.5, transitoMax: 13, transitoRitmo: 0.95, faixas: 3,
+      transito: 1.6, transitoMax: 13, transitoRitmo: 1.0, faixas: 3,
       frota: { caminhao: 4, kombi: 2, chevette: 2, brasilia: 2, fusca: 1, opala: 1 },
       conversa: 'cachoeirinha' },
 
-    // Freeway: três faixas pra cada lado, cheia e andando, arrozal a perder de vista
-    { ate: 13900, tema: 'freeway', chao: 0x6f9a48, relevo: 0.12, morros: 0.15, largura: 11,
-      acostamento: 4.0, guardrail: true,
-      transito: 2.3, transitoMax: 17, transitoRitmo: 1.3, faixas: 3,
+    // Freeway: quatro faixas, cheia e andando, arrozal a perder de vista
+    { ate: 9800, tema: 'freeway', chao: 0x6f9a48, relevo: 0.12, morros: 0.15, largura: 9.4,
+      acostamento: 3.5, guardrail: true,
+      transito: 3.0, transitoMax: 22, transitoRitmo: 1.3, faixas: 4,
       frota: { opala: 3, chevette: 3, brasilia: 3, fusca: 2, kombi: 2, caminhao: 2 },
-      contramao: { canteiro: 6, faixas: 3, densidade: 2.0, ritmo: 1.25 },
+      contramao: { canteiro: 6, faixas: 4, densidade: 2.2, ritmo: 1.25 },
+      conversa: 'freeway' },
+
+    // ... e abre pra cinco
+    { ate: 13900, tema: 'freeway', chao: 0x6f9a48, relevo: 0.12, morros: 0.15, largura: 11.5,
+      acostamento: 4.0, guardrail: true,
+      transito: 3.2, transitoMax: 24, transitoRitmo: 1.35, faixas: 5,
+      frota: { opala: 3, chevette: 3, brasilia: 3, fusca: 2, kombi: 2, caminhao: 2 },
+      contramao: { canteiro: 6, faixas: 4, densidade: 2.2, ritmo: 1.25 },
       conversa: 'freeway' },
 
     // a Lagoa dos Barros encosta na pista
-    { ate: 17300, tema: 'lagoa', chao: 0x7a9a55, relevo: 0.1, morros: 0.2, largura: 11,
+    { ate: 17300, tema: 'lagoa', chao: 0x7a9a55, relevo: 0.1, morros: 0.2, largura: 11.5,
       acostamento: 4.0, guardrail: true,
-      transito: 2.1, transitoMax: 16, transitoRitmo: 1.3, faixas: 3,
+      transito: 2.7, transitoMax: 21, transitoRitmo: 1.3, faixas: 5,
       frota: { opala: 3, chevette: 3, brasilia: 3, fusca: 2, kombi: 2, caminhao: 2 },
-      contramao: { canteiro: 6, faixas: 3, densidade: 1.8, ritmo: 1.25 },
+      contramao: { canteiro: 6, faixas: 4, densidade: 1.9, ritmo: 1.25 },
       conversa: 'freeway' },
 
     // Osório: parque eólico, o morro de frente, a Freeway acabando
-    { ate: 21500, tema: 'osorio', chao: 0x6c8f4a, relevo: 0.35, morros: 0.9, largura: 11,
+    { ate: 21500, tema: 'osorio', chao: 0x6c8f4a, relevo: 0.35, morros: 0.9, largura: 9.4,
       acostamento: 4.0, guardrail: true,
-      transito: 1.9, transitoMax: 15, transitoRitmo: 1.2, faixas: 3,
+      transito: 2.0, transitoMax: 16, transitoRitmo: 1.2, faixas: 4,
       frota: { opala: 2, chevette: 3, brasilia: 3, fusca: 2, kombi: 3, caminhao: 2 },
       contramao: { canteiro: 6, faixas: 3, densidade: 1.6, ritmo: 1.2 },
       conversa: 'osorio' },
 
     // BR-101 rumo a Maquiné: duas faixas, serra e mata à esquerda, bananal
-    { ate: 99999, tema: 'maquine', chao: 0x4f7a3a, relevo: 0.8, morros: 1.4, largura: 7.0,
-      acostamento: 3.5, guardrail: true,
-      transito: 0.9, transitoMax: 9, transitoRitmo: 0.85, faixas: 2,
+    { ate: 99999, tema: 'maquine', chao: 0x4f7a3a, relevo: 0.8, morros: 1.4, largura: 5.0,
+      acostamento: 3.0, guardrail: true,
+      transito: 0.8, transitoMax: 8, transitoRitmo: 0.9, faixas: 2,
       frota: { caminhao: 4, kombi: 2, fusca: 2, chevette: 1, brasilia: 1 },
       conversa: 'serra' },
   ],
@@ -148,7 +163,7 @@ export const etapa2 = {
     { prop: 'marcoKm', lado: 'dir', off: 16, cada: 1000, de: 6000, ate: 21000 },
     { prop: 'placaRodovia', s: 5950, lado: 'dir', off: 17,
       texto: { linhas: ['PEDÁGIO 500 m', 'tenha o trocado'] } },
-    { prop: 'pedagio', s: 6450, lado: 'centro', off: 0, params: { largura: 11, faixas: 3 },
+    { prop: 'pedagio', s: 6450, lado: 'centro', off: 0, params: { largura: 9.4, faixas: 3 },
       marco: 'pedagio' },
 
     // arrozal a perder de vista, com quebra-vento de eucalipto e casa de colono

@@ -3,6 +3,8 @@ import { DS } from '../world/track.js'
 /** HUD em DOM/CSS por cima do canvas — nada disso custa draw call. */
 
 const N_SEG = 10
+// a partir de quantos metros antes de um marco o "próximo" já é o seguinte
+export const PULA_FOLGA = 150
 
 export class Hud {
   constructor(etapa, track, indice = 0) {
@@ -33,6 +35,36 @@ export class Hud {
   }
 
   mostra() { this.raiz.classList.remove('hidden') }
+
+  /**
+   * Letreiro de fliperama no meio da tela: DERRAPADA!, PANCADA!, RACHA!
+   * `tom` é '' (amarelo), 'bom' (verde) ou 'ruim' (vermelho). Um novo
+   * atropela o anterior.
+   */
+  aviso(txt, sub = '', tom = '', dur = 1.5) {
+    const el = document.getElementById('hud-aviso')
+    if (!el) return
+    clearTimeout(this._tAviso)
+    clearTimeout(this._tAvisoFim)
+    el.replaceChildren()
+    const d = document.createElement('div')
+    d.className = 'aviso' + (tom ? ' ' + tom : '')
+    const t = document.createElement('div')
+    t.className = 'aviso-txt'
+    t.textContent = txt
+    d.appendChild(t)
+    if (sub) {
+      const u = document.createElement('div')
+      u.className = 'aviso-sub'
+      u.textContent = sub
+      d.appendChild(u)
+    }
+    el.appendChild(d)
+    this._tAviso = setTimeout(() => {
+      d.classList.add('saindo')
+      this._tAvisoFim = setTimeout(() => d.remove(), 420)
+    }, dur * 1000)
+  }
 
   /** Nome da câmera recém-escolhida, por uns segundos no pé da tela. */
   avisaCamera(visao) {
@@ -190,6 +222,15 @@ export class Hud {
     this.elTurbo.style.width = `${player.turbo}%`
     this.elTurbo.classList.toggle('ativo', player.turboAtivo)
     this.elTurbo.classList.toggle('resfriando', player.resfriando > 0)
+
+    // o botão de pular diz pra onde vai
+    const prox = this.etapa.marcos.find((m) => m.s > player.s + PULA_FOLGA)
+    const nomeProx = prox ? prox.nome : 'PRÓXIMA ETAPA'
+    if (nomeProx !== this._nomeProx) {
+      this._nomeProx = nomeProx
+      const el = document.getElementById('rota-pula-nome')
+      if (el) el.textContent = nomeProx
+    }
 
     const prog = Math.min(1, player.s / this.track.comprimento)
     this.elRotaFill.style.width = `${prog * 100}%`

@@ -14,9 +14,10 @@ import { criaUno, CORES_UNO } from './entities/car/unoMille.js'
 import { POPULARES } from './entities/car/populares.js'
 import { animaRodas, texturaTexto } from './entities/car/carFactory.js'
 import { Cameras, VISOES, CAM } from './render/camera.js'
+import { criaFarois } from './render/farois.js'
 import { Particulas, FumacaDePneu, MarcasDePneu } from './render/particulas.js'
-import { Hud } from './ui/hud.js'
-import { Dialogo, Marcos } from './ui/dialogue.js'
+import { Hud, PULA_FOLGA } from './ui/hud.js'
+import { Dialogo, Marcos, FalasDeFora } from './ui/dialogue.js'
 import { Som } from './audio/engine.js'
 
 // ---------------------------------------------------------------- parâmetros de URL
@@ -113,40 +114,8 @@ const uno = criaUno({ cor: corUno })
 uno.rotation.order = 'YXZ'
 scene.add(uno)
 
-// mancha de luz dos faróis no asfalto — truque barato, nada de shadow map
-const farois = (() => {
-  const cv = document.createElement('canvas')
-  cv.width = 128; cv.height = 256
-  const c = cv.getContext('2d')
-  const g = c.createLinearGradient(0, 0, 0, 256)
-  g.addColorStop(0, 'rgba(255,240,205,0)')
-  g.addColorStop(0.35, 'rgba(255,240,205,0.85)')
-  g.addColorStop(1, 'rgba(255,240,205,0)')
-  c.fillStyle = g
-  c.beginPath(); c.moveTo(64, 256); c.lineTo(128, 0); c.lineTo(0, 0); c.closePath(); c.fill()
-  const tex = new THREE.CanvasTexture(cv)
-  tex.colorSpace = THREE.SRGBColorSpace
-  const geo = new THREE.PlaneGeometry(11, 30).rotateX(-Math.PI / 2)
-  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
-    map: tex, transparent: true, depthWrite: false, opacity: 0.4,
-    blending: THREE.AdditiveBlending, fog: true,
-  }))
-  m.renderOrder = 4
-  m.visible = false
-  scene.add(m)
-  return m
-})()
-
-const _fFar = {}
-function posicionaFarois(fr) {
-  track.getFrame(player.s + 13, _fFar)
-  farois.position.set(
-    _fFar.x + _fFar.rightX * player.x * 0.8,
-    _fFar.y + 0.06,
-    _fFar.z + _fFar.rightZ * player.x * 0.8,
-  )
-  farois.rotation.y = anguloDoRumo(_fFar.rumo) + player.deriva * 0.5
-}
+// faróis de verdade, presos na carroceria (acendem quando escurece)
+const farois = criaFarois(uno)
 
 /** cor da poeira levantada, conforme a zona */
 const _poeira = { cor: [0.78, 0.62, 0.42], terra: false }
@@ -169,6 +138,8 @@ const fumaca = new FumacaDePneu(particulas, marcas)
 
 let transito = new Transito(scene, track, POPULARES, { etapa })
 transito.reinicia(sInicial)
+const falasDeFora = new FalasDeFora({ el: document.getElementById('hud-falas'), camera })
+transito.falas = falasDeFora
 
 // ---------------------------------------------------------------- interface
 let hud = new Hud(etapa, track, etapaIdx)
@@ -201,7 +172,9 @@ function montaEtapa(i, s0 = 0) {
   player.reset(s0)
   camRig.track = track
   camRig.encaixa(player, uno)
+  falasDeFora.limpa()
   transito = new Transito(scene, track, POPULARES, { etapa })
+  transito.falas = falasDeFora
   transito.reinicia(s0)
   clima.etapa = etapa
   if (!clima.horaTravada) clima.hora = etapa.horaInicial ?? clima.hora
@@ -232,9 +205,38 @@ function fimDeEtapa() {
   }, 1400)
 }
 
+// ---------------------------------------------------------------- pular
+// O botão à direita do trilho (ou o N) leva pro começo do próximo lugar da
+// etapa: o Uno aparece um pouco antes, andando, a tempo de ver a placa de
+// boas-vindas. Depois do último lugar, pula pra próxima etapa.
+const PULA_ANTES = 90
+function pulaProximo() {
+  if (!rodando || trocando) return
+  const prox = etapa.marcos.find((m) => m.s > player.s + PULA_FOLGA)
+  if (!prox) { fimDeEtapa(); return }
+  const s0 = Math.max(0, prox.s - PULA_ANTES)
+  const v = Math.max(player.v, TUNING.vMax * 0.55)
+  player.reset(s0)
+  player.v = v
+  player.marcha = 3
+  transito.reinicia(s0)
+  falasDeFora.limpa()
+  marcas.limpa?.()
+  camRig.encaixa(player, uno)
+  dialogo.limpa()
+  dialogo.sincroniza(s0)
+  marcos.sincroniza(s0)
+}
+document.getElementById('rota-pula')?.addEventListener('mousedown', (e) => e.preventDefault())
+document.getElementById('rota-pula')?.addEventListener('click', (e) => {
+  e.currentTarget.blur()
+  pulaProximo()
+})
+
 const input = new Input()
 const debug = new Debug()
 input.onDebugToggle = () => debug.alterna()
+input.onPula = () => pulaProximo()
 input.onCamera = (i) => {
   const v = camRig.troca(i)
   hud.avisaCamera(v)
@@ -257,15 +259,119 @@ function update(dt) {
     input.steer = Math.max(-1, Math.min(1, -player.x * 0.55 + empurra / 5))
     input.throttle = 1
     input.brake = 0
+    // agora que bater existe, o piloto automático freia atrás de quem está
+    // na faixa dele (senão não atravessa um engarrafamento sem rodar)
+    let gap = Infinity, vLider = 0
+    for (const c of transito.ativos) {
+      const ds = c.s - player.s - (c.def.comp + 3.7) * 0.5
+      if (ds > -1 && ds < gap && Math.abs(c.x - player.x) < (c.def.larg + 1.58) * 0.5 + 0.4) {
+        gap = ds; vLider = c.v
+      }
+    }
+    const seguro = 6 + Math.max(0, player.v - vLider) * 1.1
+    if (gap < seguro) {
+      input.throttle = 0
+      input.brake = player.v > vLider ? Math.min(1, 0.4 + (seguro - gap) / 8) : 0
+    }
   }
   player.molhado = clima.molhado
   player.update(dt, input)
   if (player.s > track.comprimento - 60) fimDeEtapa()
   if (player.trocou) som.trocaMarcha()
   transito.update(dt, player, som)
+  trataEventos()
   dialogo.update(dt, player.s, clima)
+  falasDeFora.update(dt)
   marcos.update(dt, player.s)
   som.update(dt, player, clima)
+}
+
+// ---------------------------------------------------------------- eventos
+// O que aconteceu neste passo (batida, derrapada, racha...) vira letreiro,
+// som, faísca e falação. Quem gera é o player e o trânsito.
+const sorteia = (l) => l[(Math.random() * l.length) | 0]
+let relogio = 0, ultimoSentaOPe = -99
+const nomeDe = (c) => (c?.def?.nome ?? 'carro').toUpperCase()
+
+function trataEventos() {
+  relogio += 1 / 60
+  for (const e of player.eventos) {
+    switch (e.tipo) {
+      case 'acidente':
+        hud.aviso(sorteia(['PANCADA!', 'CATAPIMBA!', 'BAH!', 'EITA, LOCO!']),
+          e.forca > 0.7 ? 'que rodada' : '', 'ruim', 1.6)
+        dialogo.reage('acidente')
+        estouro(e.forca)
+        break
+      case 'recuperou': dialogo.agenda('depoisDoAcidente', 2.2); break
+      case 'derrapada':
+        hud.aviso('DERRAPADA!', `${e.t.toFixed(1).replace('.', ',')} s · senta o pé carregado`, 'bom', 1.2)
+        dialogo.reage('derrapada')
+        break
+      case 'turboLiga':
+        if (relogio - ultimoSentaOPe > 10) hud.aviso('SENTA O PÉ!', '', '', 0.8)
+        ultimoSentaOPe = relogio
+        break
+      case 'corredor':
+        hud.aviso('RACHA!', `${nomeDe(e.carro)} QUER CORRER`, '', 1.6)
+        dialogo.reage('corredor')
+        break
+      case 'ganhouRacha': hud.aviso('DEIXOU PRA TRÁS!', '', 'bom'); dialogo.reage('ganhouRacha'); break
+      case 'perdeuRacha': hud.aviso('PERDEU O RACHA', '', 'ruim'); dialogo.reage('perdeuRacha'); break
+      case 'brabo':
+        hud.aviso('BRABO NA COLA!', 'senta o pé pra despistar', 'ruim', 1.8)
+        dialogo.reage('brabo')
+        break
+      case 'braboDesistiu': hud.aviso('DESPISTOU!', '', 'bom'); dialogo.reage('braboDesistiu'); break
+      case 'fechou': hud.aviso('FECHOU!', '', '', 0.9); dialogo.reage('fechou'); break
+      case 'levouPancada': dialogo.reage('levouPancada'); break
+      case 'batida': case 'raspao': case 'guardrail': case 'foraDaPista':
+      case 'turbo': case 'buzinaram':
+        dialogo.reage(e.tipo)
+        break
+    }
+  }
+  player.eventos.length = 0
+}
+
+// cacos, fumaça e faísca no lugar da pancada
+const _pb = new THREE.Vector3()
+const FAISCA = [1.0, 0.78, 0.3], CACO = [0.85, 0.88, 0.9], POEIRA = [0.75, 0.7, 0.66]
+function estouro(forca) {
+  uno.updateMatrixWorld()
+  const e = uno.matrixWorld.elements
+  const fx = -e[8], fz = -e[10]          // pra frente (nariz em −Z)
+  _pb.set(0, 0.6, -1.9).applyMatrix4(uno.matrixWorld)
+  const v = player.v
+  for (let k = 0; k < 26 + forca * 30; k++) {
+    const cor = k % 3 === 0 ? FAISCA : k % 3 === 1 ? CACO : POEIRA
+    const fumo = cor === POEIRA
+    particulas.emite(
+      _pb.x + (Math.random() - 0.5) * 1.2, _pb.y + Math.random() * 0.4, _pb.z + (Math.random() - 0.5) * 1.2,
+      fx * v * 0.5 + (Math.random() - 0.5) * 7, 1 + Math.random() * 4, fz * v * 0.5 + (Math.random() - 0.5) * 7,
+      cor, fumo ? 0.35 + Math.random() * 0.3 : 0.05 + Math.random() * 0.06,
+      fumo ? 1.2 + Math.random() * 0.6 : 0.5 + Math.random() * 0.4,
+      fumo ? { cresce: 1.2, sobe: 0.5, pico: 0.7 } : { cresce: 0, sobe: -9, pico: 1 },
+    )
+  }
+}
+
+/** faísca saindo do flanco que raspa no guard-rail */
+function faiscas(dt) {
+  if (!player.raspandoGuard || player.v < 14) return
+  const lado = player.raspandoGuard
+  const e = uno.matrixWorld.elements
+  const fx = -e[8], fz = -e[10]
+  for (let k = 0; k < 3; k++) {
+    _pb.set(lado * 0.78, 0.3 + Math.random() * 0.2, -1.2 + Math.random() * 2.4).applyMatrix4(uno.matrixWorld)
+    particulas.emite(
+      _pb.x, _pb.y, _pb.z,
+      fx * player.v * 0.55 + e[0] * lado * (1 + Math.random() * 2), 0.5 + Math.random() * 2.5,
+      fz * player.v * 0.55 + e[2] * lado * (1 + Math.random() * 2),
+      Math.random() < 0.5 ? FAISCA : [1, 0.95, 0.7], 0.04 + Math.random() * 0.04, 0.25 + Math.random() * 0.2,
+      { cresce: 0, sobe: -8, pico: 1 },
+    )
+  }
 }
 
 const _vis = {}
@@ -277,17 +383,20 @@ function render(dt, alfa) {
   const ang0 = anguloDoRumo(_fr.rumo)
   const ang = ang0 - v.guinada
   // gira em volta do eixo dianteiro, não do centro: desloca o corpo de volta
-  // pelo tanto que o pivô andaria se o giro fosse no meio do carro
+  // pelo tanto que o pivô andaria se o giro fosse no meio do carro. O rodopio
+  // do acidente (giro) é no meio mesmo.
   const d = TUNING.pivoDeriva
+  // capotando, o carro precisa subir meia largura pra não afundar no chão
+  const ergue = Math.abs(Math.sin(v.capota)) * 0.8
   uno.position.set(
     _fr.x + _fr.rightX * v.x + d * (Math.sin(ang) - Math.sin(ang0)),
-    _fr.y,
+    _fr.y + v.altura + ergue,
     _fr.z + _fr.rightZ * v.x + d * (Math.cos(ang) - Math.cos(ang0)),
   )
   uno.rotation.set(
     -Math.atan(_fr.subida) + v.arfagem,
-    ang,
-    v.rolagem,
+    ang - v.giro,
+    v.rolagem + v.capota,
   )
   animaRodas(uno, v.rodaAng, v.rodaEsterco)
   transito.desenha(rodando ? alfa : 1)
@@ -300,17 +409,15 @@ function render(dt, alfa) {
   pista.userData.atualizaAgua(clima.paleta)
   cenario.userData.atualizaVivos(dt, player.s, clima)
   fumaca.update(dt, player, uno, _fr, corPoeira(player.s))
+  if (rodando) faiscas(dt)
   particulas.ajustaEscala(camera, renderer.domElement.height)
   particulas.update(dt)
   marcas.update(dt)
-  farois.visible = clima.escuridao > 0.35
-  if (farois.visible) {
-    farois.material.opacity = Math.min(0.5, (clima.escuridao - 0.35) * 1.1)
-    posicionaFarois(_fr)
-  }
+  farois.update(dt, clima.escuridao)
 
   renderer.render(scene, camera)
   dialogo._posiciona()
+  falasDeFora.posiciona()
   hud.update(dt, player)
   debug.extra.transito = transito.quantidade
   debug.update(loop, player, renderer, track)

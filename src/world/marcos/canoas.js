@@ -464,43 +464,54 @@ export function trensurb() {
 // 7. TREM DO TRENSURB (vivo)
 // =====================================================================================
 
-const PERIODO_TREM = 36, Z_TREM = 420
+const PERIODO_TREM = 36, CURSO_TREM = 420
+const PASSO_TREM = 22.5       // de um carro pro outro
 
 /**
- * Composição de 4 carros (22 m cada, 3 m de largura, 3,6 m de altura). O pivô
- * fica no centro da composição, na altura dos trilhos (y = 7.9). Corre em −Z:
- * z = +420 → −420 em 36 s, depois recomeça. A faixa de janelas é emissiva
- * (fina, sempre acesa) — fica na mesma parte viva porque cada vivo tem fase própria.
+ * Composição de 4 carros (22 m cada, 3 m de largura, 3,6 m de altura) na via
+ * elevada, que acompanha a curva da pista. Por isso cada carro é um vivo
+ * solto, em coordenada de mundo: a cada quadro ele é assentado entre dois
+ * pontos da via (truque da frente e de trás), pegando a curva e a subida. Um
+ * trem rígido andando reto sai voando da via na primeira curva.
+ *
+ * Corre no sentido da pista, de s − 420 a s + 420 em 36 s, e recomeça. A
+ * faixa de janelas é emissiva (fina, sempre acesa).
  */
 export function tremTrensurb() {
-  const f = [], e = []
-  const PASSO = 22.5
+  const vivos = []
   for (let c = 0; c < 4; c++) {
-    const z = (c - 1.5) * PASSO
-    f.push(caixa(2.6, 0.6, 20, 0x2e3033, { y: 0.3, z, variacao: 0 }))                           // saia/truque
-    f.push(caixa(3, 3, 22, 0xe4e7ea, { y: 2.1, z, variacao: 0.03 }))                              // caixa prata-branca
-    f.push(caixa(3.04, 0.55, 21.9, 0x2f6aa8, { y: 1.05, z, variacao: 0.02 }))                    // faixa azul
-    f.push(caixa(3.06, 0.9, 19.6, 0x26323f, { y: 2.75, z, variacao: 0 }))                         // janelas escuras
-    for (const dz of [-6.2, 0, 6.2]) f.push(caixa(3.08, 2.4, 1.4, 0x3b5f8a, { y: 1.95, z: z + dz, variacao: 0 }))  // portas
-    for (const dz of [-5, 5]) f.push(caixa(1.8, 0.4, 3, 0xaab0b5, { y: 3.8, z: z + dz }))        // ar-condicionado
-    e.push(caixa(3.1, 0.14, 19.4, 0xffe9b0, { y: 3.0, z, variacao: 0 }))                          // luz das janelas
-  }
-  for (const s of [-1, 1]) f.push(caixa(2.8, 2.3, 0.15, 0x1e2630, { y: 2.45, z: s * (1.5 * PASSO + 11.05), variacao: 0 }))  // para-brisa
-  const ligacoes = [-1, 0, 1].map((k) => caixa(2.2, 2.4, 0.9, 0x2a2c30, { y: 2, z: k * PASSO + PASSO / 2, variacao: 0 }))
-  f.push(...ligacoes)
-  return {
-    fosco: null,
-    emissivo: null,
-    vivos: [{
+    const f = [], e = []
+    f.push(caixa(2.6, 0.6, 20, 0x2e3033, { y: 0.3, variacao: 0 }))                           // saia/truque
+    f.push(caixa(3, 3, 22, 0xe4e7ea, { y: 2.1, variacao: 0.03 }))                              // caixa prata-branca
+    f.push(caixa(3.04, 0.55, 21.9, 0x2f6aa8, { y: 1.05, variacao: 0.02 }))                    // faixa azul
+    f.push(caixa(3.06, 0.9, 19.6, 0x26323f, { y: 2.75, variacao: 0 }))                         // janelas escuras
+    for (const dz of [-6.2, 0, 6.2]) f.push(caixa(3.08, 2.4, 1.4, 0x3b5f8a, { y: 1.95, z: dz, variacao: 0 }))  // portas
+    for (const dz of [-5, 5]) f.push(caixa(1.8, 0.4, 3, 0xaab0b5, { y: 3.8, z: dz }))        // ar-condicionado
+    e.push(caixa(3.1, 0.14, 19.4, 0xffe9b0, { y: 3.0, variacao: 0 }))                          // luz das janelas
+    // cabine nas pontas; sanfona de ligação atrás de cada carro menos o último
+    if (c === 0) f.push(caixa(2.8, 2.3, 0.15, 0x1e2630, { y: 2.45, z: -11.05, variacao: 0 }))  // para-brisa
+    if (c === 3) f.push(caixa(2.8, 2.3, 0.15, 0x1e2630, { y: 2.45, z: 11.05, variacao: 0 }))
+    if (c < 3) f.push(caixa(2.2, 2.4, 0.9, 0x2a2c30, { y: 2, z: PASSO_TREM / 2, variacao: 0 }))
+
+    const atras = c * PASSO_TREM          // quanto este carro vai atrás da cabine
+    const frente = {}, tras = {}
+    vivos.push({
       fosco: junta(f),
       emissivo: junta(e),
-      pivo: { x: 0, y: 7.9, z: Z_TREM },
-      update: (p, t) => {
-        const s = ((t % PERIODO_TREM) + PERIODO_TREM) % PERIODO_TREM
-        p.position.set(0, 7.9, Z_TREM - ((2 * Z_TREM) * s) / PERIODO_TREM)
+      solto: true,
+      fase: 0,                              // os quatro no mesmo relógio
+      update: (p, t, dt, ctx) => {
+        const u = ((t % PERIODO_TREM) + PERIODO_TREM) % PERIODO_TREM / PERIODO_TREM
+        const s = ctx.s - CURSO_TREM + 2 * CURSO_TREM * u - atras
+        ctx.naPista(s + 9, ctx.lateral, frente)
+        ctx.naPista(s - 9, ctx.lateral, tras)
+        const dx = frente.x - tras.x, dz = frente.z - tras.z, dy = frente.y - tras.y
+        p.position.set((frente.x + tras.x) / 2, (frente.y + tras.y) / 2 + 7.9, (frente.z + tras.z) / 2)
+        p.rotation.set(Math.atan2(dy, Math.hypot(dx, dz)), Math.atan2(-dx, -dz), 0, 'YXZ')
       },
-    }],
+    })
   }
+  return { fosco: null, emissivo: null, vivos }
 }
 
 // =====================================================================================

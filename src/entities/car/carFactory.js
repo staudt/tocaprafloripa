@@ -229,3 +229,43 @@ export function animaRodas(carro, angulo, esterco) {
 }
 
 export { caixa, cilindro, tr, pinta, junta }
+
+// ---------------------------------------------------------------- repintura
+
+// Cor-marcador: o modelo nasce pintado com ela, e o que sair magenta na
+// lataria é tinta. Nenhuma peça do carro usa essa cor de verdade.
+const MARCA = 0xff00ff
+const _tinta = new THREE.Color()
+
+/**
+ * Cria o carro de um jeito que dá pra repintar depois: guarda quais vértices
+ * da lataria são tinta e o fator de variação de cada face (o facetado).
+ * O trânsito reaproveita os carros, e assim cada vez que um volta pra estrada
+ * ele pode sair de outra cor.
+ */
+export function criaPintavel(cria, opts = {}) {
+  const carro = cria({ ...opts, cor: MARCA })
+  const lata = carro.children[0]
+  const col = lata?.geometry?.attributes?.color
+  if (!col) return carro
+  const idx = [], fat = []
+  for (let i = 0; i < col.count; i++) {
+    const r = col.getX(i), g = col.getY(i), b = col.getZ(i)
+    if (g < 0.02 && r > 0.8 && Math.abs(r - b) < 0.02) { idx.push(i); fat.push(r) }
+  }
+  carro.userData.tinta = { lata, idx: Uint32Array.from(idx), fat: Float32Array.from(fat) }
+  return carro
+}
+
+/** Troca a cor da lataria de um carro feito com criaPintavel. */
+export function repinta(carro, cor) {
+  const t = carro.userData.tinta
+  if (!t) return
+  const col = t.lata.geometry.attributes.color
+  _tinta.set(cor)
+  for (let k = 0; k < t.idx.length; k++) {
+    const f = t.fat[k]
+    col.setXYZ(t.idx[k], _tinta.r * f, _tinta.g * f, _tinta.b * f)
+  }
+  col.needsUpdate = true
+}

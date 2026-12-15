@@ -26,8 +26,8 @@ export const CAM = {
   colaEm: 11,            // metros de desvio onde o seguimento já é total
 
   fovBase: 58,
-  fovTopo: 68,           // abre pouco: aberto demais o Uno vira um pontinho a toda
-  fovTurbo: 6,
+  fovTopo: 70,           // abre pouco: aberto demais o Uno vira um pontinho a toda
+  fovTurbo: 9,
 
   inclina: 0.055,        // rolagem da câmera contra a direção
   antecipa: 90,          // m à frente de onde lê a curvatura pra olhar na curva

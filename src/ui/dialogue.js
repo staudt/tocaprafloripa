@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { CONVERSAS, ROTEIRO } from '../data/conversas.js'
+import { REACOES, FALAS_DE_FORA } from '../data/reacoes.js'
 import { zonaEm } from '../world/trackBuilder.js'
 
 /**
@@ -13,7 +14,34 @@ import { zonaEm } from '../world/trackBuilder.js'
  * e quando acaba, embaralha de novo. Duas viagens nunca são iguais.
  * Por cima disso existe o ROTEIRO, que são as falas que sempre acontecem
  * naquele ponto — a história da viagem.
+ *
+ * E por cima de tudo, as REAÇÕES: bateu, rodou, alguém quer racha, alguém
+ * ficou brabo — a família larga o assunto e reage na hora. Se o assunto era
+ * do roteiro, ele volta depois do susto.
  */
+
+// Quem passa por cima de quem: uma reação só corta outra de prioridade menor.
+// `espera` é quanto tempo a mesma reação fica sem se repetir; `chance` é pra
+// o que acontece toda hora (derrapar, sentar o pé) não virar ladainha.
+const REACAO = {
+  acidente:         { prio: 6, espera: 0 },
+  depoisDoAcidente: { prio: 5, espera: 0 },
+  levouPancada:     { prio: 5, espera: 6 },
+  brabo:            { prio: 4, espera: 8 },
+  corredor:         { prio: 4, espera: 8 },
+  ganhouRacha:      { prio: 4, espera: 0 },
+  perdeuRacha:      { prio: 4, espera: 0 },
+  batida:           { prio: 4, espera: 5 },
+  braboDesistiu:    { prio: 3, espera: 0 },
+  fechou:           { prio: 3, espera: 10 },
+  raspao:           { prio: 3, espera: 8 },
+  guardrail:        { prio: 2, espera: 14, chance: 0.8 },
+  derrapada:        { prio: 2, espera: 16, chance: 0.6 },
+  buzinaram:        { prio: 1, espera: 18, chance: 0.6 },
+  apressado:        { prio: 2, espera: 30, chance: 0.75 },
+  turbo:            { prio: 1, espera: 30, chance: 0.55 },
+  foraDaPista:      { prio: 1, espera: 22, chance: 0.8 },
+}
 
 // `lado` é de que lado do carro a fala aparece: quem senta na esquerda fala
 // pra esquerda. Assim o texto nunca cobre a pista nem o próprio Uno.
@@ -34,7 +62,7 @@ const SAI_PRO_LADO = 1.02
 const DUR_BASE = 1.45
 const DUR_POR_CHAR = 0.055
 const ENTRE_FALAS = 0.28
-const ENTRE_CONVERSAS = [5.5, 13]      // segundos de silêncio entre conversas
+const ENTRE_CONVERSAS = [12, 26]       // segundos de silêncio entre conversas (as reações não esperam)
 const CHANCE_QUALQUER = 0.38           // o resto vem da região
 
 function embaralha(arr, rand) {
@@ -64,6 +92,44 @@ export class Dialogo {
     this.tempo = 0
     this.espera = 3.0
     this._v = new THREE.Vector3()
+
+    this.reagindo = 0                  // prioridade da reação em andamento (0 = nenhuma)
+    this.retoma = null                 // resto da conversa do roteiro, pra depois do susto
+    this.ultima = {}                   // tipo -> quando reagiu por último
+    this.agendadas = []                // [{ tipo, t }]
+    this.relogio = 0
+  }
+
+  /**
+   * Algo aconteceu na estrada. Se valer a pena, a família larga o assunto e
+   * reage na hora. Devolve se reagiu.
+   */
+  reage(tipo) {
+    const r = REACAO[tipo]
+    const saco = REACOES[tipo]
+    if (!r || !saco?.length) return false
+    if (this.reagindo >= r.prio && (this.balao || this.fila.length)) return false
+    if (this.relogio - (this.ultima[tipo] ?? -999) < r.espera) return false
+    if (r.chance !== undefined && this.rand() > r.chance) return false
+    this.ultima[tipo] = this.relogio
+
+    // conversa do roteiro é a história: guarda o resto pra depois
+    if (!this.reagindo && this.doRoteiro && this.fila.length) this.retoma = this.fila.slice()
+    const c = this._saco('@' + tipo, saco).pop()
+    // o susto corta a frase no meio: o balão velho some na hora, sem fade
+    this.balao?.remove()
+    this.balao = null
+    this.quemAtual = null
+    this.fila = c.falas.slice()
+    this.reagindo = r.prio
+    this.doRoteiro = false
+    this.espera = 0
+    return true
+  }
+
+  /** reage daqui a `t` segundos (o "todo mundo bem?" depois do rodopio) */
+  agenda(tipo, t) {
+    this.agendadas.push({ tipo, t })
   }
 
   sincroniza(s) {
@@ -73,9 +139,9 @@ export class Dialogo {
     }
   }
 
-  _saco(regiao) {
+  _saco(regiao, fonteDada = null) {
     if (!this.sacos[regiao]?.length) {
-      const fonte = CONVERSAS[regiao] ?? CONVERSAS.qualquer ?? []
+      const fonte = fonteDada ?? CONVERSAS[regiao] ?? CONVERSAS.qualquer ?? []
       this.sacos[regiao] = embaralha(fonte, this.rand)
     }
     return this.sacos[regiao]
@@ -93,13 +159,25 @@ export class Dialogo {
   }
 
   update(dt, s, clima) {
-    // ---- o roteiro manda: corta o que estiver rolando ----
+    this.relogio += dt
+    for (let i = this.agendadas.length - 1; i >= 0; i--) {
+      const a = this.agendadas[i]
+      a.t -= dt
+      if (a.t <= 0) { this.agendadas.splice(i, 1); this.reage(a.tipo) }
+    }
+
+    // ---- o roteiro manda: corta o que estiver rolando (menos um susto) ----
     if (this.proxRoteiro < this.roteiro.length && this.roteiro[this.proxRoteiro].s <= s) {
       const m = this.roteiro[this.proxRoteiro++]
-      this._fecha()
-      this.fila = m.falas.slice()
-      this.espera = 0
-      this.tempo = 0
+      if (this.reagindo) {
+        this.retoma = m.falas.slice()
+      } else {
+        this._fecha()
+        this.fila = m.falas.slice()
+        this.doRoteiro = true
+        this.espera = 0
+        this.tempo = 0
+      }
     }
 
     if (this.balao) {
@@ -108,6 +186,16 @@ export class Dialogo {
         this._fecha()
         // pausa curta entre falas da mesma conversa, longa entre conversas
         this.espera = this.fila.length ? ENTRE_FALAS : this._proximaEspera()
+        if (!this.fila.length && this.reagindo) {
+          // acabou o susto: volta pro assunto do roteiro, se tinha um
+          this.reagindo = 0
+          if (this.retoma) {
+            this.fila = this.retoma
+            this.retoma = null
+            this.doRoteiro = true
+            this.espera = 1.2
+          }
+        }
       }
       else { this._posiciona(); return }
     }
@@ -119,6 +207,7 @@ export class Dialogo {
       const c = saco.pop()
       if (!c) return
       this.fila = c.falas.slice()
+      this.doRoteiro = false
     }
 
     const f = this.fila.shift()
@@ -196,6 +285,105 @@ export class Dialogo {
     this.el.replaceChildren()
     this.balao = null
     this.fila.length = 0
+    this.reagindo = 0
+    this.retoma = null
+    this.agendadas.length = 0
+  }
+}
+
+// Como cada um é chamado no balão: pelo carro que dirige.
+const NOME_DE_FORA = {
+  fusca: 'O DO FUSCA', brasilia: 'A DA BRASÍLIA', kombi: 'O DA KOMBI',
+  chevette: 'O DO CHEVETTE', opala: 'O DO OPALA', caminhao: 'CAMINHONEIRO',
+}
+const MAX_DE_FORA = 2
+
+/**
+ * O que os outros motoristas gritam pela janela. O balão fica preso em cima
+ * do carro de quem grita e anda com ele. Dois no máximo ao mesmo tempo, um
+ * por carro.
+ */
+export class FalasDeFora {
+  constructor({ el, camera, rand = Math.random }) {
+    this.el = el
+    this.camera = camera
+    this.rand = rand
+    this.ativas = []
+    this.sacos = {}
+    this._v = new THREE.Vector3()
+  }
+
+  _sorteia(chave, tipo) {
+    const k = chave + ':' + tipo
+    if (!this.sacos[k]?.length) {
+      const fonte = (FALAS_DE_FORA[chave] ?? []).filter((f) =>
+        typeof f === 'string' || !f.tipos || f.tipos.includes(tipo))
+      this.sacos[k] = embaralha(fonte, this.rand)
+    }
+    const f = this.sacos[k].pop()
+    return typeof f === 'string' ? f : f?.txt
+  }
+
+  /** `carro` é um carro do trânsito (precisa de .obj, .def e .vivo) */
+  fala(carro, chave) {
+    if (this.ativas.some((a) => a.carro === carro)) return false
+    const txt = this._sorteia(chave, carro.def.id)
+    if (!txt) return false
+    if (this.ativas.length >= MAX_DE_FORA) this._tira(this.ativas[0])
+
+    if (carro.obj.userData.alturaBalao === undefined) {
+      const caixa = new THREE.Box3().setFromObject(carro.obj)
+      carro.obj.userData.alturaBalao = caixa.max.y - carro.obj.position.y + 0.25
+    }
+    const div = document.createElement('div')
+    div.className = 'balao fora'
+    const b = document.createElement('b')
+    b.className = 'balao-quem'
+    b.textContent = NOME_DE_FORA[carro.def.id] ?? 'MOTORISTA'
+    div.append(b, document.createTextNode(txt))
+    this.el.appendChild(div)
+    this.ativas.push({ carro, div, tempo: 1.6 + txt.length * 0.05 })
+    return true
+  }
+
+  _tira(a) {
+    const i = this.ativas.indexOf(a)
+    if (i >= 0) this.ativas.splice(i, 1)
+    a.div.classList.add('saindo')
+    setTimeout(() => a.div.remove(), 240)
+  }
+
+  update(dt) {
+    for (const a of [...this.ativas]) {
+      a.tempo -= dt
+      if (a.tempo <= 0 || !a.carro.vivo) this._tira(a)
+    }
+  }
+
+  /** chamado depois do render, com a câmera já no lugar */
+  posiciona() {
+    const W = this.el.clientWidth || window.innerWidth
+    const H = this.el.clientHeight || window.innerHeight
+    for (const a of this.ativas) {
+      const o = a.carro.obj
+      this._v.set(0, o.userData.alturaBalao ?? 1.8, 0)
+      o.localToWorld(this._v)
+      const longe = this._v.distanceTo(this.camera.position)
+      this._v.project(this.camera)
+      const some = this._v.z > 1 || longe > 140 || !Number.isFinite(this._v.x)
+      a.div.style.visibility = some ? 'hidden' : 'visible'
+      if (some) continue
+      const w = a.div.offsetWidth, h = a.div.offsetHeight
+      const x = Math.max(w / 2 + 12, Math.min(W - w / 2 - 12, (this._v.x * 0.5 + 0.5) * W))
+      const y = Math.max(h + 92, Math.min(H - 24, (-this._v.y * 0.5 + 0.5) * H))
+      a.div.style.left = `${x}px`
+      a.div.style.top = `${y}px`
+    }
+  }
+
+  limpa() {
+    for (const a of this.ativas) a.div.remove()
+    this.ativas.length = 0
   }
 }
 

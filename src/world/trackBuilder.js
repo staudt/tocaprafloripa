@@ -500,6 +500,43 @@ export function corDaAgua(paleta, out) {
   return out
 }
 
+// ---------------------------------------------------------------- tracejado
+
+const TRACO = 3.6           // m de linha pintada
+const TRACO_CADA = 9        // m entre o começo de um traço e o do outro
+const TRACO_LARG = 0.17
+
+/**
+ * As linhas tracejadas entre as faixas, de s0 a s1. Cada zona diz quantas
+ * faixas tem (`faixas`); as divisas ficam onde o trânsito as espera:
+ * −hw + 2·hw·i/n. Terra não tem pintura.
+ */
+function tracejado(track, etapa, s0, s1) {
+  const d = { pos: [], idx: [] }
+  const a = {}, b = {}
+  const w = TRACO_LARG / 2
+  for (let s = Math.ceil(s0 / TRACO_CADA) * TRACO_CADA; s < s1; s += TRACO_CADA) {
+    const z = zonaEm(etapa, s)
+    const n = z.faixas ?? 3
+    if (z.terra || n < 2) continue
+    const se = Math.min(s + TRACO, track.comprimento)
+    track.getFrame(s, a)
+    track.getFrame(se, b)
+    const hwA = track.meiaLargura(s), hwB = track.meiaLargura(se)
+    for (let i = 1; i < n; i++) {
+      const xA = -hwA + (2 * hwA * i) / n
+      const xB = -hwB + (2 * hwB * i) / n
+      const v = d.pos.length / 3
+      for (const [f, x] of [[a, xA], [b, xB]]) {
+        d.pos.push(f.x + f.rightX * (x - w), f.y + 0.012, f.z + f.rightZ * (x - w))
+        d.pos.push(f.x + f.rightX * (x + w), f.y + 0.012, f.z + f.rightZ * (x + w))
+      }
+      d.idx.push(v, v + 1, v + 2, v + 1, v + 3, v + 2)
+    }
+  }
+  return d
+}
+
 // ---------------------------------------------------------------- pista contrária
 
 /*
@@ -525,19 +562,27 @@ export function contramaoEm(track, s) {
   }
 }
 
-function constroiContramao(track, matAsfalto) {
+function constroiContramao(track, matPorFaixas) {
   const asf = { pos: [], uv: [], idx: [] }
   const fr = {}
   const saida = []
   let k = 0
+  let nFaixas = 2
   const fecha = () => {
-    const m = malha(asf, matAsfalto, true)
+    const m = malha(asf, matPorFaixas(nFaixas), true)
     if (m) { m.renderOrder = 1; m.name = 'contramao'; saida.push(m) }
     asf.pos = []; asf.uv = []; asf.idx = []; k = 0
   }
   for (let s = 0; s <= track.comprimento; s += DS) {
     const cm = contramaoEm(track, s)
     if (!cm) { fecha(); continue }
+    if ((cm.faixas ?? 2) !== nFaixas && asf.pos.length) {
+      // outra quantidade de faixas: fecha o pedaço e começa outro com a textura certa
+      const ultP = asf.pos.slice(-6), ultU = asf.uv.slice(-4)
+      fecha()
+      asf.pos.push(...ultP); asf.uv.push(...ultU); k = 1
+    }
+    nFaixas = cm.faixas ?? 2
     if (asf.pos.length / 3 > 4000) {
       // pedaço cheio: fecha e começa outro repetindo a última estação (costura)
       const ultP = asf.pos.slice(-6), ultU = asf.uv.slice(-4)
@@ -567,12 +612,19 @@ export function constroiPista(track, etapa) {
   const grupo = new THREE.Group()
   grupo.name = 'pista'
 
-  const texAsf = texturaFaixas({ fundo: '#413c4e', linha: '#f6f1e6', faixas: 3 })
+  // A textura do asfalto só tem as linhas de borda: quantas faixas há muda de
+  // zona pra zona (2 no centro, 5 na Freeway), então o tracejado entre elas é
+  // geometria, desenhada abaixo com o número de faixas de cada trecho.
+  const texAsf = texturaFaixas({ fundo: '#413c4e', linha: '#f6f1e6', faixas: 1 })
   const texTerra = texturaTerra()
   const matAsfalto = new THREE.MeshLambertMaterial({ map: texAsf })
   const matTerra = new THREE.MeshLambertMaterial({ map: texTerra })
   const matChao = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })
   const matAcost = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })
+  // tracejado: puxado pra frente no teste de profundidade, pra não brigar com o asfalto
+  const matFaixa = new THREE.MeshLambertMaterial({
+    color: 0xf6f1e6, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
+  })
 
   const rand = rnd(etapa.semente ?? 7)
   const fr = {}
@@ -653,6 +705,10 @@ export function constroiPista(track, etapa) {
       }
     }
 
+    const trc = tracejado(track, etapa, i0 * DS, i1 * DS)
+    const trcMesh = malha(trc, matFaixa, false)
+    if (trcMesh) { trcMesh.renderOrder = 2; grupo.add(trcMesh) }
+
     const asfMesh = malha(asf, zona.terra ? matTerra : matAsfalto, true)
     if (asfMesh) { asfMesh.renderOrder = 1; grupo.add(asfMesh) }
     const acoMesh = malha(aco, matAcost, false)
@@ -662,7 +718,17 @@ export function constroiPista(track, etapa) {
   }
 
   // -------- pista do outro sentido, onde a estrada é dupla --------
-  for (const m of constroiContramao(track, matAsfalto)) grupo.add(m)
+  // a do outro lado tem a sua quantidade de faixas: uma textura pra cada
+  const matsContra = new Map()
+  const matContra = (n) => {
+    if (!matsContra.has(n)) {
+      matsContra.set(n, new THREE.MeshLambertMaterial({
+        map: texturaFaixas({ fundo: '#413c4e', linha: '#f6f1e6', faixas: n }),
+      }))
+    }
+    return matsContra.get(n)
+  }
+  for (const m of constroiContramao(track, matContra)) grupo.add(m)
 
   // -------- forro: um chão baixo e largo embaixo de tudo --------
   // Onde as fitas de chão de dois trechos não se encontram (miolo de grampo), o que
@@ -694,6 +760,8 @@ export function constroiPista(track, etapa) {
     grupo.traverse((o) => o.geometry?.dispose())
     texAsf.dispose(); texTerra.dispose()
     matAsfalto.dispose(); matTerra.dispose(); matChao.dispose(); matAcost.dispose(); matAgua.dispose()
+    matFaixa.dispose()
+    for (const m of matsContra.values()) { m.map?.dispose(); m.dispose() }
   }
   return grupo
 }

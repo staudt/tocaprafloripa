@@ -7,10 +7,12 @@
  *
  * Regras de tom:
  * - 'quem' é um destes: pai, mae, guri, guria, radio, vo.
- * - Fala curta, de ler de relance a 180 por hora: mire em menos de 70 letras.
+ * - Fala curta, de ler de relance a 140 por hora: mire em menos de 70 letras.
  * - A forma mais engraçada: o guri repara, o pai desconversa, a mãe fecha a conta.
  * - Nunca maldade. A família implica um com o outro, mas se gosta.
- * - Nada que dependa de evento que o jogo não tem: ninguém bate, ninguém para.
+ * - Nada que dependa de evento que o jogo não tem: ninguém para, ninguém é
+ *   multado. Batida, derrapada e motorista brabo têm reação própria, em
+ *   reacoes.js: aqui é conversa de estrada.
  * - Piada não se repete entre regiões. Antes de escrever, procure se já existe.
  */
 
@@ -1278,7 +1280,7 @@ export const CONVERSAS = {
     { falas: [
       { quem: 'vo', txt: 'Já botaram o cinto?' },
       { quem: 'guria', txt: 'Já, vó.' },
-      { quem: 'guri', txt: 'O pai tá a cento e oitenta!' },
+      { quem: 'guri', txt: 'O pai tá a cento e quarenta!' },
       { quem: 'vo', txt: 'Vou acender uma vela.' },
     ] },
     { falas: [
@@ -1522,7 +1524,7 @@ export const ROTEIRO = {
       { quem: 'mae', txt: 'É a natureza pedindo pra voltar.' },
     ] },
     // A Lagoa dos Patos aparece: a guria acha que chegou no mar.
-    { s: 12750, falas: [
+    { s: 10970, falas: [
       { quem: 'guria', txt: 'O MAR! Pai, olha o mar!' },
       { quem: 'mae', txt: 'É a Lagoa dos Patos, filha.' },
       { quem: 'guri', txt: 'Lagoa? Não dá pra ver o outro lado!' },
@@ -1530,21 +1532,21 @@ export const ROTEIRO = {
       { quem: 'mae', txt: 'Na água errada.' },
     ] },
     // A Arena, já de volta e parados. Espelho do Beira-Rio.
-    { s: 21900, falas: [
+    { s: 18840, falas: [
       { quem: 'guria', txt: 'Olha, outro estádio! Esse é azul.' },
       { quem: 'guri', txt: 'É a Arena. Do outro time.' },
       { quem: 'guria', txt: 'Pai, tu é gremista?' },
       { quem: 'pai', txt: 'Hoje eu sou motorista. Parado.' },
     ] },
     // A Ponte do Guaíba, com o vão que sobe.
-    { s: 22650, falas: [
+    { s: 19590, falas: [
       { quem: 'guria', txt: 'Aquela ponte tem duas torres. É um castelo?' },
       { quem: 'pai', txt: 'É a ponte velha. O meio dela sobe pro navio passar.' },
       { quem: 'guri', txt: 'E se subir com a gente em cima?' },
       { quem: 'mae', txt: 'Aí a gente vira navio.' },
     ] },
     // Entrada em Canoas (depois da volta, como manda a ordem da viagem).
-    { s: 23050, falas: [
+    { s: 19990, falas: [
       { quem: 'guri', txt: 'Canoas! Por que se chama Canoas?' },
       { quem: 'pai', txt: 'Porque antigamente o povo ia de canoa.' },
       { quem: 'guri', txt: 'E agora?' },
@@ -1552,7 +1554,7 @@ export const ROTEIRO = {
       { quem: 'mae', txt: 'Remando e desviando de buraco.' },
     ] },
     // O Laçador, na entrada do aeroporto: quem vai embora passa por ele.
-    { s: 23330, falas: [
+    { s: 20270, falas: [
       { quem: 'guri', txt: 'O Laçador! Ele não cansa de ficar parado?' },
       { quem: 'pai', txt: 'É estátua, filho. Não tem o que cansar.' },
       { quem: 'guria', txt: 'Ele tá laçando o quê?' },

@@ -7,10 +7,13 @@ código, identificadores, comentários e interface.
 
 ## O que o jogo é (e o que não é)
 
-É uma viagem gostosa e engraçada, não um desafio. **Não tem como perder**: sem
-posição, sem volta, sem cronômetro, sem bater. Sair da pista custa velocidade e
-nada mais. A graça está em dirigir rápido, ver as cidades passando e ouvir a
-família conversando.
+É uma viagem gostosa e engraçada com pegada de fliperama (Cruis'n USA).
+**Não tem como perder**: sem posição, sem volta, sem cronômetro. Mas tem
+desafio: entrar na traseira de alguém rápido demais faz o Uno rodar e perder
+quase tudo, motorista que você fechou ou bateu fica brabo e vem atrás, e tem
+quem queira apostar racha. Tudo isso só custa tempo — o carro se recupera
+sozinho. A graça está em dirigir rápido, derrapar, ver as cidades passando e
+ouvir a família conversando (e reagindo ao que acontece).
 
 O visual é o das imagens em `assets/concept/`: low-poly facetado, céu em
 degradê com sol listrado, névoa quente ao longe, câmera logo atrás do carro e
@@ -37,7 +40,8 @@ HUD amarelo/quase-preto.
    da etapa. Regra com `marco: 'id'` vira malha própria, com menos névoa, e
    pode ter `vivos` (partes que se mexem). Prop só entra n'água com `agua: true`.
    Lago, rio e mar são o array `aguas` da etapa; o trânsito é `frota`, `onda`
-   e `contramao` na zona. Prédio tem a fachada em +Z: `fachadaPraPista: true`
+   e `contramao` na zona, e as faixas pintadas também (`faixas`: 2 na
+   cidade, 3 na orla, 4–5 na freeway; o tracejado é malha, não textura). Prédio tem a fachada em +Z: `fachadaPraPista: true`
    vira ela pra estrada dos dois lados. Os ajudantes de modelagem (`barra`,
    `ripa`, `pano`, `janelasAcesas`…) ficam em `src/world/kit.js`.
 6. **As constantes de condução ficam todas em `TUNING`** (`src/entities/player.js`).
@@ -55,7 +59,8 @@ Não dá pra julgar este jogo lendo o código. Sempre:
   cada etapa tem `horaInicial`/`horaFinal` e um `cartaoFim` que aparece na
   troca) · `?s=10200` pula pro metro da etapa · `?auto=1` pilota sozinho ·
   `?cor=d2322c` pinta o Uno · `?cam=3` abre numa câmera ·
-  `F3` mostra os números crus.
+  `F3` mostra os números crus · `N` (ou o ⏩ ao lado da barra de
+  progresso) pula pro próximo marco.
 - `dev/carro.html?carro=uno&ang=22&elev=12&dist=6` é a garagem. `ang=0` é por
   trás, `180` de frente.
 - `dev/marcos.html?marco=cataVento&ang=200&noite=1` é a vitrine de qualquer
@@ -66,8 +71,9 @@ Não dá pra julgar este jogo lendo o código. Sempre:
 - `node dev/sobreposicao.mjs` acusa chão de um trecho boiando por cima de
   outro. Mexeu nos segmentos? Rode. Sobra só costura (poucos pontos por
   trecho); centenas de pontos é pista passando por cima de pista.
-- Mexeu na física? Rode o teste headless de física antes de olhar na tela —
-  ele mede 0–100, topo, resposta do volante, centrífuga, ladeira e fora-de-pista.
+- Mexeu na física? Rode `node dev/fisica.mjs` antes de olhar na tela — ele
+  mede 0–100, 100→140, senta o pé, volante, centrífuga, ladeira, fora-de-pista,
+  derrapada e acidente.
 
 ## O caminho (ordem definitiva)
 
@@ -77,7 +83,7 @@ conversa diferentes.
 | # | Trecho | Ideia | Marcos |
 |---|---|---|---|
 | 1 | **Porto Alegre** | cidade funda e variada, saída pela orla do Guaíba | Beira-Rio na beira d'água, Gasômetro, Mercado, Catedral, Casa de Cultura, Viaduto da Borges, antenas do Morro Santa Teresa |
-| 2 | **Viamão** | a curva errada; deserto Mad Max, estrada de terra, quase ninguém | Igreja Matriz, Lagoa dos Patos e Farol de Itapuã ("o mar!") |
+| 2 | **Viamão** | a curva errada; deserto Mad Max, estrada de terra, quase ninguém — curto, é erro, não passeio | Igreja Matriz, Lagoa dos Patos e Farol de Itapuã ("o mar!") |
 | 3 | **volta pra Porto Alegre** | engarrafamento pesado, pare-e-siga | Trensurb do lado, Rodoviária, Arena do Grêmio e Ponte do Guaíba |
 | 4 | **Canoas** | BR-116 cheia e lenta, obra eterna | Aeroporto Salgado Filho com avião baixando, Laçador na entrada dele |
 | 5 | **Cachoeirinha** | movimentado | ponte do Rio Gravataí, banhado, fábricas, cegonha |
@@ -110,7 +116,14 @@ cada um da sua posição:
 
 As conversas são **sorteadas**, não fixas: cada região tem um conjunto de
 diálogos e o jogo escolha outros a cada partida, pra nunca repetir a viagem.
-Uma fala pode ter resposta (`resposta`), formando um bate-papo curto.
+Uma conversa é uma lista de `falas`, formando um bate-papo curto.
+
+Por cima disso, as **reações** (`src/data/reacoes.js`): bateu, rodou, derrapou,
+sentou o pé, alguém quer racha, alguém ficou brabo — a família larga o assunto
+na hora e reage. Cada reação tem prioridade e tempo de espera no `REACAO` do
+dialogue.js; conversa do roteiro interrompida volta depois do susto. Os outros
+motoristas gritam pela janela (`FALAS_DE_FORA`), num balão em cima do carro
+deles, chamados pelo carro ("O DO OPALA", "CAMINHONEIRO").
 
 ## Onde está cada coisa
 
@@ -120,19 +133,41 @@ src/
   world/     track.js (matemática) · trackBuilder.js (malhas) · scenery.js
              props.js (peças) · marcos/ (marcos por região) · clima.js · stages/
   entities/  player.js (condução) · traffic.js · car/ (Uno + populares)
-  render/    camera.js (as quatro câmeras) · particulas.js
+  render/    camera.js (as quatro câmeras) · particulas.js · farois.js
   ui/        hud.js · dialogue.js · hud.css
   audio/     engine.js (mistura os laços gravados pelo giro, piso, pneu e chuva)
-  data/      falas.js
+  data/      conversas.js (conversa e roteiro) · reacoes.js (sustos e gritaria)
 ```
 
 ## Decisões já tomadas (não refaça a discussão)
 
 - Pista 3D de verdade a partir de spline, **não** projeção pseudo-3D.
-- Trânsito é só companhia, nunca adversário.
-- Condução estilo Horizon Chase **com derrapagem** por cima: dá pra brincar,
-  mas continua impossível de perder o controle de vez.
-- `Shift` / `espaço` é o "pisa fundo" — o usuário gosta especificamente disso.
+- Trânsito tem jeito (`jeito` no traffic.js): calmo (às vezes educado, abre
+  passagem), medroso (abre e grita), corredor (topa racha; sentando o pé
+  sempre dá pra ganhar) e, de vez em quando, um apressado que nasce atrás
+  e costura o trânsito buzinando, sem bater em ninguém. Ninguém nasce brabo: fica brabo quem o Uno bate ou
+  fecha, e então persegue, buzina, xinga e dá pancada de lado até cansar.
+- Colisão é entre caixas giradas (eixos separadores em `(s, x)`, `_invasao`
+  no traffic.js), cada uma no ângulo em que é desenhada; o Uno vira em volta
+  do eixo dianteiro (`pivoDeriva`), então o meio dele sai de lado na derrapada.
+- Farol é luz de verdade (dois SpotLights presos no Uno), com a fonte acima do
+  capô: na altura da lente ela bate rasante e não acende o asfalto.
+- Batida: raspão empurra; traseira com mais de `batidaForte` de diferença é
+  acidente — o Uno roda (uma ou duas voltas, às vezes pula e capota) e se
+  recupera sozinho. O que acontece vira `player.evento(tipo)`, e o main
+  distribui pro letreiro do HUD, falas e som.
+- O velocímetro mente de propósito (`escalaVel`): o mundo anda ~30% mais
+  rápido que o número. 0–100 é ligeiro; de 100 a 140 é sentar o pé e esperar
+  (uns 30 s). 140 é o topo honesto de um Uno.
+- `Shift` / `espaço` é o "senta o pé" — o usuário gosta especificamente
+  disso: força o motor (segura a marcha, urro saturado no som), acelera mais e
+  passa do topo até ~160. A barra enche devagar sozinha; quem enche mesmo é
+  a derrapada.
+- Condução estilo Horizon Chase **com derrapada de verdade**: tapinha no freio
+  (ou freio de mão) com o volante virado atravessa o carro; ele fica
+  atravessado enquanto o volante estiver pra dentro, corta a curva, enche o
+  senta o pé e solta um estilingue na saída. Continua impossível rodar
+  derrapando — rodar é só batendo.
 - Quatro câmeras, no `C` ou nos números `1`–`4`: perseguição (rodinha do mouse
   aproxima), cabine (mouse olha em volta), roda (presa no flanco esquerdo) e
   cinema (câmeras de beira de estrada que pegam o carro passando). As duas

@@ -1,12 +1,29 @@
 import * as THREE from 'three'
-import { animaRodas } from './car/carFactory.js'
+import { animaRodas, criaPintavel, repinta } from './car/carFactory.js'
 import { anguloDoRumo } from '../world/track.js'
 import { zonaEm, contramaoEm } from '../world/trackBuilder.js'
+import { TUNING } from './player.js'
 
 /**
- * Trânsito de boa. Carros populares mais lentos que você, pra ultrapassar.
- * Não tem posição, não tem volta, não tem cronômetro: encostar num deles só
- * empurra os dois pro lado, faz barulho e sacode a câmera.
+ * Trânsito. Carros populares mais lentos que você, pra ultrapassar. Não tem
+ * posição, não tem volta, não tem cronômetro — mas cada motorista tem um
+ * jeito:
+ *
+ *   calmo     segue a vida; às vezes (educado) abre passagem
+ *   medroso   abre passagem sempre, e grita se o Uno passa raspando
+ *   corredor  vê o Uno encostar e topa um racha: emparelha, provoca, tenta
+ *             passar. Sentando o pé sempre dá pra deixar ele pra trás.
+ *   apressado de vez em quando um vem lá de trás costurando o trânsito: troca
+ *             de faixa em cima dos outros, buzina pra abrir caminho, passa o
+ *             Uno e some. Não bate em ninguém de propósito, só tem pressa.
+ *   brabo     ninguém nasce brabo: fica, quando o Uno bate nele ou fecha ele.
+ *             Aí persegue, buzina, xinga pela janela e joga o carro em cima,
+ *             até cansar ou ficar muito pra trás.
+ *
+ * Encostar de lado empurra os dois; entrar na traseira de alguém com muita
+ * diferença de velocidade é acidente: o Uno roda e perde quase tudo.
+ * O que acontece vira `player.evento(...)`, que as falas da família escutam,
+ * e o que os outros gritam vai pro `this.falas` (FalasDeFora).
  *
  * Cada zona da etapa diz como é o trânsito ali:
  *   transito      densidade (0 = estrada vazia, 3 = engarrafamento)
@@ -19,6 +36,34 @@ import { zonaEm, contramaoEm } from '../world/trackBuilder.js'
 
 const ADIANTE = 460      // m à frente onde nascem
 const ATRAS = 70         // m atrás onde morrem
+const ATRAS_PERSEGUE = 170 // quem está atrás da gente aguenta mais
+
+// ---- caixa do Uno pra batida (a carroceria medida, sem os espelhos) ----
+const UNO_MEIA_LARG = 0.79
+const UNO_MEIO_COMP = 1.9
+// carro é arredondado nas quinas: um tiquinho de folga pra não bater no ar
+const FOLGA_Z = 0.08
+const FOLGA_X = 0.04
+
+// de quanto em quanto tempo (s) aparece um apressado, quando a estrada deixa
+const APRESSADO_CADA = [45, 110]
+const APRESSADO_TIPOS = ['opala', 'opala', 'chevette', 'chevette', 'brasilia', 'fusca', 'kombi']
+
+// quanto de cada jeito nasce; o brabo não nasce, vira
+const JEITOS = [['calmo', 0.58], ['medroso', 0.22], ['corredor', 0.2]]
+// Cores de estrada dos anos 80/90, que servem pra qualquer modelo. Cada carro
+// que entra na pista sorteia: metade das vezes da paleta do próprio modelo,
+// metade daqui, e um tiquinho mais claro ou mais escuro.
+const CORES_ESTRADA = [
+  0xe8e4da, 0xc9ccd0, 0x9aa0a6, 0x2a2a30, 0xb8322a, 0x8e1f2a, 0x2c56a8, 0x6fa3d8,
+  0x1f6e8c, 0x3c8f5a, 0x1f4a32, 0xa8c64a, 0xe3b51f, 0xd9822b, 0xc8b48a, 0x7a4e2e,
+  0x5e3a6e, 0x2fb3a5, 0xd8c84a, 0xe7a0a0,
+]
+const _hsl = {}
+const _corTmp = new THREE.Color()
+
+// tom da buzina de cada um: caminhão é grave, fusca é fino
+const TOM = { caminhao: 0.62, kombi: 0.86, opala: 0.8, fusca: 1.18, brasilia: 1.05, chevette: 0.98 }
 const MAX = 11
 
 // ---- fila: cada carro segue o da frente na mesma faixa ----
@@ -51,6 +96,7 @@ export class Transito {
     this.proxS = 0
     this.proxContra = 0       // metros de "aproximação" até o próximo que vem
     this.t = 0
+    this.proxApressado = APRESSADO_CADA[0] * (0.5 + Math.random() * 0.6)
     this._fr = {}
   }
 
@@ -58,17 +104,26 @@ export class Transito {
     let livres = this.pool.get(def.id)
     if (!livres) { livres = []; this.pool.set(def.id, livres) }
     let obj = livres.pop()
-    if (!obj) {
-      const cor = def.cores[(Math.random() * def.cores.length) | 0]
-      obj = def.cria({ cor })
-    }
+    if (!obj) obj = criaPintavel(def.cria)
+    repinta(obj, this._sorteiaCor(def))
     obj.visible = true
     obj.rotation.order = 'YXZ'
     this.scene.add(obj)
     return obj
   }
 
+  _sorteiaCor(def) {
+    const daCasa = Math.random() < 0.5 || def.id === 'caminhao'
+    const lista = daCasa ? def.cores.map((c) => c.cor) : CORES_ESTRADA
+    _corTmp.set(lista[(Math.random() * lista.length) | 0])
+    _corTmp.getHSL(_hsl)
+    _corTmp.setHSL(_hsl.h, _hsl.s * (0.85 + Math.random() * 0.25),
+      Math.max(0.04, Math.min(0.95, _hsl.l * (0.88 + Math.random() * 0.24))))
+    return _corTmp.getHex()
+  }
+
   _solta(c) {
+    c.vivo = false
     this.scene.remove(c.obj)
     c.obj.visible = false
     this.pool.get(c.def.id).push(c.obj)
@@ -146,13 +201,24 @@ export class Transito {
     const [v0, v1] = def.vel
     const obj = this._pega(def)
     const vNat = v0 + Math.random() * (v1 - v0)
+    // caminhão quase nunca aposta corrida
+    let r = Math.random() * (def.id === 'caminhao' ? 0.84 : 1), jeito = 'calmo'
+    for (const [j, p] of JEITOS) { if (r < p) { jeito = j; break } r -= p }
     this.ativos.push({
       def, obj, s, x, sAnt: s, xAnt: x, angAnt: 0,
       vNat, v: vNat * reg.ritmo * this._onda(s, reg.onda),
       alvoX: x,
       deriva: 2 + Math.random() * 6,
       t: Math.random() * 10,
-      ang: 0,
+      ang: 0, giro: 0, giroAnt: 0,
+      jeito,
+      educado: jeito === 'calmo' && Math.random() < 0.35,
+      estado: 'normal', tEstado: 0,
+      // o teto de quem corre: em volta do topo do Uno sem sentar o pé
+      vCap: TUNING.vMax * (0.95 + Math.random() * 0.09) * (def.id === 'caminhao' ? 0.8 : 1),
+      falaEm: 0, buzinaEm: 0,
+      tomBuzina: (TOM[def.id] ?? 1) * (0.94 + Math.random() * 0.12),
+      vivo: true,
     })
   }
 
@@ -187,8 +253,8 @@ export class Transito {
    * onda do pare-e-siga, limitada por quem está na frente na mesma faixa.
    * `sentido` = 1 pra quem vai com a gente, -1 pra quem vem.
    */
-  _alvo(c, lista, sentido, ritmo, onda, player) {
-    let alvo = c.vNat * ritmo * this._onda(c.s, onda)
+  _alvo(c, lista, sentido, ritmo, onda, player, quer = null) {
+    let alvo = quer ?? c.vNat * ritmo * this._onda(c.s, onda)
     let gap = Infinity, vLider = 0
     for (const o of lista) {
       if (o === c) continue
@@ -216,6 +282,10 @@ export class Transito {
   update(dt, player, som) {
     const tr = this.track
     this.t += dt
+    this._dt = dt
+    this.som = som
+
+    this._talvezApressado(dt, player)
 
     // ---- nascimento espaçado por distância percorrida ----
     while (this.proxS < player.s + ADIANTE) {
@@ -227,71 +297,560 @@ export class Transito {
     const fr = this._fr
     for (let i = this.ativos.length - 1; i >= 0; i--) {
       const c = this.ativos[i]
-      c.sAnt = c.s; c.xAnt = c.x; c.angAnt = c.ang
+      c.sAnt = c.s; c.xAnt = c.x; c.angAnt = c.ang; c.giroAnt = c.giro
       c.t += dt
+      c.tEstado += dt
+      c.falaEm -= dt
+      c.buzinaEm -= dt
 
       const reg = this._regime(c.s)
-      const alvo = this._alvo(c, this.ativos, 1, reg.ritmo, reg.onda, player)
-      c.v += (alvo - c.v) * Math.min(1, dt * (alvo < c.v ? FREIA : RETOMA))
+      const ds = c.s - player.s
+      const dx = c.x - player.x
+
+      // ---- o que esse motorista quer da vida agora ----
+      let alvo, lat = 1.6
+      if (c.rodando) {
+        // levou uma pancada e está rodando: ninguém manda nele
+        alvo = 0
+      } else if (c.estado === 'racha') {
+        alvo = this._racha(c, player, ds, dx, reg)
+        lat = 4.2
+      } else if (c.estado === 'brabo') {
+        alvo = this._brabo(c, player, ds, dx, reg, dt)
+        lat = 4.6
+      } else if (c.estado === 'apressado') {
+        alvo = this._apressado(c, player, ds, dt)
+        lat = 4.4
+      } else {
+        alvo = this._alvo(c, this.ativos, 1, reg.ritmo, reg.onda, player)
+        if (c.estado === 'foi') alvo = Math.max(alvo, c.vCap * 0.97)
+        this._tranquilo(c, player, ds, dx)
+      }
+      const taxa = alvo < c.v ? FREIA : (c.estado === 'normal' ? RETOMA : 2.2)
+      c.v += (alvo - c.v) * Math.min(1, dt * taxa)
       if (c.v < 0) c.v = 0
       c.s += c.v * dt
 
       // deriva preguiçosa de faixa (na fila parada ninguém troca)
-      if (c.t > c.deriva) {
+      if (c.estado === 'normal' && !c.abrindo && c.t > c.deriva) {
         c.t = 0
         c.deriva = 5 + Math.random() * 11
         const faixas = this._faixasLivres(c.s)
         if (c.v > 4 && Math.random() < 0.45) c.alvoX = faixas[(Math.random() * faixas.length) | 0]
       }
-      const dx = (c.alvoX - c.x)
-      c.x += Math.max(-1.6, Math.min(1.6, dx * 1.1)) * dt
-
-      // ---- encostão com o jogador ----
-      // Caixa justa (as folgas descontam uns centímetros) e resposta pelo
-      // menor atravessamento: se o carro está mais encaixado de lado, é
-      // raspão e empurra pros lados; se está encaixado no comprimento, é
-      // traseira e custa velocidade. Antes só empurrava de lado, então dava
-      // pra atravessar o carro da frente inteiro sem sentir nada.
-      const ds = c.s - player.s
-      const folgaZ = (c.def.comp + 3.7) * 0.5 - 0.30
-      const folgaX = (c.def.larg + 1.58) * 0.5 - 0.16
-      const entrouZ = folgaZ - Math.abs(ds)
-      const entrouX = folgaX - Math.abs(c.x - player.x)
-      if (entrouZ > 0 && entrouX > 0) {
-        if (entrouX < entrouZ * 0.55) {
-          const lado = Math.sign(player.x - c.x) || 1
-          player.x += lado * entrouX * Math.min(1, dt * 13)
-          c.x -= lado * entrouX * Math.min(1, dt * 9)
-          c.alvoX = c.x
-          player.v -= (1 - entrouX / folgaX) * 7 * dt
-        } else if (ds > 0) {
-          // bateu na traseira de alguém: cai pra velocidade dele e empurra
-          player.v += (c.v * 0.84 - player.v) * Math.min(1, dt * 8)
-          c.v += Math.max(0, player.v - c.v) * Math.min(1, dt * 2.4)
-          c.s += entrouZ * Math.min(1, dt * 7)
-        } else {
-          player.v += 3 * dt   // levou de trás, ganha um empurrão
+      // a zona mudou o número de faixas? quem ficou entre duas vai pra mais perto
+      c.confere = (c.confere ?? Math.random()) - dt
+      if (c.confere <= 0) {
+        c.confere = 0.8
+        if ((c.estado === 'normal' || c.estado === 'foi') && !c.abrindo) {
+          const fx = this._faixaMaisPerto(c.s, c.alvoX)
+          if (Math.abs(fx - c.alvoX) > 0.6) c.alvoX = fx
         }
-        player.bateu = Math.min(1, player.bateu + dt * 5)
-        if (!c.tocou) { som?.toque(); c.tocou = true }
-      } else {
-        c.tocou = false
+      }
+      const ddx = (c.alvoX - c.x)
+      c.x += Math.max(-lat, Math.min(lat, ddx * (lat > 2 ? 2.2 : 1.1))) * dt
+
+      // rodopio de quem levou pancada (só visual, mais a freada)
+      if (c.rodando) {
+        c.rodando.t += dt
+        const p = Math.min(1, c.rodando.t / c.rodando.dur)
+        c.giro = c.rodando.alvo * (1 - (1 - p) ** 3)
+        if (p >= 1) {
+          c.giroAnt -= c.rodando.alvo
+          c.giro = 0
+          c.rodando = null
+          if (c.provocado) this._provoca(c, c.provocado, player)
+        }
       }
 
+      this._choque(c, player, ds, dt)
+      this._fechada(c, player, ds, dt)
+
       // ---- morre atrás ou muito à frente ----
-      if (ds < -ATRAS || ds > ADIANTE + 220) {
+      // quem está correndo atrás da gente aguenta ficar bem mais pra trás
+      const atras = c.estado === 'normal' || c.estado === 'foi' ? ATRAS : ATRAS_PERSEGUE
+      if (ds < -atras || ds > ADIANTE + 220) {
         this._solta(c)
         this.ativos.splice(i, 1)
         continue
       }
 
       tr.getFrame(c.s, fr)
-      c.desvio = Math.atan2(dx * 0.25, Math.max(6, c.v))
+      c.desvio = Math.atan2(ddx * 0.25, Math.max(6, c.v))
       c.ang += (anguloDoRumo(fr.rumo) - c.desvio - c.ang) * Math.min(1, dt * 9)
     }
 
     this._separa(dt)
     this._atualizaContra(dt, player)
+  }
+
+  // ------------------------------------------------------------ jeitos
+
+  /** quem não quer nada com ninguém: às vezes abre passagem, às vezes se assusta */
+  _tranquilo(c, player, ds, dx) {
+    const fecha = player.v - c.v
+    // o Uno chegando rápido atrás na mesma faixa: o educado e o medroso abrem
+    if (!c.abrindo && (c.jeito === 'medroso' || c.educado) && ds > 6 && ds < 55
+      && fecha > 5 && Math.abs(dx) < 2.6 && c.v > 6) {
+      const faixas = this._faixasLivres(c.s)
+      let melhor = c.x, dist = -1
+      for (const fx of faixas) {
+        const d = Math.abs(fx - player.x)
+        if (d > dist && !this._faixaOcupada(c, fx)) { dist = d; melhor = fx }
+      }
+      if (dist > 2.6) { c.alvoX = melhor; c.abrindo = true }
+    }
+    if (c.abrindo && ds < -10) c.abrindo = false
+
+    // passou raspando a toda: o medroso grita
+    if (c.jeito === 'medroso' && !c.assustou && Math.abs(ds) < 3.5 && Math.abs(dx) < 2.9
+      && fecha > 12) {
+      c.assustou = true
+      if (Math.random() < 0.45) this._fala(c, 'assustado')
+    }
+
+    // o corredor vê o Uno encostar e topa a parada
+    if (c.jeito === 'corredor' && !c.correu && !this._conta('racha')
+      && player.v > 20 && ds > -5 && ds < 16 && Math.abs(dx) < 7 && c.v > 10) {
+      c.correu = true
+      if (Math.random() < 0.85) this._comecaRacha(c, player)
+    }
+  }
+
+  _comecaRacha(c, player) {
+    c.estado = 'racha'
+    c.tEstado = 0
+    c.alvoX = c.x
+    this._fala(c, 'desafio', true)
+    this._buzina(c, player, 2)
+    player.evento('corredor', { carro: c })
+  }
+
+  /** emparelha e tenta passar; desiste se ficar pra trás, some se ganhar */
+  _racha(c, player, ds, dx, reg) {
+    let quer
+    if (ds < -3) quer = player.v + Math.min(10, -ds * 0.4)
+    else if (ds < 10) quer = player.v + 1.4
+    else quer = c.vCap
+    quer = Math.min(quer, c.vCap)
+
+    // a faixa do lado do Uno, do lado em que já está
+    if (Math.abs(ds) < 30) {
+      const lado = Math.sign(dx) || (c.x > 0 ? 1 : -1)
+      c.alvoX = this._limitaX(c, player.x + lado * 3.3)
+      if (Math.abs(c.alvoX - player.x) < 2.4) c.alvoX = this._limitaX(c, player.x - lado * 3.3)
+    }
+    quer = this._desviaDaFila(c, quer)
+
+    if (Math.abs(ds) < 12 && c.falaEm <= 0 && Math.random() < 0.02) this._fala(c, 'lado')
+
+    if (ds < -70) {
+      this._fala(c, 'corredorPerdeu', true)
+      player.evento('ganhouRacha', { carro: c })
+      c.estado = 'normal'
+      c.vNat = Math.min(c.vNat, 26)
+    } else if (ds > 120) {
+      this._fala(c, 'corredorGanhou', true)
+      player.evento('perdeuRacha', { carro: c })
+      c.estado = 'foi'
+    } else if (c.tEstado > 40) {
+      c.estado = 'normal'
+    }
+    return quer
+  }
+
+  /** Alguém que ficou furioso com o Uno: persegue, buzina, xinga e dá pancada. */
+  _provoca(c, motivo, player) {
+    if (c.rodando) { c.provocado = motivo; return }
+    c.provocado = null
+    if (c.estado === 'brabo') { c.tEstado = Math.min(c.tEstado, 4); return }
+    if (c.estado === 'racha') c.estado = 'normal'
+    const chance = { calmo: 0.6, medroso: 0.12, corredor: 0.95 }[c.jeito] ?? 0.5
+    if (this._conta('brabo') >= 2 || Math.random() > chance) {
+      this._fala(c, c.jeito === 'medroso' ? 'assustado' : motivo === 'batida' ? 'batido' : 'xinga')
+      this._buzina(c, player, 1)
+      if (motivo !== 'batida') player.evento('buzinaram', { carro: c })
+      return
+    }
+    c.estado = 'brabo'
+    c.tEstado = 0
+    c.avisou = false
+    c.ataque = 0
+    c.proxAtaque = 1.5 + Math.random() * 1.5
+    c.vCap = Math.max(c.vCap, TUNING.vMax * (1.0 + Math.random() * 0.06))
+    if (c.def.id === 'caminhao') c.vCap = Math.min(c.vCap, TUNING.vMax * 0.86)
+    this._fala(c, motivo === 'batida' ? 'batido' : 'xinga', true)
+    this._buzina(c, player, 3)
+  }
+
+  _brabo(c, player, ds, dx, reg, dt) {
+    let quer
+    if (ds < -4) quer = player.v + Math.min(12, -ds * 0.5)
+    else if (ds < 7) quer = player.v + (ds < 0 ? 1.2 : -0.6)
+    else quer = Math.max(0, player.v - 2)
+    quer = Math.min(quer, c.vCap)
+
+    if (Math.abs(ds) < 14) {
+      if (!c.avisou) { c.avisou = true; player.evento('brabo', { carro: c }) }
+      const lado = Math.sign(dx) || (c.x > 0 ? 1 : -1)
+      // emparelha do lado e, de tempos em tempos, joga o carro em cima
+      c.proxAtaque -= dt
+      if (c.ataque > 0) {
+        c.ataque -= dt
+        c.alvoX = this._limitaX(c, player.x + lado * ((c.def.larg + 1.58) * 0.5 - 0.6))
+      } else {
+        c.alvoX = this._limitaX(c, player.x + lado * ((c.def.larg + 1.58) * 0.5 + 1.1))
+        if (c.proxAtaque <= 0 && Math.abs(ds) < 4) {
+          c.ataque = 0.75
+          c.proxAtaque = 2.2 + Math.random() * 2.2
+        }
+      }
+    } else {
+      c.alvoX = this._limitaX(c, player.x + (Math.sign(dx) || 1) * 1.6)
+    }
+    quer = this._desviaDaFila(c, quer)
+
+    if (Math.abs(ds) < 40) {
+      if (c.buzinaEm <= 0) {
+        this._buzina(c, player, 1 + ((Math.random() * 3) | 0))
+        c.buzinaEm = 1.4 + Math.random() * 2
+      }
+      if (c.falaEm <= 0 && Math.random() < 0.03) this._fala(c, 'xinga')
+    }
+
+    if (c.tEstado > 24 || ds < -140 || ds > 220) {
+      this._fala(c, 'desiste', true)
+      player.evento('braboDesistiu', { carro: c })
+      c.estado = 'normal'
+      c.vNat = Math.min(c.vNat, 24)
+      c.alvoX = this._limitaX(c, c.x)
+    }
+    return quer
+  }
+
+  _faixaMaisPerto(s, x) {
+    let melhor = x, d = Infinity
+    for (const fx of this._faixasLivres(s)) {
+      if (Math.abs(fx - x) < d) { d = Math.abs(fx - x); melhor = fx }
+    }
+    return melhor
+  }
+
+  // ------------------------------------------------------------ apressado
+
+  /** De vez em quando nasce um apressado atrás do Uno, numa faixa livre. */
+  _talvezApressado(dt, player) {
+    this.proxApressado -= dt
+    if (this.proxApressado > 0) return
+    this.proxApressado = 8          // se agora não der, tenta de novo daqui a pouco
+    const s = player.s - 60
+    const reg = this._regime(s)
+    const z = this.etapa ? zonaEm(this.etapa, s) : null
+    if (z?.terra || reg.faixas < 2 || reg.densidade < 0.45 || reg.onda > 0.6) return
+    if (player.v < 8 || this._conta('apressado') || this.ativos.length >= reg.max + 2) return
+    // a faixa mais longe do Uno que esteja livre ali atrás
+    const faixas = this._faixasLivres(s).sort((a, b) => Math.abs(b - player.x) - Math.abs(a - player.x))
+    const ids = APRESSADO_TIPOS.filter((id) => this.porId.has(id))
+    const def = this.porId.get(ids[(Math.random() * ids.length) | 0]) ?? this.populares[0]
+    const fantasma = { def, s }
+    const x = faixas.find((fx) => !this._faixaOcupada(fantasma, fx) && Math.abs(fx - player.x) > 2.4)
+    if (x === undefined) return
+    this._nasce(s)
+    const c = this.ativos[this.ativos.length - 1]
+    if (!c || c.s !== s) return
+    if (c.def !== def) { this._solta(c); c.def = def; c.obj = this._pega(def); c.vivo = true }
+    c.x = c.xAnt = c.alvoX = x
+    c.estado = 'apressado'
+    c.jeito = 'apressado'
+    c.vCap = TUNING.vMax * (1.03 + Math.random() * 0.08)
+    c.v = Math.max(player.v + 6, 24)
+    c.trocaEm = 0
+    this.proxApressado = APRESSADO_CADA[0] + Math.random() * (APRESSADO_CADA[1] - APRESSADO_CADA[0])
+  }
+
+  /** costura: sempre no teto, troca pra faixa mais livre ao lado quando trava */
+  _apressado(c, player, ds, dt) {
+    const quer = c.vCap
+    const lim = this._alvo(c, this.ativos, 1, 1, 0, player, quer)
+    c.trocaEm -= dt
+    if (lim < quer - 2 && c.trocaEm <= 0) {
+      const fx = this._faixaMaisLivre(c, player)
+      if (fx !== null) { c.alvoX = fx; c.trocaEm = 0.8 }
+    }
+    // travado atrás de alguém: buzina pra abrir
+    if (lim < quer - 6 && c.buzinaEm <= 0) {
+      this._buzina(c, player, 2)
+      c.buzinaEm = 2.2 + Math.random() * 2.5
+      // se quem trava é o Uno, ainda grita
+      const naFaixaDoUno = Math.abs(c.x - player.x) < (c.def.larg + 1.58) * 0.5 + 0.3
+      if (naFaixaDoUno && ds < 0 && ds > -30) {
+        this._fala(c, 'apressado', true)
+        player.evento('buzinaram', { carro: c })
+      }
+    }
+    if (!c.avisou && Math.abs(ds) < 22) {
+      c.avisou = true
+      player.evento('apressado', { carro: c })
+      this._fala(c, 'apressado')
+    }
+    return lim
+  }
+
+  /**
+   * A faixa vizinha com mais estrada livre à frente, se for bem melhor que a
+   * atual. Não entra onde tem alguém do lado (nem o Uno): costura, mas não bate.
+   */
+  _faixaMaisLivre(c, player) {
+    const faixas = this._faixasLivres(c.s)
+    const largFaixa = (this.track.meiaLargura(c.s) * 2) / faixas.length
+    const livre = (fx) => {
+      let frente = 140
+      const obst = [...this.ativos.map((o) => o === c ? null : [o.s, o.x, o.def.comp, o.def.larg]),
+        [player.s, player.x, 3.8, 1.58]]
+      for (const o of obst) {
+        if (!o) continue
+        const [os, ox, comp, larg] = o
+        if (Math.abs(ox - fx) > (larg + c.def.larg) * 0.5 + 0.35) continue
+        const ds = os - c.s
+        if (ds > -(comp + c.def.comp) * 0.5 - 3 && ds < (comp + c.def.comp) * 0.5 + 4) return -1
+        if (ds > 0) frente = Math.min(frente, ds)
+      }
+      return frente
+    }
+    const atual = livre(this._faixaMaisPerto(c.s, c.x))
+    let melhor = null, folga = Math.max(0, atual) + 12
+    for (const fx of faixas) {
+      if (Math.abs(fx - c.x) < 1 || Math.abs(fx - c.x) > largFaixa * 1.5) continue
+      const l = livre(fx)
+      if (l > folga) { folga = l; melhor = fx }
+    }
+    return melhor
+  }
+
+  /** atrás de alguém mais lento na mesma faixa, quem está com pressa troca */
+  _desviaDaFila(c, quer) {
+    const limitado = this._alvo(c, this.ativos, 1, 1, 0, null, quer)
+    if (limitado < quer - 2 && !c.trocando) {
+      const faixas = this._faixasLivres(c.s)
+      let melhor = null, d = Infinity
+      for (const fx of faixas) {
+        if (Math.abs(fx - c.x) < 1.5 || this._faixaOcupada(c, fx)) continue
+        const dd = Math.abs(fx - c.alvoX)
+        if (dd < d) { d = dd; melhor = fx }
+      }
+      if (melhor !== null) { c.alvoX = melhor; c.trocando = 1.2 }
+    }
+    if (c.trocando) c.trocando = Math.max(0, c.trocando - this._dt)
+    return limitado
+  }
+
+  _faixaOcupada(c, x) {
+    for (const o of this.ativos) {
+      if (o === c) continue
+      const ds = o.s - c.s
+      if (ds > -12 && ds < 40 && Math.abs(o.x - x) < (o.def.larg + c.def.larg) * 0.5 + 0.3) return true
+    }
+    return false
+  }
+
+  _limitaX(c, x) {
+    const lim = this.track.meiaLargura(c.s) - c.def.larg * 0.5 - 0.3
+    return Math.max(-lim, Math.min(lim, x))
+  }
+
+  _conta(estado) {
+    let n = 0
+    for (const c of this.ativos) if (c.estado === estado) n++
+    return n
+  }
+
+  _fala(c, chave, forca = false) {
+    if (!forca && c.falaEm > 0) return
+    if (this.falas?.fala(c, chave)) c.falaEm = 3.5 + Math.random() * 3
+  }
+
+  _buzina(c, player, vezes = 1) {
+    const d = Math.hypot(c.s - player.s, c.x - player.x)
+    this.som?.buzina?.(c.def.id, d, vezes, c.tomBuzina)
+  }
+
+  // ------------------------------------------------------------ batidas
+
+  /**
+   * Encostão com o jogador, rígido: a invasão é desfeita inteira no mesmo
+   * passo (antes só uma fração por passo, e com o volante empurrando o Uno
+   * vivia meio metro dentro do outro). As duas caixas giram como são
+   * desenhadas (`_invasao`): atravessado numa derrapada, o Uno bate com a
+   * quina, não com uma caixa que envolve a quina.
+   *
+   * Resposta pela direção de menor atravessamento: de lado é raspão, que
+   * separa os dois e devolve um coice; no comprimento é traseira.
+   * Traseira com muita diferença de velocidade é acidente: o Uno roda, e o
+   * outro sai rodando também.
+   */
+  _choque(c, player, ds, dt) {
+    if (Math.abs(ds) > c.def.comp * 0.5 + 4.5 || player.altura > 0.6) { c.tocou = false; return }
+    const inv = this._invasao(c, player, ds)
+    if (!inv) { c.tocou = false; return }
+    const { prof, ns, nx } = inv
+
+    const primeiro = !c.tocou
+    c.tocou = true
+    const lado = Math.sign(nx) || Math.sign(player.x - c.x) || 1
+    // quem é mais pesado anda menos na separação
+    const pesoUno = c.def.id === 'caminhao' ? 0.92 : c.def.id === 'kombi' || c.def.id === 'opala' ? 0.62 : 0.55
+    player.bateu = Math.min(1, player.bateu + dt * 5)
+    // desfaz a invasão pela direção de menor atravessamento, cada um um pouco
+    const separa = (fUno) => {
+      player.s += ns * prof * fUno; player.x += nx * prof * fUno
+      c.s -= ns * prof * (1 - fUno); c.x -= nx * prof * (1 - fUno)
+    }
+
+    if (Math.abs(nx) > Math.abs(ns)) {
+      // ---- de lado ----
+      separa(pesoUno)
+      c.xAnt -= nx * prof * (1 - pesoUno) * 0.5
+      const entrouX = prof * Math.abs(nx)
+      c.alvoX = this._limitaX(c, c.x - lado * 0.4)
+      // a velocidade que entrava no outro vira quique pra fora
+      const entra = -lado * (player.vLat + player.coice)
+      if (entra > 0) {
+        player.vLat += lado * entra
+        player.coice += lado * entra * 0.35
+      }
+      player.v -= Math.min(1, entrouX / 0.3) * 4 * dt
+      if (!primeiro) return
+      this.som?.toque(0.7)
+      if (c.estado === 'brabo' && c.ataque > 0) {
+        // foi ele que jogou o carro
+        player.empurrao(lado, 7)
+        c.ataque = 0
+        this._fala(c, 'ataca', true)
+        player.evento('levouPancada', { carro: c })
+      } else {
+        player.empurrao(lado, 3 + Math.max(0, entra) * 0.5)
+        player.evento('raspao', { carro: c })
+        // quem veio de lado foi o Uno?
+        if (entra > 1.2 || c.estado === 'racha') this._provoca(c, 'raspao', player)
+      }
+    } else if (ns < 0) {
+      // ---- o Uno entrou na traseira de alguém ----
+      const fecha = player.v - c.v
+      separa(pesoUno)
+      if (fecha > TUNING.batidaForte && primeiro) {
+        const forca = Math.min(1, 0.3 + (fecha - TUNING.batidaForte) / 22)
+        const giraPra = Math.sign(player.x - c.x) || (Math.random() < 0.5 ? -1 : 1)
+        if (player.acidente(forca, giraPra, 'traseira')) {
+          this.som?.acidente(forca)
+          c.v += fecha * 0.55 * (1 - pesoUno) * 2
+          if (c.def.id !== 'caminhao') {
+            c.rodando = { t: 0, dur: 1.3, alvo: -giraPra * Math.PI * 2 }
+            c.alvoX = c.x
+          }
+          this._provoca(c, 'batida', player)
+          return
+        }
+      }
+      // troca de quantidade de movimento, com um tiquinho de quique
+      if (fecha > 0) {
+        const vFinal = c.v + fecha * (1 - pesoUno)
+        player.v = Math.max(0, vFinal - fecha * 0.15)
+        c.v = vFinal + fecha * 0.1
+      }
+      if (primeiro) {
+        this.som?.toque(Math.min(1, 0.4 + fecha / 12))
+        if (fecha > 2.5 && !player.rodopio) {
+          player.evento('batida', { carro: c })
+          this._provoca(c, 'batida', player)
+        }
+      }
+    } else {
+      // ---- levou de trás ----
+      const fecha = c.v - player.v
+      separa(pesoUno * 0.5)
+      if (fecha > TUNING.batidaForte * 1.2 && primeiro &&
+        player.acidente(Math.min(0.8, fecha / 30), lado, 'deTras')) {
+        this.som?.acidente(0.6)
+        c.v = player.v
+        this._fala(c, c.estado === 'brabo' ? 'ataca' : 'assustado', true)
+        return
+      }
+      if (fecha > 0) {
+        player.v += fecha * 0.45
+        c.v -= fecha * 0.6
+      }
+      if (primeiro) {
+        this.som?.toque(0.6)
+        if (c.estado === 'brabo') {
+          this._fala(c, 'ataca', true)
+          player.evento('levouPancada', { carro: c })
+        }
+      }
+    }
+  }
+
+  /**
+   * Quanto o Uno e `c` se atravessam, com as duas caixas giradas como são
+   * desenhadas (teste dos eixos separadores, em (s, x)). O Uno vira em volta
+   * do eixo dianteiro (`pivoDeriva`), então o meio dele sai de lado quando
+   * ele atravessa; o rodopio do acidente é no meio. Devolve a profundidade e
+   * a direção (unitária, do outro pro Uno) por onde separar, ou null.
+   */
+  _invasao(c, player, ds) {
+    const g = player.guinada, d = TUNING.pivoDeriva
+    const fu = g + player.giro
+    const us = d * (1 - Math.cos(g)), ux = player.x - d * Math.sin(g)
+    // o ângulo que está desenhado (c.ang persegue o rumo com um atrasinho)
+    this.track.getFrame(c.s, this._frC ??= {})
+    let fc = anguloDoRumo(this._frC.rumo) - c.ang - (c.giro ?? 0)
+    fc = Math.atan2(Math.sin(fc), Math.cos(fc))
+    const Ds = ds - us, Dx = c.x - ux                 // do meio do Uno pro meio do outro
+    const uL = UNO_MEIO_COMP - FOLGA_Z, uW = UNO_MEIA_LARG - FOLGA_X
+    const cL = c.def.comp * 0.5, cW = c.def.larg * 0.5
+    const eixos = [
+      [Math.cos(fu), Math.sin(fu)], [-Math.sin(fu), Math.cos(fu)],
+      [Math.cos(fc), Math.sin(fc)], [-Math.sin(fc), Math.cos(fc)],
+    ]
+    let melhor = null, nota = Infinity
+    for (const [es, ex] of eixos) {
+      const raio = (L, W, f) => L * Math.abs(Math.cos(f) * es + Math.sin(f) * ex) +
+        W * Math.abs(-Math.sin(f) * es + Math.cos(f) * ex)
+      const dist = Ds * es + Dx * ex
+      const prof = raio(uL, uW, fu) + raio(cL, cW, fc) - Math.abs(dist)
+      if (prof <= 0) return null
+      // de lado só quando o encaixe lateral é bem mais raso: carros meio
+      // desencontrados, um na traseira do outro, ainda são traseira
+      const n = Math.abs(ex) > 0.7 ? prof * 1.8 : prof
+      if (n < nota) {
+        nota = n
+        const sinal = dist > 0 ? -1 : 1
+        melhor = { prof, ns: es * sinal, nx: ex * sinal }
+      }
+    }
+    return melhor
+  }
+
+  /**
+   * Fechada: o Uno passou alguém e entrou na frente dele colado, na mesma
+   * faixa. O outro tem que frear, buzina, e pode ficar brabo.
+   */
+  _fechada(c, player, ds, dt) {
+    const naFrente = ds > 0
+    if (c.naFrente && !naFrente) c.tPassou = 0
+    c.naFrente = naFrente
+    if (c.tPassou === undefined) return
+    c.tPassou += dt
+    if (c.tPassou > 2.2) { c.tPassou = undefined; return }
+    if (c.fechado || c.estado !== 'normal' || c.v < 10 || player.rodopio) return
+    const gap = -ds - (c.def.comp + 3.7) * 0.5
+    const mesmaFaixa = Math.abs(c.x - player.x) < (c.def.larg + 1.58) * 0.5 + 0.15
+    if (mesmaFaixa && gap > 0 && gap < 6 + c.v * 0.12 && c.v > player.v - 6) {
+      c.fechado = true
+      c.v *= 0.82
+      this._buzina(c, player, 2)
+      player.evento('fechou', { carro: c })
+      this._provoca(c, 'fechou', player)
+    }
   }
 
   /** quem vem no outro sentido: nasce lá na frente, cruza e morre atrás */
@@ -382,7 +941,7 @@ export class Transito {
         let d = c.ang - c.angAnt
         while (d > Math.PI) d -= Math.PI * 2
         while (d < -Math.PI) d += Math.PI * 2
-        const ang = c.angAnt + d * alfa
+        const ang = c.angAnt + d * alfa + (c.giroAnt ?? 0) + ((c.giro ?? 0) - (c.giroAnt ?? 0)) * alfa
 
         tr.getFrame(s, fr)
         const contra = lista === this.contra

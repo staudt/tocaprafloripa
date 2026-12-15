@@ -27,6 +27,7 @@ export class Input {
     this.freioMao = false
     this.onDebugToggle = null
     this.onCamera = null
+    this.onPula = null
     // rodinha: acumulado de eventos. Quem usa consome e ZERA (as câmeras
     // fazem isso), senão o mesmo giro valeria em todo quadro.
     this.rodinha = 0
@@ -40,6 +41,7 @@ export class Input {
       // só na descida da tecla: o autorrepeat trocaria de câmera sem parar
       if (!this.down.has(e.code)) {
         if (e.code === 'KeyC') this.onCamera?.(null)
+        if (e.code === 'KeyN') this.onPula?.()
         const d = /^Digit([1-4])$/.exec(e.code)
         if (d) this.onCamera?.(Number(d[1]) - 1)
       }

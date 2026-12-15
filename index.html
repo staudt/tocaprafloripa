@@ -27,6 +27,10 @@
           <div class="rota-dots" id="rota-dots"></div>
         </div>
         <div class="rota-labels" id="rota-labels"></div>
+        <!-- pula pro começo do próximo lugar (ou da próxima etapa) -->
+        <button class="rota-pula" id="rota-pula" tabindex="-1" title="pular pro próximo lugar (N)">
+          <span class="rota-pula-seta">▶▶</span><span class="rota-pula-nome" id="rota-pula-nome"></span>
+        </button>
       </div>
 
       <!-- baixo direita: velocidade -->
@@ -40,7 +44,7 @@
 
       <!-- baixo direita acima: turbo -->
       <div class="hud-turbo">
-        <div class="turbo-label">TURBO</div>
+        <div class="turbo-label">SENTA O PÉ</div>
         <div class="turbo-trilho"><div class="turbo-fill" id="turbo-fill"></div></div>
       </div>
 
@@ -51,6 +55,9 @@
 
       <!-- balões de fala -->
       <div class="hud-falas" id="hud-falas"></div>
+
+      <!-- aviso de fliperama: derrapada, pancada, racha -->
+      <div class="hud-aviso" id="hud-aviso"></div>
 
       <!-- placa de chegada em cidade -->
       <div class="hud-marco" id="hud-marco"></div>
@@ -78,10 +85,11 @@
         <div class="menu-ajuda">
           <div><kbd>←</kbd> <kbd>→</kbd> ou <kbd>A</kbd> <kbd>D</kbd> &nbsp;guiar</div>
           <div><kbd>↑</kbd> / <kbd>W</kbd> &nbsp;acelerar &nbsp;·&nbsp; <kbd>↓</kbd> / <kbd>S</kbd> &nbsp;frear</div>
-          <div><kbd>espaço</kbd> &nbsp;turbo &nbsp;·&nbsp; <kbd>F3</kbd> &nbsp;debug</div>
-          <div><kbd>C</kbd> ou <kbd>1</kbd>–<kbd>4</kbd> &nbsp;trocar de câmera</div>
+          <div><kbd>espaço</kbd> / <kbd>shift</kbd> &nbsp;senta o pé &nbsp;·&nbsp; <kbd>F3</kbd> &nbsp;debug</div>
+          <div>tapinha no <kbd>↓</kbd> com o volante virado &nbsp;derrapa (enche o senta o pé)</div>
+          <div><kbd>C</kbd> ou <kbd>1</kbd>–<kbd>4</kbd> &nbsp;trocar de câmera &nbsp;·&nbsp; <kbd>N</kbd> &nbsp;pular pro próximo lugar</div>
         </div>
-        <div class="menu-rodape">é só sentar e dirigir. não tem como perder.</div>
+        <div class="menu-rodape">não tem como perder. mas bater, dá.</div>
       </div>
     </div>
   </div>

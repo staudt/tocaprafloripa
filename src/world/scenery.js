@@ -121,8 +121,11 @@ export function constroiCenario(track, etapa, PROPS, { texturaPainel } = {}) {
         pivo.position.set(v.pivo?.x ?? 0, v.pivo?.y ?? 0, v.pivo?.z ?? 0)
         if (v.fosco) pivo.add(new THREE.Mesh(v.fosco, matMarco))
         if (v.emissivo) pivo.add(new THREE.Mesh(v.emissivo, matMarcoEmissivo))
-        peca.add(pivo)
-        vivos.push({ s, pivo, update: v.update, fase: rand() * 10 })
+        // solto: anda em coordenada de mundo (trem que segue a curva da pista),
+        // não preso ao lugar onde o marco foi assentado
+        if (v.solto) grupo.add(pivo)
+        else peca.add(pivo)
+        vivos.push({ s, lateral, pivo, update: v.update, fase: v.fase ?? rand() * 10 })
       }
       grupo.add(peca)
       marcos.push({ id: opts.marco, s, lateral, pos: _v.clone() })
@@ -243,10 +246,22 @@ export function constroiCenario(track, etapa, PROPS, { texturaPainel } = {}) {
   grupo.userData.marcos = marcos
   /**
    * Anima as partes vivas dos marcos. Longe (em s) elas nem são desenhadas.
-   * Cada `update(pivo, t, dt, ctx)` mexe só no próprio pivô.
+   * Cada `update(pivo, t, dt, ctx)` mexe só no próprio pivô. No ctx vêm o
+   * `s` e o `lateral` do marco, e `naPista(s, lateral, out)`, que dá o ponto
+   * de mundo ali, assentado no chão como os props (pra quem anda junto da pista).
    */
   let t = 0
-  const ctx = { escuridao: 0, clima: null }
+  const _frV = {}
+  const ctx = {
+    escuridao: 0, clima: null, s: 0, lateral: 0,
+    naPista(s, lateral, out) {
+      track.getFrame(s, _frV)
+      out.x = _frV.x + _frV.rightX * lateral
+      out.y = _frV.y + alturaDoChao(track, etapa, s, lateral)
+      out.z = _frV.z + _frV.rightZ * lateral
+      return out
+    },
+  }
   grupo.userData.atualizaVivos = (dt, sJogador, clima) => {
     t += dt
     ctx.clima = clima
@@ -254,7 +269,9 @@ export function constroiCenario(track, etapa, PROPS, { texturaPainel } = {}) {
     for (const v of vivos) {
       const perto = Math.abs(v.s - sJogador) < JANELA_VIVOS
       v.pivo.visible = perto
-      if (perto) v.update?.(v.pivo, t + v.fase, dt, ctx)
+      if (!perto) continue
+      ctx.s = v.s; ctx.lateral = v.lateral
+      v.update?.(v.pivo, t + v.fase, dt, ctx)
     }
   }
 

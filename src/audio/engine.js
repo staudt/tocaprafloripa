@@ -9,7 +9,10 @@
  * uns 15% e o motor não vira esquilo.
  *
  * Pé fora do acelerador: o mesmo motor, mais baixo e abafado.
- * Vento e o ronco grave de fora-da-pista continuam sintetizados.
+ * Sentando o pé, o motor passa também por uma saturação (WaveShaper) e sobe
+ * de volume: é o Uno urrando no limite.
+ * Vento, o ronco grave de fora-da-pista e a raspa no guard-rail continuam
+ * sintetizados.
  */
 
 const BASE = `${import.meta.env.BASE_URL}sfx/`
@@ -81,6 +84,21 @@ export class Som {
     abafa.type = 'lowpass'; abafa.frequency.value = 6000; abafa.Q.value = 0.5
     motor.connect(abafa); abafa.connect(mestre)
     this.ganhoMotor = motor; this.abafa = abafa
+
+    // urro do senta o pé: o mesmo motor, saturado, num caminho em paralelo
+    const satura = ctx.createWaveShaper()
+    const curva = new Float32Array(1024)
+    for (let i = 0; i < 1024; i++) {
+      const x = i / 511.5 - 1
+      curva[i] = Math.tanh(x * 6) * 0.8
+    }
+    satura.curve = curva
+    satura.oversample = '2x'
+    const urroF = ctx.createBiquadFilter()
+    urroF.type = 'lowpass'; urroF.frequency.value = 2600; urroF.Q.value = 0.9
+    const urro = ctx.createGain(); urro.gain.value = 0
+    abafa.connect(satura); satura.connect(urroF); urroF.connect(urro); urro.connect(mestre)
+    this.ganhoUrro = urro
     this.camadas = MOTOR.map(([n, rpm]) => ({ rpm, ...laco(buf[n], motor) }))
 
     // assobio do turbo: um seno agudo que sobe com o giro
@@ -114,6 +132,7 @@ export class Som {
     }
     this.vento = filtrado('bandpass', 700, 0.7)
     this.tranco = filtrado('lowpass', 180, 0.7)
+    this.raspa = filtrado('bandpass', 2800, 2.5)
 
     this.ligado = true
   }
@@ -150,14 +169,46 @@ export class Som {
     this._estalo(0.05, 2400, 0.05)
   }
 
-  toque() {
+  /** encostão: `forca` 0..1 */
+  toque(forca = 0.6) {
     if (!this.ligado) return
-    this._uma('batida', 0.5, 0.9 + Math.random() * 0.25)
-    // o outro reclama, às vezes — mas não vira um buzinaço
-    const t = this.ctx.currentTime
-    if (t > (this._ultimaBuzina ?? -9) + 3.5 && Math.random() < 0.6) {
-      this._ultimaBuzina = t
-      this._uma('buzina', 0.32, 0.92 + Math.random() * 0.2, 0.25 + Math.random() * 0.3)
+    this._uma('batida', 0.25 + forca * 0.4, 0.95 + Math.random() * 0.25 - forca * 0.1)
+  }
+
+  /** pancada de verdade: duas batidas grossas, um estouro grave */
+  acidente(forca = 0.7) {
+    if (!this.ligado) return
+    this._uma('batida', 0.75 + forca * 0.25, 0.72)
+    this._uma('batida', 0.5, 0.86, 0.11)
+    this._uma('batida', 0.3, 1.1, 0.32 + Math.random() * 0.1)
+    this._estalo(0.5 + forca * 0.3, 140, 0.45)
+  }
+
+  /**
+   * Buzina de outro carro: `tipo` só pro tom, `dist` em metros abafa e
+   * baixa, `vezes` buzinadas seguidas (curtas quando mais de uma).
+   */
+  buzina(tipo, dist = 10, vezes = 1, tom = 1) {
+    if (!this.ligado) return
+    const ctx = this.ctx
+    const t = ctx.currentTime
+    if (t < (this._buzinaOcupada ?? 0)) return
+    const vol = 0.42 * Math.max(0, 1 - dist / 140) ** 1.4
+    if (vol < 0.02) return
+    const longa = vezes === 1
+    this._buzinaOcupada = t + vezes * 0.24 + (longa ? 0.4 : 0)
+    for (let i = 0; i < vezes; i++) {
+      const src = ctx.createBufferSource()
+      src.buffer = this.buf.buzina
+      src.playbackRate.value = tom
+      const g = ctx.createGain()
+      const t0 = t + i * 0.24
+      const dur = longa ? 0.6 : 0.16
+      g.gain.setValueAtTime(vol, t0)
+      g.gain.setValueAtTime(vol, t0 + dur - 0.04)
+      g.gain.linearRampToValueAtTime(0, t0 + dur)
+      src.connect(g); g.connect(this.mestre)
+      src.start(t0); src.stop(t0 + dur + 0.02)
     }
   }
 
@@ -191,12 +242,13 @@ export class Som {
     this.dipTroca = Math.max(0, this.dipTroca - dt)
     const giro = (rpm - 900) / 4100
     let vol = (0.32 + giro * 0.28) * (0.55 + 0.45 * carga)
-    if (player.turboAtivo) vol *= 1.25
+    if (player.turboAtivo) vol *= 1.45
     if (parado) vol = 0.3
     if (this.dipTroca > 0) vol *= 0.55
     suave(this.ganhoMotor.gain, vol, 0.05)
     suave(this.abafa.frequency, 900 + carga * 5000 + giro * 1500, 0.08)
 
+    suave(this.ganhoUrro.gain, player.turboAtivo ? 0.1 + giro * 0.12 : 0, player.turboAtivo ? 0.05 : 0.25)
     suave(this.ganhoAssobio.gain, player.turboAtivo ? 0.012 + giro * 0.012 : 0, 0.25)
     suave(this.assobio.frequency, 2200 + rpm * 0.45, 0.1)
 
@@ -211,6 +263,7 @@ export class Som {
     suave(this.cascalho.g.gain, rola * (0.08 + fv * 0.26 + desliza * 0.22) * terra, 0.08)
     suave(this.cascalho.src.playbackRate, 0.8 + fv * 0.4, 0.1)
     suave(this.tranco.g.gain, player.foraDaPista ? 0.05 + fv * 0.08 : 0, 0.07)
+    suave(this.raspa.g.gain, player.raspandoGuard ? 0.06 + fv * 0.1 : 0, 0.04)
 
     suave(this.vento.g.gain, Math.max(0, fv - 0.15) * 0.12, 0.12)
     suave(this.vento.f.frequency, 420 + fv * 1500, 0.15)
