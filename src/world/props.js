@@ -21,6 +21,7 @@ import {
   tunel, plataformaPesca, guarita, guardaSois, duna, quiosque, casaVeraneio, barco,
   torrePedra, morroFarol, ilhaLobos, baloes,
 } from './marcos/litoral.js'
+import { serraGeral, termeletrica, tremCarvao, ponteAnita, botos, sambaqui } from './marcos/sulsc.js'
 
 /**
  * Catálogo de props do cenário (prédios, monumentos, mobiliário de estrada,
@@ -786,6 +787,7 @@ const FABRICAS = {
   pedagio, morroOsorio, paradaMaquine, bancaBanana, bananeira,
   tunel, plataformaPesca, guarita, guardaSois, duna, quiosque, casaVeraneio, barco,
   torrePedra, morroFarol, ilhaLobos, baloes,
+  serraGeral, termeletrica, tremCarvao, ponteAnita, botos, sambaqui,
 }
 
 /** Troca Math.random pelo `rand` durante a fábrica (o geo.js sorteia a variação de cor com ele). */
@@ -824,4 +826,5 @@ export const ALTURA_PROP = {
   pedagio: 11, morroOsorio: 322, paradaMaquine: 14.3, bancaBanana: 3, bananeira: 5.3,
   tunel: 95, plataformaPesca: 13, guarita: 8.4, guardaSois: 2.9, duna: 10, quiosque: 4.7, casaVeraneio: 8,
   barco: 4.2, torrePedra: 66, morroFarol: 77, ilhaLobos: 9, baloes: 160,
+  serraGeral: 320, termeletrica: 160, tremCarvao: 5, ponteAnita: 70, botos: 3, sambaqui: 12,
 }

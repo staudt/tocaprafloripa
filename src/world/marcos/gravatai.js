@@ -65,7 +65,7 @@ function lamina(a, b, r, cor, variacao = 0.1) {
  * ao longo de Z (de −90 a +90); a pista (y = 0) já existe, o jogador vai pra −Z.
  * `largura` = meia-largura de pista + acostamento.
  */
-export function ponteRio(rand, { largura = 10 } = {}) {
+export function ponteRio(rand, { largura = 10, canteiro = 0, contra = 0 } = {}) {
   const f = [], e = []
   const L = 180
   const xp = largura + 0.4                 // eixo das muretas
@@ -95,6 +95,21 @@ export function ponteRio(rand, { largura = 10 } = {}) {
       f.push(caixa(0.18, 7, 0.18, POSTE, { x: s * xp, y: 3.5, z, variacao: 0.03 }))
       f.push(caixa(1.6, 0.14, 0.14, POSTE, { x: s * (xp - 0.8), y: 6.95, z, variacao: 0.03 }))
       e.push(caixa(0.7, 0.12, 0.32, 0xfff0c0, { x: s * (xp - 1.5), y: 6.82, z, variacao: 0 }))
+    }
+  }
+
+  // pista dupla: a laje segue por baixo do canteiro e da outra pista, com a
+  // mureta de fora do lado de lá (`canteiro` e `contra` = meia-largura dela)
+  if (contra > 0) {
+    const x0 = -xp, x1 = -(largura + canteiro + 2 * contra + 0.4)
+    f.push(caixa(x0 - x1, 1.5, L, LAJE, { x: (x0 + x1) / 2, y: -0.85 }))
+    f.push(caixa(0.4, 1.0, L, CONCRETO, { x: x1, y: 0.5 }))
+    f.push(caixa(0.6, 0.12, L, CLARO, { x: x1, y: 1.06 }))
+    f.push(caixa(0.7, 1.6, L, 0xa8a49a, { x: x1, y: -0.8 }))
+    for (const z of [-90, -60, -30, 0, 30, 60, 90]) {
+      f.push(caixa(x0 - x1, 1.0, 2.2, 0xaaa69c, { x: (x0 + x1) / 2, y: -2.1, z }))
+      f.push(caixa(1.3, 11.4, 1.8, 0xa29e94, { x: x1 + contra, y: -8.3, z }))
+      f.push(caixa(0.6, 1.3, 0.7, CLARO, { x: x1, y: 0.65, z }))
     }
   }
 

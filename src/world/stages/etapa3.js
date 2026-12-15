@@ -29,7 +29,6 @@ export const etapa3 = {
   cartaoFim: {
     titulo: 'Santa Catarina',
     sub: 'o Uno atravessou a divisa',
-    subFinal: 'pôr do sol em Torres · a viagem continua na próxima versão',
   },
 
   // pancada de verão no meio da Estrada do Mar: vem e passa

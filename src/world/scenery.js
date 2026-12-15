@@ -261,13 +261,13 @@ export function constroiCenario(track, etapa, PROPS, { texturaPainel } = {}) {
   /**
    * Anima as partes vivas dos marcos. Longe (em s) elas nem são desenhadas.
    * Cada `update(pivo, t, dt, ctx)` mexe só no próprio pivô. No ctx vêm o
-   * `s` e o `lateral` do marco, e `naPista(s, lateral, out)`, que dá o ponto
+   * `s` e o `lateral` do marco, o `sJogador`, e `naPista(s, lateral, out)`, que dá o ponto
    * de mundo ali, assentado no chão como os props (pra quem anda junto da pista).
    */
   let t = 0
   const _frV = {}
   const ctx = {
-    escuridao: 0, clima: null, s: 0, lateral: 0,
+    escuridao: 0, clima: null, s: 0, lateral: 0, sJogador: 0,
     naPista(s, lateral, out) {
       track.getFrame(s, _frV)
       out.x = _frV.x + _frV.rightX * lateral
@@ -280,6 +280,7 @@ export function constroiCenario(track, etapa, PROPS, { texturaPainel } = {}) {
     t += dt
     ctx.clima = clima
     ctx.escuridao = clima?.escuridao ?? 0
+    ctx.sJogador = sJogador
     for (const v of vivos) {
       const perto = Math.abs(v.s - sJogador) < JANELA_VIVOS
       v.pivo.visible = perto

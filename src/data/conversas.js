@@ -1214,6 +1214,172 @@ export const CONVERSAS = {
     ] },
   ],
 
+  // Sombrio: arrozal até a serra, a lagoa, o céu roxo do fim da tarde. Todo
+  // mundo cansado e bonzinho; o pai começa a achar que já chegou.
+  sombrio: [
+    { falas: [
+      { quem: 'guri', txt: 'Que muro é aquele lá no fundo?' },
+      { quem: 'pai', txt: 'É a serra. Lá em cima é outro mundo.' },
+      { quem: 'guria', txt: 'Mundo de quê?' },
+      { quem: 'mae', txt: 'De frio. Lá usam casaco em janeiro.' },
+    ] },
+    { falas: [
+      { quem: 'mae', txt: 'Olha o céu, gente. Tá roxo!' },
+      { quem: 'guria', txt: 'Parece picolé de uva.' },
+      { quem: 'guri', txt: 'Agora fiquei com fome.' },
+      { quem: 'pai', txt: 'Tu comeu quatro pastéis.' },
+    ] },
+    { falas: [
+      { quem: 'guria', txt: 'Mais uma lagoa.' },
+      { quem: 'mae', txt: 'Lagoa do Sombrio.' },
+      { quem: 'guri', txt: 'Por que sombrio?' },
+      { quem: 'pai', txt: 'Porque ninguém conta o fim dos filmes de terror.' },
+      { quem: 'mae', txt: 'É o nome da cidade, filho.' },
+    ] },
+    { falas: [
+      { quem: 'guri', txt: 'Quanto arroz cabe aqui?' },
+      { quem: 'mae', txt: 'O Brasil inteiro almoça daqui.' },
+      { quem: 'guria', txt: 'Então quem lava a louça?' },
+    ] },
+    { falas: [
+      { quem: 'pai', txt: 'Essa estrada é um tapete.' },
+      { quem: 'mae', txt: 'Tapete com pedágio.' },
+      { quem: 'pai', txt: 'Tapete bom é caro.' },
+    ] },
+    { falas: [
+      { quem: 'guria', txt: 'O sol tá indo dormir atrás da serra.' },
+      { quem: 'guri', txt: 'E acorda onde?' },
+      { quem: 'mae', txt: 'No mar, amanhã cedo. Igual a gente.' },
+    ] },
+    { falas: [
+      { quem: 'radio', txt: 'Fim de tarde na BR, trânsito bom até Laguna.' },
+      { quem: 'pai', txt: 'Ouviu? Até o rádio concorda comigo.' },
+      { quem: 'mae', txt: 'O rádio não sabe que tu entrou em Viamão.' },
+    ] },
+    { falas: [
+      { quem: 'guri', txt: 'Lá em cima da serra tem cânion?' },
+      { quem: 'pai', txt: 'Um buracão de dar vertigem.' },
+      { quem: 'guria', txt: 'Vamos lá?' },
+      { quem: 'mae', txt: 'Outra viagem. Essa aqui ainda nem acabou.' },
+    ] },
+    { falas: [
+      { quem: 'vo', txt: 'Alô? Onde vocês tão?' },
+      { quem: 'pai', txt: 'Santa Catarina, mãe!' },
+      { quem: 'vo', txt: 'Já?! Então tá chovendo aí?' },
+      { quem: 'guria', txt: 'Tá roxo, vó.' },
+    ] },
+  ],
+
+  // Tubarão: o nome que assusta, a usina de carvão, o trem, os caminhões e a
+  // cerâmica. O guri quer saber de onde vem a luz.
+  tubarao: [
+    { falas: [
+      { quem: 'guria', txt: 'Tubarão tem tubarão?' },
+      { quem: 'pai', txt: 'Só no nome.' },
+      { quem: 'guria', txt: 'Então por que chama Tubarão?' },
+      { quem: 'mae', txt: 'Pra ninguém nadar no rio.' },
+    ] },
+    { falas: [
+      { quem: 'guri', txt: 'Olha! Uma fábrica de nuvem!' },
+      { quem: 'pai', txt: 'É a usina. Queima carvão e faz luz.' },
+      { quem: 'guria', txt: 'A luz lá de casa vem daqui?' },
+      { quem: 'mae', txt: 'Um pouquinho. Por isso apaga a luz do banheiro.' },
+    ] },
+    { falas: [
+      { quem: 'guri', txt: 'Um trem! Bora apostar corrida?' },
+      { quem: 'pai', txt: 'Contra trem de carvão eu ganho fácil.' },
+      { quem: 'mae', txt: 'Contra trem de carvão até a vó ganha.' },
+    ] },
+    { falas: [
+      { quem: 'guria', txt: 'Por que tem tanto caminhão?' },
+      { quem: 'pai', txt: 'Tão levando telha e tijolo pro Brasil.' },
+      { quem: 'guri', txt: 'Dá pra fazer uma casa com um caminhão?' },
+      { quem: 'mae', txt: 'Com esse aí, dá até piscina.' },
+    ] },
+    { falas: [
+      { quem: 'guri', txt: 'Aquela chaminé é mais alta que o Gasômetro?' },
+      { quem: 'pai', txt: 'Bem mais.' },
+      { quem: 'guri', txt: 'E tem pôr do sol famoso?' },
+      { quem: 'mae', txt: 'Tem fumaça famosa.' },
+    ] },
+    { falas: [
+      { quem: 'mae', txt: 'Tubarão é a Cidade Azul.' },
+      { quem: 'guria', txt: 'Mas tá tudo cor de laranja.' },
+      { quem: 'pai', txt: 'É o pôr do sol. De manhã ela é azul.' },
+    ] },
+    { falas: [
+      { quem: 'guri', txt: 'Pai, carvão não é de churrasco?' },
+      { quem: 'pai', txt: 'Esse é carvão de pedra. Sai da terra.' },
+      { quem: 'guri', txt: 'Dá pra fazer churrasco?' },
+      { quem: 'pai', txt: 'Dá. Um churrasco de mil anos.' },
+    ] },
+    { falas: [
+      { quem: 'radio', txt: 'Tubarão, dezenove horas. Temperatura de vinte e sete graus.' },
+      { quem: 'guria', txt: 'Vinte e sete de noite?' },
+      { quem: 'mae', txt: 'É verão, filha. Até a noite tá de férias.' },
+    ] },
+  ],
+
+  // Laguna: a ponte estaiada, a lagoa, os botos que pescam com o pessoal,
+  // a Anita, o sambaqui e o casario. Boca da noite, todo mundo amolecido.
+  laguna: [
+    { falas: [
+      { quem: 'mae', txt: 'Anita Garibaldi nasceu aqui em Laguna.' },
+      { quem: 'guri', txt: 'Quem é ela?' },
+      { quem: 'mae', txt: 'Brigou em revolução em dois países.' },
+      { quem: 'pai', txt: 'E ainda cuidava dos filhos.' },
+      { quem: 'mae', txt: 'Tá vendo? Dá pra fazer as duas coisas.' },
+    ] },
+    { falas: [
+      { quem: 'guria', txt: 'Os botos ajudam a pescar?' },
+      { quem: 'pai', txt: 'Tocam o peixe pra beira e dão o sinal.' },
+      { quem: 'guria', txt: 'E ganham o quê?' },
+      { quem: 'mae', txt: 'O peixe que escapa da rede.' },
+    ] },
+    { falas: [
+      { quem: 'guri', txt: 'Por que aquele morro é branco?' },
+      { quem: 'mae', txt: 'É um sambaqui. Um morro de concha, de antigamente.' },
+      { quem: 'guria', txt: 'Alguém comeu tudo isso de marisco?' },
+      { quem: 'pai', txt: 'Em uns mil anos.' },
+    ] },
+    { falas: [
+      { quem: 'guria', txt: 'Já é de noite?' },
+      { quem: 'pai', txt: 'Boca da noite.' },
+      { quem: 'guri', txt: 'A noite tem boca?' },
+      { quem: 'mae', txt: 'Tem. E come o dia todo santo dia.' },
+    ] },
+    { falas: [
+      { quem: 'guri', txt: 'O boto tem nome?' },
+      { quem: 'pai', txt: 'Os pescadores dão nome pra cada um.' },
+      { quem: 'guria', txt: 'Eu ia chamar de Pastel.' },
+      { quem: 'mae', txt: 'Tu chamaria tudo de Pastel.' },
+    ] },
+    { falas: [
+      { quem: 'mae', txt: 'Laguna tem o carnaval mais animado de Santa Catarina.' },
+      { quem: 'pai', txt: 'Mais animado que o banco de trás?' },
+      { quem: 'guri', txt: 'Ninguém é mais animado que o banco de trás.' },
+    ] },
+    { falas: [
+      { quem: 'guria', txt: 'Que casinha colorida!' },
+      { quem: 'mae', txt: 'Laguna é uma das cidades mais velhas daqui.' },
+      { quem: 'guri', txt: 'Mais velha que o pai?' },
+      { quem: 'pai', txt: 'Por pouco.' },
+    ] },
+    { falas: [
+      { quem: 'guri', txt: 'Lá no fim tem um farol?' },
+      { quem: 'mae', txt: 'O de Santa Marta. Dá pra ver lá do alto-mar.' },
+      { quem: 'guri', txt: 'E daqui?' },
+      { quem: 'pai', txt: 'Só se tu subir no teto do Uno.' },
+      { quem: 'mae', txt: 'Ninguém sobe no teto do Uno.' },
+    ] },
+    { falas: [
+      { quem: 'vo', txt: 'Alô? Vocês já jantaram?' },
+      { quem: 'mae', txt: 'Ainda não, mãe.' },
+      { quem: 'vo', txt: 'Laguna tem camarão. Vou desligar pra vocês comerem.' },
+      { quem: 'pai', txt: 'Vó, a gente tá na ponte!' },
+    ] },
+  ],
+
   // Chuva, em qualquer trecho. O pai desacelera e nega, o vidro embaça, os
   // guris inventam brincadeira. Mantenha o clima aconchegante, não ameaçador.
   chuva: [
@@ -1842,6 +2008,99 @@ export const ROTEIRO = {
       { quem: 'guri', txt: 'Já é Floripa?' },
       { quem: 'pai', txt: 'Quase.' },
       { quem: 'mae', txt: 'Duzentos e oitenta quilômetros de quase.' },
+    ] },
+  ],
+  'sombrio-laguna': [
+    // do outro lado do Mampituba
+    { s: 60, falas: [
+      { quem: 'guri', txt: 'Agora é Santa Catarina de verdade?' },
+      { quem: 'pai', txt: 'De verdade. Olha a estrada: duas pistas.' },
+      { quem: 'mae', txt: 'Uma pra ir e uma pra quem desistiu.' },
+    ] },
+    // a serra aparecendo no fundo do arrozal
+    { s: 2900, falas: [
+      { quem: 'guria', txt: 'Mãe, a montanha tá cortada!' },
+      { quem: 'mae', txt: 'É a Serra Geral. Ela termina assim, de paredão.' },
+      { quem: 'guri', txt: 'Quem cortou?' },
+      { quem: 'pai', txt: 'Ninguém. Ela já veio fatiada.' },
+    ] },
+    // o pôr do sol no arrozal
+    { s: 5300, falas: [
+      { quem: 'mae', txt: 'Para de falar um pouquinho. Olha isso.' },
+      { quem: 'guria', txt: 'O arroz tá pegando fogo!' },
+      { quem: 'pai', txt: 'É o sol batendo na água, filha.' },
+      { quem: 'guri', txt: 'Arroz com pôr do sol. Prato do dia.' },
+    ] },
+    // a palavra difícil
+    { s: 8350, falas: [
+      { quem: 'guria', txt: 'A-ra-ra... A-ra-ran...' },
+      { quem: 'guri', txt: 'Araranguá!' },
+      { quem: 'guria', txt: 'Ararararanguá.' },
+      { quem: 'pai', txt: 'Treina até Floripa.' },
+    ] },
+    // o pedágio
+    { s: 10150, falas: [
+      { quem: 'guri', txt: 'Pedágio em Santa Catarina também?' },
+      { quem: 'pai', txt: 'Estrada boa tem pedágio em todo lugar.' },
+      { quem: 'mae', txt: 'E estrada ruim tem buraco de graça.' },
+    ] },
+    // Tubarão
+    { s: 11700, falas: [
+      { quem: 'guria', txt: 'TUBARÃO?! Fecha a janela!' },
+      { quem: 'pai', txt: 'É só o nome da cidade.' },
+      { quem: 'guria', txt: 'Fecha mesmo assim.' },
+    ] },
+    // a usina aparecendo
+    { s: 12700, falas: [
+      { quem: 'guri', txt: 'Aquela chaminé tá soltando nuvem!' },
+      { quem: 'mae', txt: 'É a termelétrica. Faz luz queimando carvão.' },
+      { quem: 'guria', txt: 'E o trem traz o carvão?' },
+      { quem: 'pai', txt: 'Traz. E a gente passa ele.' },
+    ] },
+    // o sambaqui
+    { s: 17150, falas: [
+      { quem: 'guri', txt: 'Aquele morro é feito de concha?' },
+      { quem: 'mae', txt: 'Sambaqui. O povo antigo comia marisco e ia empilhando.' },
+      { quem: 'guria', txt: 'E ninguém juntava o lixo?' },
+      { quem: 'pai', txt: 'Juntava. Ali, ó. Virou morro.' },
+    ] },
+    // a ponte lá na frente
+    { s: 18700, falas: [
+      { quem: 'guri', txt: 'Que ponte gigante!' },
+      { quem: 'pai', txt: 'Ponte Anita Garibaldi. É estaiada.' },
+      { quem: 'guria', txt: 'Estaiada é o quê?' },
+      { quem: 'pai', txt: 'Pendurada por esses cabos.' },
+      { quem: 'guria', txt: 'E se arrebentar um?' },
+      { quem: 'mae', txt: 'Tem mais quarenta.' },
+    ] },
+    // em cima da ponte
+    { s: 19900, falas: [
+      { quem: 'guri', txt: 'Lagoa dos dois lados!' },
+      { quem: 'guria', txt: 'É o mar?' },
+      { quem: 'mae', txt: 'Lagoa. Mas tu ganhou o mar hoje, filha.' },
+      { quem: 'guria', txt: 'Ganhei. Tá guardado na memória.' },
+    ] },
+    // os botos
+    { s: 20950, falas: [
+      { quem: 'guria', txt: 'UM PEIXE PULOU! UM PEIXÃO!' },
+      { quem: 'pai', txt: 'Boto. Os botos de Laguna.' },
+      { quem: 'mae', txt: 'Eles pescam junto com o pessoal da tarrafa.' },
+      { quem: 'guri', txt: 'Contrata eles pro nosso churrasco.' },
+    ] },
+    // o casario
+    { s: 22500, falas: [
+      { quem: 'mae', txt: 'Laguna. Terra da Anita Garibaldi.' },
+      { quem: 'guri', txt: 'A da ponte?' },
+      { quem: 'mae', txt: 'A da ponte, a da praça e a da história.' },
+      { quem: 'pai', txt: 'Mulher que nunca perdeu o caminho.' },
+      { quem: 'mae', txt: 'Ao contrário de certas pessoas.' },
+    ] },
+    // a placa, a noite, a última reta da etapa
+    { s: 23800, falas: [
+      { quem: 'guria', txt: 'Florianópolis, cem quilômetros.' },
+      { quem: 'pai', txt: 'Cem é nada.' },
+      { quem: 'mae', txt: 'Tu falou que Viamão era nada.' },
+      { quem: 'guri', txt: 'Liga o farol, pai. Já é noite.' },
     ] },
   ],
 }

@@ -38,7 +38,8 @@ HUD amarelo/quase-preto.
    (os marcos grandes moram em `src/world/marcos/`, um arquivo por região, e são
    registrados no `FABRICAS` do props.js); onde elas ficam é o array `cenario`
    da etapa. Regra com `marco: 'id'` vira malha própria, com menos névoa, e
-   pode ter `vivos` (partes que se mexem). Prop só entra n'água com `agua: true`.
+   pode ter `vivos` (partes que se mexem; o `ctx` do `update` traz o `sJogador`, pra
+   coisa que reage a quem chega, como o trem do carvão). Prop só entra n'água com `agua: true`.
    Lago, rio e mar são o array `aguas` da etapa; o trânsito é `frota`, `onda`
    e `contramao` na zona, e as faixas pintadas também (`faixas`: 2 na
    cidade, 3 na orla, 4–5 na freeway; o tracejado é malha, não textura). Prédio tem a fachada em +Z: `fachadaPraPista: true`
