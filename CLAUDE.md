@@ -105,7 +105,10 @@ conversa diferentes.
 | 14 | **ponte pra Florianópolis** | chegada, de noite | Hercílio Luz acesa ao lado |
 
 Dá pra agrupar vários num mesmo "etapa" enquanto o jogo é pequeno; o que não
-pode é perder a ordem nem o caráter de cada um.
+pode é perder a ordem nem o caráter de cada um. Hoje são cinco etapas, e a
+viagem está completa: a 5 (Laguna → Florianópolis, toda de noite) tem o porto
+de Imbituba, o atalho do pai pela Praia do Rosa, o engarrafamento de Palhoça
+e a ponte, e acaba no Centro.
 
 ## A família
 
@@ -218,4 +221,10 @@ src/
   devagar na frente, então dá pra encher a freeway sem ninguém parar. Longe
   (`LONGE_RODAS`/`LONGE_SOMBRA` no traffic.js) as rodas viram uma malha só e a
   sombra some, pra segurar os draw calls. O engarrafamento de verdade é o funil
-  da saída pra Canoas, no fim da etapa 1.
+  da saída pra Canoas, no fim da etapa 1, e o de chegada, em Palhoça (etapa 5).
+- O trilho do HUD é só a etapa atual; a faixa VIAGEM embaixo dele mostra todas
+  as etapas (feitas, a atual enchendo, as que faltam), pra ninguém achar que o
+  fim do trilho é o fim da viagem.
+- A chegada: no fim da última etapa o cartão fica na tela, com um resumo de
+  lembrança (derrapadas, pancadas, rachas — não é placar) e o VIAJAR DE NOVO,
+  que volta pra Porto Alegre de manhã.

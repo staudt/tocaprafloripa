@@ -191,6 +191,10 @@ function montaEtapa(i, s0 = 0) {
   if (import.meta.env?.DEV) Object.assign(window.__jogo, { player, track, etapa, transito })
 }
 
+// o que aconteceu na viagem, pro resumo da chegada (não é placar: é lembrança)
+const viagem = { derrapadas: 0, pancadas: 0, rachas: 0 }
+let chegou = false
+
 /** No fim da etapa: cartão em tela cheia, troca por baixo dele, e segue. */
 function fimDeEtapa() {
   if (trocando) return
@@ -199,13 +203,56 @@ function fimDeEtapa() {
   const proxima = etapaIdx + 1 < ETAPAS.length ? etapaIdx + 1 : null
   cortina.querySelector('.cortina-titulo').textContent = cartao.titulo
   cortina.querySelector('.cortina-sub').textContent = proxima === null
-    ? (cartao.subFinal ?? 'a viagem continua na próxima versão') : cartao.sub
+    ? (cartao.subFinal ?? cartao.sub) : cartao.sub
   cortina.classList.add('on')
+  if (proxima === null) { chegada(); return }
   setTimeout(() => {
-    montaEtapa(proxima ?? 0, 0)
+    montaEtapa(proxima, 0)
     setTimeout(() => { cortina.classList.remove('on'); trocando = false }, 1600)
   }, 1400)
 }
+
+/**
+ * A chegada em Floripa: o cartão fica na tela, com o resumo da viagem e o
+ * botão de ir de novo. O Uno para (a simulação congela por trás do cartão).
+ */
+function chegada() {
+  chegou = true
+  const n = (k, um, varios) => `${k} ${k === 1 ? um : varios}`
+  document.getElementById('cortina-resumo').replaceChildren(
+    document.createTextNode(`PORTO ALEGRE → FLORIANÓPOLIS · ${ETAPAS.length} ETAPAS`),
+    document.createElement('br'),
+    document.createTextNode([
+      n(viagem.derrapadas, 'derrapada', 'derrapadas'),
+      n(viagem.pancadas, 'pancada', 'pancadas'),
+      n(viagem.rachas, 'racha ganho', 'rachas ganhos'),
+    ].join(' · ')),
+  )
+  setTimeout(() => {
+    rodando = false
+    som.mudo(true)
+    cortina.classList.add('final')
+    document.getElementById('cortina-fim').classList.remove('hidden')
+  }, 1300)
+}
+
+/** De volta pro começo: Porto Alegre, de manhã cedo, com a família inteira. */
+function viajaDeNovo() {
+  if (!chegou) return
+  chegou = false
+  viagem.derrapadas = viagem.pancadas = viagem.rachas = 0
+  document.getElementById('cortina-fim').classList.add('hidden')
+  cortina.classList.remove('final')
+  montaEtapa(0, 0)
+  hud.mostra()
+  rodando = true
+  som.mudo(document.hidden)
+  setTimeout(() => { cortina.classList.remove('on'); trocando = false }, 600)
+}
+document.getElementById('cortina-botao')?.addEventListener('click', (e) => {
+  e.currentTarget.blur()
+  viajaDeNovo()
+})
 
 // ---------------------------------------------------------------- pular
 // O botão à direita do trilho (ou o N) leva pro começo do próximo lugar da
@@ -300,6 +347,7 @@ function trataEventos() {
   for (const e of player.eventos) {
     switch (e.tipo) {
       case 'acidente':
+        viagem.pancadas++
         hud.aviso(sorteia(['PANCADA!', 'CATAPIMBA!', 'BAH!', 'EITA, LOCO!']),
           e.forca > 0.7 ? 'que rodada' : '', 'ruim', 1.6)
         dialogo.reage('acidente')
@@ -307,6 +355,7 @@ function trataEventos() {
         break
       case 'recuperou': dialogo.agenda('depoisDoAcidente', 2.2); break
       case 'derrapada':
+        viagem.derrapadas++
         hud.aviso('DERRAPADA!', `${e.t.toFixed(1).replace('.', ',')} s · senta o pé carregado`, 'bom', 1.2)
         dialogo.reage('derrapada')
         break
@@ -318,7 +367,7 @@ function trataEventos() {
         hud.aviso('RACHA!', `${nomeDe(e.carro)} QUER CORRER`, '', 1.6)
         dialogo.reage('corredor')
         break
-      case 'ganhouRacha': hud.aviso('DEIXOU PRA TRÁS!', '', 'bom'); dialogo.reage('ganhouRacha'); break
+      case 'ganhouRacha': viagem.rachas++; hud.aviso('DEIXOU PRA TRÁS!', '', 'bom'); dialogo.reage('ganhouRacha'); break
       case 'perdeuRacha': hud.aviso('PERDEU O RACHA', '', 'ruim'); dialogo.reage('perdeuRacha'); break
       case 'brabo':
         hud.aviso('BRABO NA COLA!', 'senta o pé pra despistar', 'ruim', 1.8)
@@ -447,10 +496,13 @@ function comeca() {
 }
 btn.addEventListener('click', comeca)
 addEventListener('keydown', (e) => {
-  if (!rodando && (e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); comeca() }
+  if (rodando || (e.code !== 'Enter' && e.code !== 'Space')) return
+  e.preventDefault()
+  if (chegou) viajaDeNovo()
+  else comeca()
 })
 
-document.addEventListener('visibilitychange', () => som.mudo(document.hidden))
+document.addEventListener('visibilitychange', () => som.mudo(document.hidden || chegou))
 
 // primeiro quadro desenhado já no menu, pra não abrir numa tela preta
 loop.start()

@@ -1380,6 +1380,164 @@ export const CONVERSAS = {
     ] },
   ],
 
+  // Imbituba e a Praia do Rosa, de noite: o atalho do pai (de novo), a
+  // estradinha que sobe e desce o costão, a lua no mar, surfe, luau e a
+  // baleia fora de época. A mãe já desistiu de brigar e só vai contando.
+  rosa: [
+    { falas: [
+      { quem: 'guri', txt: 'Por que chama Praia do Rosa?' },
+      { quem: 'mae', txt: 'Dizem que é por causa das flores.' },
+      { quem: 'guri', txt: 'Não vi nenhuma.' },
+      { quem: 'pai', txt: 'Tá de noite. Elas tão dormindo.' },
+    ] },
+    { falas: [
+      { quem: 'guria', txt: 'Baleia mora no mar ou na praia?' },
+      { quem: 'mae', txt: 'No mar.' },
+      { quem: 'guria', txt: 'E de noite?' },
+      { quem: 'pai', txt: 'No mar também. Ela não tem casa de veraneio.' },
+    ] },
+    { falas: [
+      { quem: 'guri', txt: 'Pai, tu já surfou?' },
+      { quem: 'pai', txt: 'Uma vez. Em oitenta e oito.' },
+      { quem: 'mae', txt: 'Ficou dois segundos em pé.' },
+      { quem: 'pai', txt: 'Dois e meio.' },
+    ] },
+    { falas: [
+      { quem: 'guria', txt: 'Por que essa estrada sobe e desce tanto?' },
+      { quem: 'pai', txt: 'Ela pula de uma praia pra outra por cima do morro.' },
+      { quem: 'guria', txt: 'Meu estômago também tá pulando.' },
+      { quem: 'mae', txt: 'Abre a janela, filha. Respira o mar.' },
+    ] },
+    { falas: [
+      { quem: 'mae', txt: 'Olha a lua no mar.' },
+      { quem: 'guria', txt: 'Ela tá tomando banho?' },
+      { quem: 'guri', txt: 'Lua não toma banho.' },
+      { quem: 'mae', txt: 'Por isso que ela é toda manchada.' },
+    ] },
+    { falas: [
+      { quem: 'vo', txt: 'Alô? Onde é que vocês tão?' },
+      { quem: 'mae', txt: 'Na Praia do Rosa, mãe.' },
+      { quem: 'vo', txt: 'Mas isso nem é caminho!' },
+      { quem: 'pai', txt: 'É o caminho bonito, vó.' },
+    ] },
+    { falas: [
+      { quem: 'guri', txt: 'Uma Kombi com seis pranchas em cima!' },
+      { quem: 'pai', txt: 'Surfista não vai pra praia. Se muda.' },
+      { quem: 'mae', txt: 'Com Kombi e tudo.' },
+    ] },
+    { falas: [
+      { quem: 'radio', txt: 'Mar pra amanhã: ondas de um metro e meio.' },
+      { quem: 'guri', txt: 'Isso é grande?' },
+      { quem: 'pai', txt: 'Pra mim, é o Himalaia.' },
+    ] },
+    { falas: [
+      { quem: 'guria', txt: 'Tem gente com lanterna na cabeça na praia.' },
+      { quem: 'mae', txt: 'Tão pescando de noite.' },
+      { quem: 'guri', txt: 'O peixe vem na luz?' },
+      { quem: 'pai', txt: 'Vem. Igual tu na geladeira.' },
+    ] },
+  ],
+
+  // Palhoça: o engarrafamento da chegada, placa gaúcha pra todo lado, o
+  // Cambirela escuro em cima e a pressa de quem já sente o cheiro da praia.
+  // Ninguém briga: estão todos cansados demais e felizes demais.
+  palhoca: [
+    { falas: [
+      { quem: 'guri', txt: 'Pai, todo mundo aqui tá indo pra Floripa?' },
+      { quem: 'pai', txt: 'E todo mundo de Floripa tá voltando pra casa.' },
+      { quem: 'guri', txt: 'Então ninguém chega.' },
+      { quem: 'mae', txt: 'Chega. Devagarinho.' },
+    ] },
+    { falas: [
+      { quem: 'guria', txt: 'O carro da frente tem prancha, bicicleta e cadeira.' },
+      { quem: 'mae', txt: 'Ele trouxe a casa junto.' },
+      { quem: 'guri', txt: 'Igual a gente.' },
+    ] },
+    { falas: [
+      { quem: 'pai', txt: 'Olha ali: placa de Porto Alegre.' },
+      { quem: 'guri', txt: 'E aquela. E aquela. E aquela também.' },
+      { quem: 'mae', txt: 'Floripa em janeiro é bairro de Porto Alegre.' },
+    ] },
+    { falas: [
+      { quem: 'guri', txt: 'Pai, o acostamento tá vazio.' },
+      { quem: 'pai', txt: 'Acostamento é pra emergência.' },
+      { quem: 'guria', txt: 'Eu tô com emergência de banheiro.' },
+      { quem: 'mae', txt: 'Segura, filha. Falta pouquinho.' },
+    ] },
+    { falas: [
+      { quem: 'radio', txt: 'Trânsito lento na BR-101 em Palhoça, sentido Ilha.' },
+      { quem: 'pai', txt: 'Jura? Nem tinha reparado.' },
+    ] },
+    { falas: [
+      { quem: 'guria', txt: 'Mãe, conta até a gente andar.' },
+      { quem: 'mae', txt: 'Um, dois, três...' },
+      { quem: 'guria', txt: 'Andou!' },
+      { quem: 'guri', txt: 'Parou.' },
+    ] },
+    { falas: [
+      { quem: 'guri', txt: 'Ostra é o bicho que tem pérola?' },
+      { quem: 'mae', txt: 'Algumas têm.' },
+      { quem: 'guri', txt: 'Então a gente vai jantar pérola?' },
+      { quem: 'pai', txt: 'Pelo preço da ostra, vai.' },
+    ] },
+    { falas: [
+      { quem: 'guria', txt: 'O Uno tá cansado?' },
+      { quem: 'pai', txt: 'O Uno tá ótimo.' },
+      { quem: 'guri', txt: 'Ele faz barulho de vó subindo escada.' },
+    ] },
+  ],
+
+  // A Ilha, de noite: a ponte, a Hercílio Luz acesa, manezinho, vento sul e
+  // a casa da vó logo ali. O cansaço virou alegria de chegada.
+  ilha: [
+    { falas: [
+      { quem: 'guri', txt: 'Floripa tem quantas praias?' },
+      { quem: 'mae', txt: 'Umas quarenta.' },
+      { quem: 'guri', txt: 'Dá pra ir em todas amanhã?' },
+      { quem: 'pai', txt: 'Amanhã a gente vai em uma. E dorme na areia.' },
+    ] },
+    { falas: [
+      { quem: 'guria', txt: 'Por que chama Ilha da Magia?' },
+      { quem: 'mae', txt: 'Tem lenda de bruxa aqui.' },
+      { quem: 'pai', txt: 'Mágica mesmo é achar vaga na praia.' },
+    ] },
+    { falas: [
+      { quem: 'guri', txt: 'O que é manezinho?' },
+      { quem: 'mae', txt: 'Quem nasce na Ilha.' },
+      { quem: 'guri', txt: 'E quem nasce em Porto Alegre?' },
+      { quem: 'pai', txt: 'Porto-alegrense. Não ganhou apelido.' },
+      { quem: 'guria', txt: 'Eu quero ser manezinha.' },
+    ] },
+    { falas: [
+      { quem: 'radio', txt: 'Previsão pra amanhã: sol, praia cheia e vento sul.' },
+      { quem: 'pai', txt: 'Vento sul? Alguém trouxe casaco?' },
+      { quem: 'mae', txt: 'Tu disse que era verão.' },
+    ] },
+    { falas: [
+      { quem: 'guri', txt: 'A Hercílio Luz ficou fechada quanto tempo?' },
+      { quem: 'mae', txt: 'Quase trinta anos, em obra.' },
+      { quem: 'guri', txt: 'Mais que a obra de Canoas?' },
+      { quem: 'pai', txt: 'Empate técnico.' },
+    ] },
+    { falas: [
+      { quem: 'guria', txt: 'Já posso botar o biquíni?' },
+      { quem: 'mae', txt: 'São dez da noite, filha.' },
+      { quem: 'guria', txt: 'Eu durmo de biquíni.' },
+    ] },
+    { falas: [
+      { quem: 'guri', txt: 'Pai, onde é a casa da vó?' },
+      { quem: 'pai', txt: 'Logo ali.' },
+      { quem: 'mae', txt: 'Liga o mapa.' },
+      { quem: 'pai', txt: 'Mapa é pra quem não tem...' },
+      { quem: 'mae', txt: 'Liga. O. Mapa.' },
+    ] },
+    { falas: [
+      { quem: 'vo', txt: 'Chegaram na Ilha? Cuidado com a ponte!' },
+      { quem: 'pai', txt: 'Já passamos, vó.' },
+      { quem: 'vo', txt: 'Então cuidado na volta.' },
+    ] },
+  ],
+
   // Chuva, em qualquer trecho. O pai desacelera e nega, o vidro embaça, os
   // guris inventam brincadeira. Mantenha o clima aconchegante, não ameaçador.
   chuva: [
@@ -2101,6 +2259,140 @@ export const ROTEIRO = {
       { quem: 'pai', txt: 'Cem é nada.' },
       { quem: 'mae', txt: 'Tu falou que Viamão era nada.' },
       { quem: 'guri', txt: 'Liga o farol, pai. Já é noite.' },
+    ] },
+  ],
+
+  'laguna-floripa': [
+    // a última etapa: o pai jura que não tem mais atalho
+    { s: 60, falas: [
+      { quem: 'guria', txt: 'É a última? A última mesmo?' },
+      { quem: 'pai', txt: 'A última. Cem quilômetros e é Floripa.' },
+      { quem: 'mae', txt: 'Cem quilômetros sem atalho.' },
+      { quem: 'pai', txt: 'Sem atalho. Palavra de gaúcho.' },
+    ] },
+    // o porto de Imbituba aceso
+    { s: 2350, falas: [
+      { quem: 'guri', txt: 'Olha os guindastes acesos lá no mar!' },
+      { quem: 'mae', txt: 'O porto de Imbituba. Navio de contêiner.' },
+      { quem: 'guria', txt: 'Cabe o Uno num contêiner?' },
+      { quem: 'pai', txt: 'Cabe o Uno e a casa da vó.' },
+    ] },
+    // a placa da Praia do Rosa: e lá vai ele
+    { s: 3450, falas: [
+      { quem: 'pai', txt: 'Praia do Rosa é logo ali. Cinco minutinhos.' },
+      { quem: 'mae', txt: 'Não.' },
+      { quem: 'pai', txt: 'É pra mostrar o mar de noite.' },
+      { quem: 'mae', txt: 'Tu deu palavra de gaúcho!' },
+      { quem: 'pai', txt: 'Isso não é atalho. É passeio.' },
+    ] },
+    // a estradinha
+    { s: 4250, falas: [
+      { quem: 'guri', txt: 'A estrada encolheu.' },
+      { quem: 'mae', txt: 'Igual a minha paciência.' },
+    ] },
+    // o primeiro costão
+    { s: 4650, falas: [
+      { quem: 'guria', txt: 'Mãe, aquele morro entrou no mar!' },
+      { quem: 'mae', txt: 'É o costão. Separa uma praia da outra.' },
+      { quem: 'guri', txt: 'Igual a mala aqui no banco de trás.' },
+    ] },
+    // o luau
+    { s: 5700, falas: [
+      { quem: 'guri', txt: 'Tem uma fogueira na praia!' },
+      { quem: 'pai', txt: 'É um luau. O pessoal canta e toca violão.' },
+      { quem: 'guria', txt: 'A gente pode ir?' },
+      { quem: 'mae', txt: 'A vó tá esperando, filha.' },
+      { quem: 'guria', txt: 'A vó pode vir junto.' },
+    ] },
+    // a baleia, fora de época
+    { s: 6500, falas: [
+      { quem: 'guria', txt: 'MÃE! UMA BALEIA! COM UM FILHOTE!' },
+      { quem: 'mae', txt: 'Baleia-franca? Mas ela só vem no inverno!' },
+      { quem: 'guri', txt: 'Essa não leu a placa.' },
+      { quem: 'pai', txt: 'Tá vendo? Valeu o atalho.' },
+      { quem: 'mae', txt: 'Passeio.' },
+    ] },
+    // Garopaba
+    { s: 8150, falas: [
+      { quem: 'guri', txt: 'Aqui todo carro tem prancha em cima.' },
+      { quem: 'pai', txt: 'O nosso tem mala.' },
+      { quem: 'guria', txt: 'E uma família.' },
+    ] },
+    // de volta pra BR
+    { s: 9600, falas: [
+      { quem: 'mae', txt: 'Voltamos pra BR. Quanto tempo de passeio?' },
+      { quem: 'pai', txt: 'Uns quarenta minutos.' },
+      { quem: 'mae', txt: 'Cinco minutinhos, ele disse.' },
+    ] },
+    // a serra, no escuro: bate o sono
+    { s: 10600, falas: [
+      { quem: 'guria', txt: 'Tô com sono.' },
+      { quem: 'mae', txt: 'Dorme, filha. Quando tu acordar, é Floripa.' },
+      { quem: 'guria', txt: 'Promete?' },
+      { quem: 'pai', txt: 'Prometo.' },
+      { quem: 'guri', txt: 'Ele prometeu em Viamão também.' },
+    ] },
+    // o Cambirela
+    { s: 13600, falas: [
+      { quem: 'guri', txt: 'Que morrão escuro é aquele?' },
+      { quem: 'mae', txt: 'O Cambirela. Tem gente que sobe lá de madrugada.' },
+      { quem: 'guri', txt: 'Pra quê?' },
+      { quem: 'pai', txt: 'Pra ver o sol nascer em cima de Floripa.' },
+    ] },
+    // a fila
+    { s: 14800, falas: [
+      { quem: 'pai', txt: 'Que fila é essa?' },
+      { quem: 'mae', txt: 'Todo mundo chegando junto.' },
+      { quem: 'guri', txt: 'Metade é gaúcho.' },
+      { quem: 'pai', txt: 'E a outra metade?' },
+      { quem: 'guri', txt: 'Também é gaúcho.' },
+    ] },
+    { s: 16000, falas: [
+      { quem: 'guria', txt: 'A gente parou na Ilha?' },
+      { quem: 'mae', txt: 'Ainda não. Isso é Palhoça.' },
+      { quem: 'guria', txt: 'Palhoça é onde a gente para?' },
+      { quem: 'pai', txt: 'Pelo jeito, é.' },
+    ] },
+    // a placa da Ilha: dessa vez ele segue
+    { s: 17000, falas: [
+      { quem: 'pai', txt: 'Florianópolis, à direita. Seguindo a placa!' },
+      { quem: 'mae', txt: 'Olha só. Seguiu a placa.' },
+      { quem: 'pai', txt: 'Eu sempre sigo a placa.' },
+      { quem: 'guri', txt: 'Viamão.' },
+      { quem: 'guria', txt: 'Viamão!' },
+    ] },
+    // a Hercílio Luz aparecendo, acesa
+    { s: 18500, falas: [
+      { quem: 'guri', txt: 'Olha aquela ponte acesa do lado!' },
+      { quem: 'mae', txt: 'A Hercílio Luz. O cartão-postal de Floripa.' },
+      { quem: 'guria', txt: 'Parece um colar!' },
+      { quem: 'pai', txt: 'Um colar de cem anos.' },
+    ] },
+    // em cima da ponte
+    { s: 19450, falas: [
+      { quem: 'guria', txt: 'A gente tá em cima do mar!' },
+      { quem: 'mae', txt: 'Da baía. Lá na frente é a Ilha.' },
+      { quem: 'guri', txt: 'Então a gente tá chegando de verdade?' },
+      { quem: 'pai', txt: 'De verdade, filho.' },
+    ] },
+    // a Ilha
+    { s: 20450, falas: [
+      { quem: 'mae', txt: 'Florianópolis.' },
+      { quem: 'guria', txt: 'CHEGAMOS!' },
+      { quem: 'guri', txt: 'CHEGAMOS! CHEGAMOS!' },
+      { quem: 'pai', txt: 'Eu não disse? Toca pra Floripa!' },
+    ] },
+    { s: 21000, falas: [
+      { quem: 'vo', txt: 'Chegaram? A janta tá no forno desde as seis!' },
+      { quem: 'mae', txt: 'Chegamos, mãe! Tamo na Ilha.' },
+      { quem: 'vo', txt: 'Graças a Deus. Teu marido se perdeu?' },
+      { quem: 'mae', txt: 'Só um pouquinho.' },
+    ] },
+    // a última palavra
+    { s: 21600, falas: [
+      { quem: 'pai', txt: 'Viu? Nem me perdi.' },
+      { quem: 'mae', txt: 'Viamão.' },
+      { quem: 'pai', txt: 'Viamão foi turismo.' },
     ] },
   ],
 }

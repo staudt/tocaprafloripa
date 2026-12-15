@@ -16,7 +16,7 @@
 
       <!-- topo esquerda: etapa -->
       <div class="hud-etapa panel skew">
-        <div class="etapa-linha1">ETAPA <b id="etapa-num">1</b><span class="de">/5</span></div>
+        <div class="etapa-linha1">ETAPA <b id="etapa-num">1</b><span class="de" id="etapa-de">/5</span></div>
         <div class="etapa-linha2" id="etapa-nome">PORTO ALEGRE → VIAMÃO</div>
       </div>
 
@@ -27,6 +27,8 @@
           <div class="rota-dots" id="rota-dots"></div>
         </div>
         <div class="rota-labels" id="rota-labels"></div>
+        <!-- a viagem inteira, etapa por etapa: a barra de cima é só a etapa atual -->
+        <div class="rota-viagem" id="rota-viagem"></div>
         <!-- pula pro começo do próximo lugar (ou da próxima etapa) -->
         <button class="rota-pula" id="rota-pula" tabindex="-1" title="pular pro próximo lugar (N)">
           <span class="rota-pula-seta">▶▶</span><span class="rota-pula-nome" id="rota-pula-nome"></span>
@@ -70,6 +72,11 @@
     <div id="cortina" class="cortina">
       <div class="cortina-titulo"></div>
       <div class="cortina-sub"></div>
+      <!-- só na chegada: o resumo da viagem e o botão de ir de novo -->
+      <div class="cortina-fim hidden" id="cortina-fim">
+        <div class="cortina-resumo" id="cortina-resumo"></div>
+        <button class="cortina-botao" id="cortina-botao" tabindex="-1">VIAJAR DE NOVO</button>
+      </div>
     </div>
 
     <!-- ================= DEBUG ================= -->

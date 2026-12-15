@@ -1,4 +1,5 @@
 import { DS } from '../world/track.js'
+import { ETAPAS } from '../world/stages/index.js'
 
 /** HUD em DOM/CSS por cima do canvas — nada disso custa draw call. */
 
@@ -26,8 +27,12 @@ export class Hud {
     this.elEtapaNome.textContent = etapa.nome
     const num = document.getElementById('etapa-num')
     if (num) num.textContent = String(indice + 1)
+    const de = document.getElementById('etapa-de')
+    if (de) de.textContent = '/' + ETAPAS.length
+    this.indice = indice
     this._montaSegmentos()
     this._montaRota()
+    this._montaViagem()
     this._preparaMapa()
 
     this._velMostrada = 0
@@ -111,6 +116,38 @@ export class Hud {
       labels.appendChild(l)
       this.dots.push(d); this.labels.push(l)
     }
+  }
+
+  /**
+   * A viagem inteira embaixo do trilho: um gomo por etapa, as feitas cheias,
+   * a atual enchendo junto com o trilho e as que faltam apagadas — pra
+   * ninguém achar que o fim do trilho é o fim da viagem.
+   */
+  _montaViagem() {
+    const el = document.getElementById('rota-viagem')
+    this.elViagemFill = null
+    if (!el) return
+    el.replaceChildren()
+    const rot = document.createElement('span')
+    rot.className = 'rota-viagem-rotulo'
+    rot.textContent = 'VIAGEM'
+    el.appendChild(rot)
+    ETAPAS.forEach((e, i) => {
+      const g = document.createElement('div')
+      g.className = 'rota-etapa' + (i < this.indice ? ' feita' : i === this.indice ? ' atual' : '')
+      g.title = e.nome
+      const barra = document.createElement('div')
+      barra.className = 'rota-etapa-barra'
+      const fill = document.createElement('div')
+      fill.className = 'rota-etapa-fill'
+      barra.appendChild(fill)
+      const nome = document.createElement('div')
+      nome.className = 'rota-etapa-nome'
+      nome.textContent = e.nomeCurto ?? e.nome
+      g.append(barra, nome)
+      el.appendChild(g)
+      if (i === this.indice) this.elViagemFill = fill
+    })
   }
 
   /** desenha a linha da pista inteira uma vez só, em coordenadas de tela */
@@ -226,7 +263,8 @@ export class Hud {
 
     // o botão de pular diz pra onde vai
     const prox = this.etapa.marcos.find((m) => m.s > player.s + PULA_FOLGA)
-    const nomeProx = prox ? prox.nome : 'PRÓXIMA ETAPA'
+    const ultima = this.indice === ETAPAS.length - 1
+    const nomeProx = prox ? prox.nome : ultima ? 'CHEGADA' : 'PRÓXIMA ETAPA'
     if (nomeProx !== this._nomeProx) {
       this._nomeProx = nomeProx
       const el = document.getElementById('rota-pula-nome')
@@ -235,6 +273,7 @@ export class Hud {
 
     const prog = Math.min(1, player.s / this.track.comprimento)
     this.elRotaFill.style.width = `${prog * 100}%`
+    if (this.elViagemFill) this.elViagemFill.style.width = `${prog * 100}%`
     const marcos = this.etapa.marcos
     let ativo = 0
     for (let i = 0; i < marcos.length; i++) if (player.s >= marcos[i].s) ativo = i

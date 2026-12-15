@@ -94,6 +94,38 @@ html, body {
 .rota-label:last-child { transform: translateX(-88%); }
 .rota-label.ativo { color: var(--amarelo); }
 
+/* a viagem inteira: um gomo por etapa, a atual enchendo junto com o trilho */
+.rota-viagem {
+  display: flex; align-items: flex-start; gap: 5px;
+  margin-top: 6px; padding-top: 7px;
+  border-top: 1px solid rgba(255,255,255,.1);
+}
+.rota-viagem-rotulo {
+  flex: 0 0 auto; font-size: 8px; letter-spacing: .14em; line-height: 5px;
+  color: rgba(255,246,239,.4); margin-right: 3px;
+}
+.rota-etapa { flex: 1 1 0; min-width: 0; }
+.rota-etapa-barra {
+  position: relative; height: 5px; border-radius: 3px; overflow: hidden;
+  background: rgba(255,255,255,.12);
+}
+.rota-etapa-fill {
+  position: absolute; left: 0; top: 0; bottom: 0; width: 0%;
+  background: var(--amarelo); border-radius: 3px;
+}
+.rota-etapa.feita .rota-etapa-fill { width: 100%; background: rgba(255,210,30,.55); }
+.rota-etapa.atual .rota-etapa-barra { background: rgba(255,255,255,.26); }
+.rota-etapa.atual .rota-etapa-fill { box-shadow: 0 0 8px rgba(255,210,30,.7); }
+.rota-etapa-nome {
+  margin-top: 4px; font-size: 8px; letter-spacing: .04em; line-height: 1;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center;
+  color: rgba(255,246,239,.38);
+}
+.rota-etapa.feita .rota-etapa-nome { color: rgba(255,210,30,.6); }
+.rota-etapa.atual .rota-etapa-nome { color: var(--amarelo); }
+/* o destino tem bandeirinha */
+.rota-etapa:last-child .rota-etapa-nome::after { content: ' ⚑'; }
+
 /* botão de pular, colado na direita do trilho */
 .rota-pula {
   position: absolute; left: calc(100% + 10px); top: 50%; transform: translateY(-50%);
@@ -424,3 +456,19 @@ html, body {
   margin-top: 8px; font-size: 18px; letter-spacing: .3em; text-transform: uppercase;
   color: var(--amarelo);
 }
+/* a chegada: o cartão fica, com o resumo e o botão */
+.cortina.final { pointer-events: auto; }
+.cortina-fim { margin-top: 34px; display: flex; flex-direction: column; align-items: center; gap: 22px; }
+.cortina-resumo {
+  font-family: "Nunito", system-ui, sans-serif; font-weight: 700; font-size: 14px;
+  letter-spacing: .08em; color: rgba(255,246,239,.7); text-align: center; line-height: 1.7;
+}
+.cortina-botao {
+  pointer-events: auto; cursor: pointer;
+  padding: 14px 34px; border-radius: 4px;
+  border: 2px solid rgba(255,210,30,.7); background: rgba(40,24,48,.85);
+  font-family: inherit; font-size: 18px; letter-spacing: .12em; color: var(--amarelo);
+  box-shadow: 0 6px 0 rgba(0,0,0,.4);
+  transition: transform .08s ease, background .15s ease;
+}
+.cortina-botao:hover { background: rgba(70,40,80,.95); transform: scale(1.05); }

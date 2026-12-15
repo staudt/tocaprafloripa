@@ -22,6 +22,9 @@ import {
   torrePedra, morroFarol, ilhaLobos, baloes,
 } from './marcos/litoral.js'
 import { serraGeral, termeletrica, tremCarvao, ponteAnita, botos, sambaqui } from './marcos/sulsc.js'
+import {
+  portoImbituba, costao, baleia, luau, cambirela, morroDaCruz, ponteBaia, hercilioLuz,
+} from './marcos/floripa.js'
 
 /**
  * Catálogo de props do cenário (prédios, monumentos, mobiliário de estrada,
@@ -788,6 +791,7 @@ const FABRICAS = {
   tunel, plataformaPesca, guarita, guardaSois, duna, quiosque, casaVeraneio, barco,
   torrePedra, morroFarol, ilhaLobos, baloes,
   serraGeral, termeletrica, tremCarvao, ponteAnita, botos, sambaqui,
+  portoImbituba, costao, baleia, luau, cambirela, morroDaCruz, ponteBaia, hercilioLuz,
 }
 
 /** Troca Math.random pelo `rand` durante a fábrica (o geo.js sorteia a variação de cor com ele). */
@@ -827,4 +831,5 @@ export const ALTURA_PROP = {
   tunel: 95, plataformaPesca: 13, guarita: 8.4, guardaSois: 2.9, duna: 10, quiosque: 4.7, casaVeraneio: 8,
   barco: 4.2, torrePedra: 66, morroFarol: 77, ilhaLobos: 9, baloes: 160,
   serraGeral: 320, termeletrica: 160, tremCarvao: 5, ponteAnita: 70, botos: 3, sambaqui: 12,
+  portoImbituba: 85, costao: 36, baleia: 8, luau: 2.5, cambirela: 380, morroDaCruz: 72, ponteBaia: 10, hercilioLuz: 84,
 }
