@@ -222,7 +222,11 @@ export class Cameras {
     // o nariz, puxado pra direção em que o carro anda (de ré, só o nariz)
     const psi = player.psi ?? 0
     let alvoPsi = psi
-    if ((player.vf ?? player.v) > 3) {
+    if (player.rodopio && player.rodopio.fase !== 'volta') {
+      // rodando sem controle a câmera não gira junto (enjoava): segue pra
+      // onde o carro escorrega e, devagar, fica onde está
+      alvoPsi = (player.vs ?? 0) > 3 ? Math.atan2(player.vx ?? 0, player.vs) : this.psiCam
+    } else if ((player.vf ?? player.v) > 3) {
       const anda = Math.atan2(player.vx ?? 0, player.vs ?? player.v)
       alvoPsi = psi + embrulha(anda - psi) * CAM.seguirMovimento
     }

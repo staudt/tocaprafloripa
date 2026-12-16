@@ -227,12 +227,15 @@ for (const sub of [0.05, -0.05]) {
 
 console.log('\n=== ACIDENTE ===')
 {
+  // o giro e a velocidade vêm do impulso (impacto.js; ver dev/batida.mjs):
+  // aqui, uma pancada na quina que deixa o Uno girando a 4 rad/s
   const p = new Player(plana); embala(p)
   const v0 = p.kmh
-  p.acidente(0.9, 1)
-  let t = 0, alt = 0
-  while (p.rodopio && t < 5) { p.update(dt, ACEL); t += dt; alt = Math.max(alt, p.altura) }
-  console.log(`batida forte a ${v0.toFixed(0)}: rodou ${t.toFixed(2)} s, pulou ${alt.toFixed(2)} m, saiu a ${p.kmh.toFixed(0)} km/h`)
+  p.mudaVel(p.vs * 0.75, p.vx); p.r = 4
+  p.acidente(0.9, 'teste')
+  let t = 0, alt = 0, giro = 0
+  while (p.rodopio && t < 12) { p.update(dt, t > 1 ? ACEL : { ...ACEL, throttle: 0 }); t += dt; alt = Math.max(alt, p.altura); giro += Math.abs(p.r) * dt }
+  console.log(`batida forte a ${v0.toFixed(0)}: girou ${grau(giro)} em ${t.toFixed(2)} s sem controle (acelerando depois de 1 s), sacolejou ${alt.toFixed(2)} m, saiu a ${p.kmh.toFixed(0)} km/h apontado ${grau(p.psi)}`)
   let t100 = 0; while (p.kmh < 100 && t100 < 30) { p.update(dt, { ...ACEL, steer: pilotoAutomatico(p, 0) }); t100 += dt }
   console.log(`  volta a 100 em ${t100.toFixed(1)} s`)
 }

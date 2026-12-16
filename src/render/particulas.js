@@ -250,7 +250,7 @@ export class MarcasDePneu {
   risca(rodas, dirX, dirZ, forca) {
     for (const r of rodas) {
       const ant = this.ultimo[r.idx]
-      // roda no ar (pulo, capotada) não risca nada — e a fita recomeça onde
+      // roda no ar (o sacolejo da pancada) não risca nada — e a fita recomeça onde
       // ela tocar o chão de novo, sem ponte entre um ponto e outro
       if (forca <= 0.02 || r.noAr) { this.ultimo[r.idx] = null; continue }
       if (!ant) { this.ultimo[r.idx] = r.pos.clone(); continue }
@@ -430,7 +430,7 @@ export class FumacaDePneu {
     // ---------------- marcas no chão ----------------
     // borracha só pega no asfalto; na terra o que fica é poeira
     const riscando = naTerra ? 0 : Math.max(derrapa, this.chama > 0 ? 0.9 : 0)
-    // A matriz do carro leva o pulo e a capotada do acidente: a roda que
+    // A matriz do carro leva o sacolejo da pancada: a roda que
     // subiu não encosta no chão. Quem encosta risca colado no asfalto (o chão
     // embaixo dela, pela ladeira da pista), não na altura em que o desenho
     // pôs a roda.

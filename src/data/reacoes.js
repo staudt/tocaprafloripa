@@ -123,7 +123,7 @@ export const REACOES = {
     ] },
   ],
 
-  // Capotou, rodopiou, pulou. O susto vem primeiro.
+  // Pancada: rodou, atravessou, escorregou de lado. O susto vem primeiro.
   acidente: [
     { falas: [
       { quem: 'mae', txt: 'AAAAI! SEGURA!' },
@@ -147,8 +147,8 @@ export const REACOES = {
       { quem: 'guri', txt: 'Meu também! Foi o melhor!' },
     ] },
     { falas: [
-      { quem: 'guri', txt: 'O Uno VOOU, pai! VOOU!' },
-      { quem: 'pai', txt: 'Ele tem asa escondida.' },
+      { quem: 'guri', txt: 'A gente andou DE LADO, pai! De lado!' },
+      { quem: 'pai', txt: 'Tração lateral. Coisa de carro italiano.' },
     ] },
     { falas: [
       { quem: 'pai', txt: 'SEGURA TODO MUNDO!' },

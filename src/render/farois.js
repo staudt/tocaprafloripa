@@ -2,7 +2,7 @@
  * Faróis do Uno.
  *
  * Duas luzes de verdade (SpotLight) presas na carroceria, uma em cada lente:
- * o facho vira junto com o carro (derrapando, rodando, capotando) e acende o
+ * o facho vira junto com o carro (derrapando, rodando) e acende o
  * asfalto, o guard-rail e a traseira de quem vai na frente. E a lente
  * brilha, pra quem olha o Uno de frente (câmera de cinema).
  *

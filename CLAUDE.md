@@ -9,8 +9,8 @@ código, identificadores, comentários e interface.
 
 É uma viagem gostosa e engraçada com pegada de fliperama (Cruis'n USA).
 **Não tem como perder**: sem posição, sem volta, sem cronômetro. Mas tem
-desafio: entrar na traseira de alguém rápido demais faz o Uno rodar e perder
-quase tudo, motorista que você fechou ou bateu fica brabo e vem atrás, e tem
+desafio: entrar na traseira de alguém rápido demais (ou pegar a quina dele)
+joga o Uno atravessado e come a embalagem, motorista que você fechou ou bateu fica brabo e vem atrás, e tem
 quem queira apostar racha. Tudo isso só custa tempo — o carro se recupera
 sozinho. A graça está em dirigir rápido, derrapar, ver as cidades passando e
 ouvir a família conversando (e reagindo ao que acontece).
@@ -81,6 +81,10 @@ Não dá pra julgar este jogo lendo o código. Sempre:
   ré, contramão, guard-rail, ladeira, acidente e a etapa 1 no piloto automático.
   Mexeu na derrapada? `node dev/saida-derrapada.mjs` mede a saída: chicote pro
   outro lado, derrapada nova do lado oposto e tempo pra assentar.
+  Mexeu na batida? `node dev/batida.mjs` entra na traseira de cada carro, do
+  meio até a quina, e diz quanto cada um gira e escorrega, quanto tempo o Uno
+  fica sem controle e pra onde aponta quando volta; mais guard-rail e a volta
+  pro rumo acelerando.
 - Mexeu numa música? `node dev/musicas.mjs` confere se cada compasso fecha a
   conta, e `dev/radio.html` é a jukebox (cala voz por voz; `window.grava(id)`
   devolve o WAV pra ouvir fora). `?radio=2` abre o jogo na segunda estação,
@@ -195,10 +199,18 @@ src/
   (`player.mudaVel(vs, vx)`), nunca direto em `vf`/`vl`.
 - Farol é luz de verdade (dois SpotLights presos no Uno), com a fonte acima do
   capô: na altura da lente ela bate rasante e não acende o asfalto.
-- Batida: raspão empurra; traseira com mais de `batidaForte` de diferença é
-  acidente — o Uno roda (uma ou duas voltas, às vezes pula e capota) e se
-  recupera sozinho. O que acontece vira `player.evento(tipo)`, e o main
-  distribui pro letreiro do HUD, falas e som.
+- Batida é física de corpo rígido (`src/entities/impacto.js`): chegou rápido
+  (`pancada`), os dois trocam um impulso no ponto onde as latarias se tocam,
+  com a massa de cada um (`MASSA`, em Unos). No meio só freia; na quina, os
+  dois saem girando pro lado que a física manda. Guard-rail e poste são o
+  mesmo impulso contra o que não se mexe. Acima de `batidaForte` (ou girando
+  mais que `giroPerde`) o Uno perde o controle (`rodopio`) e quem manda é o
+  pneu escorregando (`forcasDeslize`) — sem capotar, sem pulo, sem volta de
+  enfeite; o outro carro faz o mesmo (`batida` no traffic.js) e depois
+  endireita. Acelerando de novo, o pai traz o Uno pro rumo da viagem (fase
+  `volta`); parado atravessado, freio ou volante devolvem o carro. Raspão e
+  encostão devagar continuam empurrando. O que acontece vira
+  `player.evento(tipo)`, e o main distribui pro letreiro do HUD, falas e som.
 - O velocímetro mente de propósito (`escalaVel`): o mundo anda ~30% mais
   rápido que o número. 0–100 é ligeiro; de 100 a 140 é sentar o pé e esperar
   (uns 30 s). 140 é o topo honesto de um Uno.

@@ -404,7 +404,7 @@ function trataEventos() {
       case 'acidente':
         viagem.pancadas++
         hud.aviso(sorteia(['PANCADA!', 'CATAPIMBA!', 'BAH!', 'EITA, LOCO!']),
-          e.forca > 0.7 ? 'que rodada' : '', 'ruim', 1.6)
+          e.giro > 3 ? 'que rodada' : '', 'ruim', 1.6)
         dialogo.reage('acidente')
         estouro(e.forca)
         break
@@ -498,17 +498,15 @@ function render(dt, alfa) {
   // o rumo do Uno é de verdade (pode estar de lado, de ré, na contramão):
   // a pista só dá a base. A ladeira vale pela direção em que ele aponta.
   const ang = anguloDoRumo(_fr.rumo) - v.guinada
-  // capotando, o carro precisa subir meia largura pra não afundar no chão
-  const ergue = Math.abs(Math.sin(v.capota)) * 0.8
   uno.position.set(
     _fr.x + _fr.rightX * v.x,
-    _fr.y + v.altura + ergue,
+    _fr.y + v.altura,
     _fr.z + _fr.rightZ * v.x,
   )
   uno.rotation.set(
     -Math.atan(_fr.subida * Math.cos(v.guinada)) + v.arfagem,
-    ang - v.giro,
-    v.rolagem + v.capota - Math.atan(_fr.subida * Math.sin(v.guinada)),
+    ang,
+    v.rolagem - Math.atan(_fr.subida * Math.sin(v.guinada)),
   )
   animaRodas(uno, v.rodaAng, v.rodaEsterco)
   transito.desenha(rodando ? alfa : 1)
