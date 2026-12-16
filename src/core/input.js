@@ -15,6 +15,7 @@ const KEYS = {
   boost: ['ShiftLeft', 'ShiftRight'],
   mao:   ['Space', 'KeyZ', 'KeyK', 'ControlLeft'],
   camera: ['KeyC'],
+  radio: ['KeyR'],
 }
 
 export class Input {
@@ -28,12 +29,14 @@ export class Input {
     this.onDebugToggle = null
     this.onCamera = null
     this.onPula = null
+    this.onRadio = null
     // rodinha: acumulado de eventos. Quem usa consome e ZERA (as câmeras
     // fazem isso), senão o mesmo giro valeria em todo quadro.
     this.rodinha = 0
     this.mouse = { x: 0, y: 0 }     // -1..1 na janela, 0 = meio
     this._touch = { steer: 0, acel: false, freio: false, mao: false }
     this._padCam = false
+    this._padRadio = false
 
     this._kd = (e) => {
       if (e.code === 'F3') { e.preventDefault(); this.onDebugToggle?.(); return }
@@ -42,6 +45,7 @@ export class Input {
       if (!this.down.has(e.code)) {
         if (e.code === 'KeyC') this.onCamera?.(null)
         if (e.code === 'KeyN') this.onPula?.()
+        if (e.code === 'KeyR') this.onRadio?.()
         const d = /^Digit([1-4])$/.exec(e.code)
         if (d) this.onCamera?.(Number(d[1]) - 1)
       }
@@ -129,6 +133,9 @@ export class Input {
       const cam = !!p.buttons[3]?.pressed
       if (cam && !this._padCam) this.onCamera?.(null)
       this._padCam = cam
+      const radio = !!p.buttons[2]?.pressed
+      if (radio && !this._padRadio) this.onRadio?.()
+      this._padRadio = radio
       break
     }
 

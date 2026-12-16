@@ -19,6 +19,7 @@ import { Particulas, FumacaDePneu, MarcasDePneu } from './render/particulas.js'
 import { Hud, PULA_FOLGA } from './ui/hud.js'
 import { Dialogo, Marcos, FalasDeFora } from './ui/dialogue.js'
 import { Som } from './audio/engine.js'
+import { ESTACOES } from './data/musicas.js'
 
 // ---------------------------------------------------------------- parâmetros de URL
 const params = new URLSearchParams(location.search)
@@ -29,6 +30,8 @@ const horaPedida = params.has('hora') ? Number(params.get('hora')) : null
 const chuvaPedida = params.has('chuva') ? Number(params.get('chuva')) : null
 let autoPiloto = params.get('auto') === '1'     // só pra tirar foto e conferir cenário
 const camPedida = params.has('cam') ? Number(params.get('cam')) - 1 : null
+// ?radio=2 abre na segunda estação, ?radio=0 desligado; sem isso, a última escolhida
+const radioPedido = params.has('radio') ? Number(params.get('radio')) - 1 : null
 let etapaIdx = Math.max(0, Math.min(ETAPAS.length - 1, (Number(params.get('etapa')) || 1) - 1))
 // ?marco=pedagio sozinho acha em que etapa o marco mora
 if (marcoPedido && !params.has('etapa')) {
@@ -293,6 +296,52 @@ input.onCamera = (i) => {
 if (camPedida !== null) camRig.troca(camPedida)
 const som = new Som()
 
+// ---------------------------------------------------------------- rádio
+// No menu, ← → giram o dial (e o primeiro toque já liga o som, pra ouvir a
+// estação antes de sair); no jogo, o R troca. A escolha fica guardada.
+const radio = som.radio
+const LEMBRA_RADIO = 'tocaprafloripa.radio'
+{
+  let ini = radioPedido
+  if (ini === null) { try { ini = Number(localStorage.getItem(LEMBRA_RADIO) ?? 0) } catch { ini = 0 } }
+  radio.estacao = Number.isFinite(ini) && ini >= -1 && ini < ESTACOES.length ? ini : 0
+}
+function mostraRadioNoMenu(info) {
+  const est = document.getElementById('radio-estacao')
+  const mus = document.getElementById('radio-musica')
+  if (!est || !mus) return
+  if (info.desligado) {
+    est.textContent = 'RÁDIO DESLIGADO'
+  } else {
+    const b = document.createElement('b')
+    b.textContent = info.estacao.freq
+    est.replaceChildren(document.createTextNode(info.estacao.nome + ' '), b)
+  }
+  mus.textContent = info.desligado ? 'silêncio na estrada'
+    : info.musica ? `♪ ${info.musica.nome}` : `${info.estacao.jeito} · ← → troca`
+}
+radio.onMusica = (info) => {
+  mostraRadioNoMenu(info)
+  if (rodando) hud.avisaRadio(info)
+}
+mostraRadioNoMenu(radio.info)
+function giraRadio(passo) {
+  som.iniciar()
+  const info = passo ? radio.gira(passo) : radio.proxima()
+  try { localStorage.setItem(LEMBRA_RADIO, String(radio.estacao)) } catch { /* sem localStorage */ }
+  return info
+}
+input.onRadio = () => {
+  if (!rodando || trocando) return
+  const info = giraRadio(0)
+  dialogo.reage('radio_' + (info.estacao?.id ?? 'desligado'))
+}
+for (const [id, passo] of [['radio-ant', -1], ['radio-prox', 1]]) {
+  const b = document.getElementById(id)
+  b?.addEventListener('mousedown', (e) => e.preventDefault())
+  b?.addEventListener('click', (e) => { e.currentTarget.blur(); giraRadio(passo) })
+}
+
 // ---------------------------------------------------------------- simulação
 const _fr = {}
 let rodando = false
@@ -493,9 +542,14 @@ function comeca() {
   menu.classList.add('saindo')
   setTimeout(() => menu.classList.add('hidden'), 500)
   hud.mostra()
+  hud.avisaRadio(radio.info)
 }
 btn.addEventListener('click', comeca)
 addEventListener('keydown', (e) => {
+  if (!rodando && !chegou && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) {
+    giraRadio(e.code === 'ArrowLeft' ? -1 : 1)
+    return
+  }
   if (rodando || (e.code !== 'Enter' && e.code !== 'Space')) return
   e.preventDefault()
   if (chegou) viajaDeNovo()

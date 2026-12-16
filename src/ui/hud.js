@@ -21,6 +21,7 @@ export class Hud {
     this.elFalas = document.getElementById('hud-falas')
     this.elMarco = document.getElementById('hud-marco')
     this.elCamera = document.getElementById('hud-camera')
+    this.elRadio = document.getElementById('hud-radio')
     this.mapa = document.getElementById('minimapa')
     this.ctx = this.mapa.getContext('2d')
 
@@ -84,6 +85,38 @@ export class Hud {
     el.classList.add('on')
     clearTimeout(this._tCamera)
     this._tCamera = setTimeout(() => el.classList.remove('on'), 2600)
+  }
+
+  /**
+   * Visor do rádio, ao lado do mapa: estação e música, por uns segundos.
+   * `info` é o `radio.info` (src/audio/radio.js).
+   */
+  avisaRadio(info) {
+    const el = this.elRadio
+    if (!el) return
+    const l1 = document.createElement('div')
+    l1.className = 'radio-linha1'
+    const l2 = document.createElement('div')
+    l2.className = 'radio-linha2'
+    if (info.desligado) {
+      l1.textContent = 'RÁDIO DESLIGADO'
+      l2.textContent = 'R liga de novo'
+    } else {
+      const b = document.createElement('b')
+      b.textContent = info.estacao.freq
+      l1.append(b, info.estacao.nome)
+      l2.textContent = info.musica?.nome ?? info.estacao.jeito
+      if (info.musica) {
+        const i = document.createElement('i')
+        i.textContent = info.musica.origem
+        l2.appendChild(i)
+      }
+    }
+    el.replaceChildren(l1, l2)
+    el.classList.toggle('desligado', !!info.desligado)
+    el.classList.add('on')
+    clearTimeout(this._tRadio)
+    this._tRadio = setTimeout(() => el.classList.remove('on'), 4200)
   }
 
   _montaSegmentos() {

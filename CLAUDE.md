@@ -81,6 +81,10 @@ Não dá pra julgar este jogo lendo o código. Sempre:
   ré, contramão, guard-rail, ladeira, acidente e a etapa 1 no piloto automático.
   Mexeu na derrapada? `node dev/saida-derrapada.mjs` mede a saída: chicote pro
   outro lado, derrapada nova do lado oposto e tempo pra assentar.
+- Mexeu numa música? `node dev/musicas.mjs` confere se cada compasso fecha a
+  conta, e `dev/radio.html` é a jukebox (cala voz por voz; `window.grava(id)`
+  devolve o WAV pra ouvir fora). `?radio=2` abre o jogo na segunda estação,
+  `?radio=0` desligado.
 
 ## O caminho (ordem definitiva)
 
@@ -135,6 +139,31 @@ dialogue.js; conversa do roteiro interrompida volta depois do susto. Os outros
 motoristas gritam pela janela (`FALAS_DE_FORA`), num balão em cima do carro
 deles, chamados pelo carro ("O DO OPALA", "CAMINHONEIRO").
 
+## O rádio
+
+Três estações no estilo do seletor do OutRun — **Chimarrão FM** (vanerão e
+rancheira), **Minuano FM** (milonga e chamamé) e **Rádio Ratoeira** (xote e
+roda do litoral catarinense) — mais o desligado. No menu, `←`/`→` giram o
+dial e já tocam; no jogo, `R` (ou o botão 2 do controle) troca, o visor
+aparece ao lado do mapa e o locutor entra com a vinheta (`radio_<id>` no
+reacoes.js). A escolha fica no `localStorage`.
+
+Estação é **ao vivo**: cada uma tem a sua grade correndo desde que o rádio
+ligou. Sintonizou, cai no meio da música que está no ar; saiu e voltou, ela
+andou. Nunca começa do começo.
+
+É tudo sintetizado (`src/audio/radio.js`), e **cada estação tem a sua banda**
+(`BANDAS` no musicas.js) — a mesma música muda de cara conforme quem toca:
+Chimarrão é baile ligado na tomada (gaita, lead de fliperama, bateria
+eletrônica); Minuano é estrada de noite (violão, synth sonhador, sino, leguero
+e chocalho, muito eco); Ratoeira é roda do litoral numa AM chiada (rabeca,
+viola rasgueada, pandeiro, triângulo e 8 bits). Instrumentos e baterias
+moram em `INSTRUMENTOS` e `KITS` no radio.js. No túnel o sinal cai e chia. **Música é dado** (`src/data/musicas.js`): melodia e acordes
+em texto, a forma da música e o `ritmo`, que é o que dá a cara regional
+(`RITMOS`). As melodias de hoje são originais do projeto, "à moda de".
+Melodia tradicional só entra transcrita de partitura em domínio público, com
+a fonte no `CREDITOS.md` — nunca de memória nem de transcrição moderna.
+
 ## Onde está cada coisa
 
 ```
@@ -146,7 +175,9 @@ src/
   render/    camera.js (as quatro câmeras) · particulas.js · farois.js
   ui/        hud.js · dialogue.js · hud.css
   audio/     engine.js (mistura os laços gravados pelo giro, piso, pneu e chuva)
+             radio.js (sintetizador e agenda) · partitura.js (lê as músicas)
   data/      conversas.js (conversa e roteiro) · reacoes.js (sustos e gritaria)
+             musicas.js (estações, ritmos e músicas do rádio)
 ```
 
 ## Decisões já tomadas (não refaça a discussão)

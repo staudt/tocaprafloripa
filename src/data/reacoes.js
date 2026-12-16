@@ -877,6 +877,65 @@ export const REACOES = {
       { quem: 'mae', txt: 'Vai comer poeira, se o pai deixar.' },
     ] },
   ],
+
+  // Trocaram a rádio (R). O locutor entra com a vinheta, e às vezes alguém
+  // tem opinião. Uma lista por estação, mais o desligou.
+  radio_chimarrao: [
+    { falas: [{ quem: 'radio', txt: 'Chimarrão FM, noventa e oito e um! Vanerão até o litoral!' }] },
+    { falas: [
+      { quem: 'radio', txt: 'Chimarrão FM! A que toca o Rio Grande!' },
+      { quem: 'pai', txt: 'Essa sim é música de estrada.' },
+    ] },
+    { falas: [
+      { quem: 'radio', txt: 'Noventa e oito e um, Chimarrão! Arrasta o pé, vivente!' },
+      { quem: 'guria', txt: 'Eu sei dançar essa!' },
+      { quem: 'mae', txt: 'Sentada, filha. Com cinto.' },
+    ] },
+    { falas: [
+      { quem: 'radio', txt: 'Chimarrão FM, com a gaita mais ligeira do Sul!' },
+      { quem: 'guri', txt: 'Por que a gaita do rádio faz piu-piu de videogame?' },
+      { quem: 'pai', txt: 'É modernidade, filho.' },
+    ] },
+  ],
+  radio_minuano: [
+    { falas: [{ quem: 'radio', txt: 'Minuano FM, noventa e um e sete. Milonga pra quem vai longe.' }] },
+    { falas: [
+      { quem: 'radio', txt: 'Minuano FM. Chamamé e milonga, sem pressa.' },
+      { quem: 'mae', txt: 'Essa é boa pra guria dormir.' },
+      { quem: 'guria', txt: 'Eu não tô com sono!' },
+    ] },
+    { falas: [
+      { quem: 'radio', txt: 'Minuano, noventa e um e sete, soprando contigo.' },
+      { quem: 'pai', txt: 'Música de pensar na vida.' },
+      { quem: 'guri', txt: 'Pensar em quê?' },
+      { quem: 'pai', txt: 'No caminho. Que eu sei qual é.' },
+    ] },
+  ],
+  radio_ratoeira: [
+    { falas: [{ quem: 'radio', txt: 'Rádio Ratoeira, cento e quatro e três, direto do litoral!' }] },
+    { falas: [
+      { quem: 'radio', txt: 'Ratoeira, cento e quatro e três! Xote pra quem vai pra praia!' },
+      { quem: 'guria', txt: 'Ratoeira? Tem rato na rádio?' },
+      { quem: 'mae', txt: 'É uma dança de roda lá de Santa Catarina.' },
+    ] },
+    { falas: [
+      { quem: 'radio', txt: 'Rádio Ratoeira! Já tá cheirando a maresia!' },
+      { quem: 'guri', txt: 'Eu não sinto cheiro nenhum.' },
+      { quem: 'pai', txt: 'É rádio, guri. Tem que imaginar.' },
+    ] },
+  ],
+  radio_desligado: [
+    { falas: [{ quem: 'mae', txt: 'Até que enfim, silêncio.' }] },
+    { falas: [{ quem: 'guri', txt: 'Ah, pai! Liga de novo!' }] },
+    { falas: [
+      { quem: 'pai', txt: 'Agora dá pra ouvir o motor.' },
+      { quem: 'mae', txt: 'Que delícia.' },
+    ] },
+    { falas: [
+      { quem: 'guria', txt: 'Eu canto, então! Lá-lá-lá...' },
+      { quem: 'mae', txt: 'Liga o rádio.' },
+    ] },
+  ],
 }
 
 // O que os outros motoristas gritam pela janela. Strings simples; ou

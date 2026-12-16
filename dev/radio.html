@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Rádio — Toca pra Floripa</title>
+  <style>
+    html,body{margin:0;min-height:100%;background:#2a1838;font-family:system-ui,sans-serif;color:#fff6ef}
+    main{max-width:880px;margin:0 auto;padding:22px}
+    h1{margin:0 0 4px;font-size:22px} h1 b{color:#ffd21e}
+    .dica{opacity:.65;font-size:13px;margin-bottom:18px}
+    .estacao{margin:18px 0 6px;font-weight:800;letter-spacing:.12em;color:#ffd21e}
+    .estacao i{font-weight:400;letter-spacing:0;color:#fff6ef;opacity:.6;margin-left:8px}
+    button{font:inherit;cursor:pointer;border:0;border-radius:4px;padding:6px 12px;margin:3px;
+      background:#4a2d5e;color:#fff6ef}
+    button.on{background:#ffd21e;color:#2b1030}
+    .musica{display:block;width:100%;text-align:left}
+    .musica small{opacity:.6;margin-left:8px}
+    #painel{position:sticky;top:0;background:#2a1838ee;padding:10px 0;border-bottom:1px solid #fff2}
+    #agora{font-size:15px;min-height:22px} #agora b{color:#ffd21e}
+    #barra{height:6px;background:#fff2;border-radius:3px;margin:8px 0;overflow:hidden}
+    #barra div{height:100%;width:0;background:#ffd21e}
+  </style>
+</head>
+<body>
+<main>
+  <h1>Rádio do <b>Uno</b></h1>
+  <div class="dica">Jukebox das músicas de src/data/musicas.js. <code>?musica=xoteDaIlha</code> abre tocando
+    (precisa de um clique, por causa do navegador). Calar uma voz ajuda a ouvir o resto.</div>
+  <div id="painel">
+    <div id="agora">parado</div>
+    <div id="barra"><div></div></div>
+    <div id="vozes"></div>
+    <button id="parar">■ parar</button>
+    <button id="falante" class="on">alto-falante do Uno</button>
+  </div>
+  <div id="lista"></div>
+</main>
+<script type="module">
+  import { Radio, VOZES } from '/tocaprafloripa/src/audio/radio.js'
+  import { ESTACOES, MUSICAS } from '/tocaprafloripa/src/data/musicas.js'
+  import { compila } from '/tocaprafloripa/src/audio/partitura.js'
+
+  let ctx = null, radio = null, tocando = null
+  const q = new URLSearchParams(location.search)
+
+  function liga() {
+    if (ctx) return
+    ctx = new AudioContext()
+    radio = new Radio()
+    radio.liga(ctx, ctx.destination, { agenda: false })
+    radio._timer = setInterval(() => radio._tick(), 25)
+    radio.estacao = -1          // na vitrine não pula pra próxima sozinho
+  }
+
+  function toca(id) {
+    liga()
+    radio._corta()
+    radio._toca(id, ctx.currentTime + 0.1)
+    tocando = id
+    document.querySelectorAll('.musica').forEach((b) => b.classList.toggle('on', b.dataset.id === id))
+  }
+
+  const lista = document.getElementById('lista')
+  for (const e of ESTACOES) {
+    const h = document.createElement('div')
+    h.className = 'estacao'
+    h.innerHTML = `${e.nome} ${e.freq}<i>${e.jeito} · banda ${e.banda}</i>`
+    lista.appendChild(h)
+    for (const id of e.musicas) {
+      const m = MUSICAS[id]
+      const p = compila(m)
+      const seg = Math.round(p.duracao * 60 / m.bpm)
+      const b = document.createElement('button')
+      b.className = 'musica'; b.dataset.id = id
+      b.innerHTML = `▶ ${m.nome}<small>${m.origem} · ${m.ritmo} ${m.bpm} bpm · ${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, '0')}</small>`
+      b.onclick = () => toca(id)
+      lista.appendChild(b)
+    }
+  }
+
+  const vozes = document.getElementById('vozes')
+  for (const v of VOZES) {
+    const b = document.createElement('button')
+    b.textContent = v; b.className = 'on'
+    b.onclick = () => {
+      liga()
+      if (radio.mudos.has(v)) radio.mudos.delete(v); else radio.mudos.add(v)
+      b.classList.toggle('on', !radio.mudos.has(v))
+    }
+    vozes.appendChild(b)
+  }
+  document.getElementById('parar').onclick = () => { if (radio) { radio._corta(); tocando = null } }
+  document.getElementById('falante').onclick = (ev) => {
+    liga()
+    const on = !ev.currentTarget.classList.contains('on')
+    ev.currentTarget.classList.toggle('on', on)
+    radio.falante(on)
+  }
+
+  // painel: seção e compasso de agora
+  const agora = document.getElementById('agora'), barra = document.querySelector('#barra div')
+  setInterval(() => {
+    const a = radio?.atual
+    if (!a) { agora.textContent = 'parado'; barra.style.width = 0; return }
+    const tempo = (ctx.currentTime - a.t0) / a.spb
+    const sec = a.p.secoes.filter((s) => s.t <= tempo).pop()
+    const comp = sec ? Math.floor((tempo - sec.t) / a.p.compasso) + 1 : 0
+    agora.innerHTML = `<b>${MUSICAS[a.id].nome}</b> · ${sec?.nome ?? 'entrando'} · compasso ${comp}`
+    barra.style.width = `${Math.min(100, 100 * tempo / a.p.duracao)}%`
+  }, 100)
+
+  if (q.get('musica')) addEventListener('click', () => { if (!tocando) toca(q.get('musica')) }, { once: true })
+
+  /**
+   * Grava uma música inteira sem tocar (OfflineAudioContext), do jeito que
+   * sai no jogo. Devolve o WAV em base64 e o nível (pico e RMS) — é assim
+   * que os scripts de dev medem o volume do rádio.
+   */
+  window.grava = async (id, { falante = true, mudos = [], ate = Infinity } = {}) => {
+    const sr = 44100
+    const m = MUSICAS[id]
+    const p = compila(m)
+    const dur = Math.min(ate, p.duracao * 60 / m.bpm + 2.5)
+    const off = new OfflineAudioContext(2, Math.ceil(dur * sr), sr)
+    const r = new Radio()
+    r.liga(off, off.destination, { agenda: false })
+    r.falante(falante)
+    for (const v of mudos) r.mudos.add(v)
+    r.agendaGravacao(id, dur)
+    const t0 = performance.now()
+    const buf = await off.startRendering()
+    const ms = performance.now() - t0
+    const L = buf.getChannelData(0), R = buf.getChannelData(1)
+    let pico = 0, soma = 0
+    for (let i = 0; i < L.length; i++) { const v = Math.max(Math.abs(L[i]), Math.abs(R[i])); if (v > pico) pico = v; soma += L[i] * L[i] }
+    const rms = Math.sqrt(soma / L.length)
+    // WAV 16 bits estéreo
+    const n = L.length, bytes = new DataView(new ArrayBuffer(44 + n * 4))
+    const txt = (o, s) => { for (let i = 0; i < s.length; i++) bytes.setUint8(o + i, s.charCodeAt(i)) }
+    txt(0, 'RIFF'); bytes.setUint32(4, 36 + n * 4, true); txt(8, 'WAVEfmt ')
+    bytes.setUint32(16, 16, true); bytes.setUint16(20, 1, true); bytes.setUint16(22, 2, true)
+    bytes.setUint32(24, sr, true); bytes.setUint32(28, sr * 4, true); bytes.setUint16(32, 4, true); bytes.setUint16(34, 16, true)
+    txt(36, 'data'); bytes.setUint32(40, n * 4, true)
+    for (let i = 0; i < n; i++) {
+      bytes.setInt16(44 + i * 4, Math.max(-1, Math.min(1, L[i])) * 32767, true)
+      bytes.setInt16(46 + i * 4, Math.max(-1, Math.min(1, R[i])) * 32767, true)
+    }
+    const u8 = new Uint8Array(bytes.buffer)
+    let bin = ''
+    for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000))
+    return { wav: btoa(bin), pico, rms, segundos: dur, ms }
+  }
+</script>
+</body>
+</html>

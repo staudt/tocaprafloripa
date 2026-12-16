@@ -12,8 +12,10 @@
  * Sentando o pé, o motor passa também por uma saturação (WaveShaper) e sobe
  * de volume: é o Uno urrando no limite.
  * Vento, o ronco grave de fora-da-pista e a raspa no guard-rail continuam
- * sintetizados.
+ * sintetizados. O rádio (`this.radio`, src/audio/radio.js) sai no mesmo mestre.
  */
+
+import { Radio } from './radio.js'
 
 const BASE = `${import.meta.env.BASE_URL}sfx/`
 
@@ -37,6 +39,7 @@ export class Som {
     this.volume = 0.7
     this.rpm = 900
     this.dipTroca = 0
+    this.radio = new Radio()
     // começa a baixar já, antes do clique de jogar
     this._bytes = Promise.all([...MOTOR.map(m => m[0]), ...OUTROS].map(async (n) => {
       const r = await fetch(`${BASE}${n}.wav`)
@@ -54,10 +57,6 @@ export class Som {
 
   async _monta() {
     const ctx = this.ctx
-    const buf = {}
-    for (const [n, bytes] of await this._bytes) buf[n] = await ctx.decodeAudioData(bytes)
-    this.buf = buf
-
     // o compressor segura o pico quando tudo soa junto (turbo + pneu + chuva)
     const comp = ctx.createDynamicsCompressor()
     comp.threshold.value = -14; comp.ratio.value = 4
@@ -67,6 +66,13 @@ export class Som {
     mestre.gain.value = this.volume
     mestre.connect(comp)
     this.mestre = mestre
+    // o rádio não precisa de gravação nenhuma: toca já, no menu, enquanto
+    // os laços do motor decodificam
+    this.radio.liga(ctx, mestre)
+
+    const buf = {}
+    for (const [n, bytes] of await this._bytes) buf[n] = await ctx.decodeAudioData(bytes)
+    this.buf = buf
 
     const laco = (b, destino, rate = 1) => {
       const src = ctx.createBufferSource()
@@ -213,6 +219,7 @@ export class Som {
   }
 
   update(dt, player, clima) {
+    this.radio.update(dt, { tunel: clima?.tunel ?? 0 })
     if (!this.ligado) return
     const t = this.ctx.currentTime
     const suave = (p, v, tau = 0.06) => p.setTargetAtTime(v, t, tau)
@@ -279,7 +286,7 @@ export class Som {
   }
 
   mudo(v) {
-    if (!this.ligado) return
+    if (!this.mestre) return
     this.mestre.gain.setTargetAtTime(v ? 0 : this.volume, this.ctx.currentTime, 0.1)
   }
 }

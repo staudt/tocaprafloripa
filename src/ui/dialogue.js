@@ -44,6 +44,12 @@ const REACAO = {
   apressado:        { prio: 2, espera: 30, chance: 0.75 },
   turbo:            { prio: 1, espera: 30, chance: 0.55 },
   foraDaPista:      { prio: 1, espera: 22, chance: 0.8 },
+  // trocar de rádio é escolha, não susto: corta a conversa, mas nunca outra
+  // reação (prio 1), e não repete a vinheta da mesma estação toda hora
+  radio_chimarrao:  { prio: 1, espera: 25 },
+  radio_minuano:    { prio: 1, espera: 25 },
+  radio_ratoeira:   { prio: 1, espera: 25 },
+  radio_desligado:  { prio: 1, espera: 25 },
 }
 
 // `lado` é de que lado do carro a fala aparece: quem senta na esquerda fala
@@ -97,6 +103,7 @@ export class Dialogo {
     this._v = new THREE.Vector3()
 
     this.reagindo = 0                  // prioridade da reação em andamento (0 = nenhuma)
+    this.reacao = null                 // qual reação está em andamento
     this.retoma = null                 // resto da conversa do roteiro, pra depois do susto
     this.ultima = {}                   // tipo -> quando reagiu por último
     this.agendadas = []                // [{ tipo, t }]
@@ -111,7 +118,9 @@ export class Dialogo {
     const r = REACAO[tipo]
     const saco = REACOES[tipo]
     if (!r || !saco?.length) return false
-    if (this.reagindo >= r.prio && (this.balao || this.fila.length)) return false
+    // girando o dial, a vinheta da estação nova passa por cima da anterior
+    const outraRadio = tipo.startsWith('radio_') && this.reacao?.startsWith('radio_')
+    if (!outraRadio && this.reagindo >= r.prio && (this.balao || this.fila.length)) return false
     if (this.relogio - (this.ultima[tipo] ?? -999) < r.espera) return false
     if (r.chance !== undefined && this.rand() > r.chance) return false
     this.ultima[tipo] = this.relogio
@@ -125,6 +134,7 @@ export class Dialogo {
     this.quemAtual = null
     this.fila = c.falas.slice()
     this.reagindo = r.prio
+    this.reacao = tipo
     this.doRoteiro = false
     this.espera = 0
     return true
@@ -192,6 +202,7 @@ export class Dialogo {
         if (!this.fila.length && this.reagindo) {
           // acabou o susto: volta pro assunto do roteiro, se tinha um
           this.reagindo = 0
+          this.reacao = null
           if (this.retoma) {
             this.fila = this.retoma
             this.retoma = null
@@ -289,6 +300,7 @@ export class Dialogo {
     this.balao = null
     this.fila.length = 0
     this.reagindo = 0
+    this.reacao = null
     this.retoma = null
     this.agendadas.length = 0
   }

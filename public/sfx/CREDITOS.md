@@ -33,3 +33,34 @@ de 4 tempos, então ele roda sem emenda. O rpm de cada laço está em
 
 Ficam em WAV de propósito: MP3 e AAC põem silêncio de enchimento no começo e
 no fim, e o laço passa a dar um soluço.
+
+# Música (o rádio)
+
+Não há gravação nenhuma: o rádio é sintetizado em WebAudio
+(`src/audio/radio.js`) a partir das partituras em `src/data/musicas.js`.
+Arranjo, síntese e as melodias de hoje são do próprio projeto — originais
+"à moda de", com nome de lugar da viagem. O que vem da tradição são os
+ritmos (vanerão, rancheira, milonga, chamamé, xote), que não têm dono.
+
+Melodia tradicional de verdade só entra transcrita de partitura em domínio
+público, com a fonte anotada aqui e no campo `fonte` da música. Nunca de
+memória, nunca de transcrição ou arranjo moderno protegido. Fontes boas:
+
+- IMSLP, *Ensaio sobre música brasileira*, Mário de Andrade, 1928 (DP no
+  Brasil desde 2016): [Prenda Minha](https://imslp.org/wiki/Prenda_minha_(Folk_Songs,_Brazilian))
+  ("recolhida no R. G. do Sul"), [Ronda](https://imslp.org/wiki/Ronda_(Folk_Songs,_Brazilian))
+  (zona missioneira).
+- IMSLP, Ernani Braga, *Prenda minha*, Ricordi, 1947 (DP desde 2019).
+- Cuidado: as gravações do IMSLP são CC BY-NC-ND ou "Non-PD US" — não servem.
+
+| música | estação | origem da melodia |
+|---|---|---|
+| Vanerão da Freeway | Chimarrão FM | original do projeto |
+| Vaneira do Uno | Chimarrão FM | original do projeto |
+| Rancheira do Pedágio | Chimarrão FM | original do projeto |
+| Milonga do Minuano | Minuano FM | original do projeto |
+| Milonga do Farol | Minuano FM | original do projeto |
+| Chamamé da Lagoa dos Barros | Minuano FM | original do projeto |
+| Xote da Ilha | Rádio Ratoeira | original do projeto |
+| Xote do Boi de Mamão | Rádio Ratoeira | original do projeto |
+| Ratoeira da Lagoa | Rádio Ratoeira | original do projeto |

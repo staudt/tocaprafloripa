@@ -66,6 +66,9 @@
 
       <!-- aviso da câmera escolhida -->
       <div class="hud-camera" id="hud-camera"></div>
+
+      <!-- rádio: aparece ao trocar de estação ou de música -->
+      <div class="hud-radio" id="hud-radio"></div>
     </div>
 
     <!-- ================= PASSAGEM DE ETAPA ================= -->
@@ -89,12 +92,20 @@
         <h1 class="menu-titulo"><span>TOCA</span> PRA <em>FLORIPA</em></h1>
         <p class="menu-sub">Porto Alegre → Litoral de Santa Catarina</p>
         <button id="btn-jogar" class="menu-btn">BORA</button>
+        <div class="menu-radio" id="menu-radio">
+          <button class="radio-seta" id="radio-ant" tabindex="-1" aria-label="rádio anterior">◀</button>
+          <div class="radio-visor">
+            <div class="radio-estacao" id="radio-estacao">CHIMARRÃO FM <b>98,1</b></div>
+            <div class="radio-musica" id="radio-musica">← → escolhe a rádio</div>
+          </div>
+          <button class="radio-seta" id="radio-prox" tabindex="-1" aria-label="próxima rádio">▶</button>
+        </div>
         <div class="menu-ajuda">
           <div><kbd>←</kbd> <kbd>→</kbd> ou <kbd>A</kbd> <kbd>D</kbd> &nbsp;guiar</div>
           <div><kbd>↑</kbd> / <kbd>W</kbd> &nbsp;acelerar &nbsp;·&nbsp; <kbd>↓</kbd> / <kbd>S</kbd> &nbsp;frear</div>
           <div><kbd>shift</kbd> &nbsp;senta o pé &nbsp;·&nbsp; <kbd>espaço</kbd> &nbsp;freio de mão &nbsp;·&nbsp; <kbd>F3</kbd> &nbsp;debug</div>
           <div>tapinha no <kbd>↓</kbd> com o volante virado &nbsp;derrapa · <kbd>espaço</kbd> segurado &nbsp;derrapa pesado</div>
-          <div><kbd>C</kbd> ou <kbd>1</kbd>–<kbd>4</kbd> &nbsp;trocar de câmera &nbsp;·&nbsp; <kbd>N</kbd> &nbsp;pular pro próximo lugar</div>
+          <div><kbd>C</kbd> ou <kbd>1</kbd>–<kbd>4</kbd> &nbsp;trocar de câmera &nbsp;·&nbsp; <kbd>N</kbd> &nbsp;pular pro próximo lugar &nbsp;·&nbsp; <kbd>R</kbd> &nbsp;trocar a rádio</div>
         </div>
         <div class="menu-rodape">não tem como perder. mas bater, dá.</div>
       </div>
