@@ -63,7 +63,7 @@ Não dá pra julgar este jogo lendo o código. Sempre:
   cada etapa tem `horaInicial`/`horaFinal` e um `cartaoFim` que aparece na
   troca) · `?s=10200` pula pro metro da etapa · `?auto=1` pilota sozinho ·
   `?cor=d2322c` pinta o Uno · `?cam=3` abre numa câmera ·
-  `F3` mostra os números crus · `N` (ou o ⏩ ao lado da barra de
+  `?toque=1` liga os controles de celular no desktop · `F3` mostra os números crus · `N` (ou o ⏩ ao lado da barra de
   progresso) pula pro próximo marco.
 - `dev/carro.html?carro=uno&ang=22&elev=12&dist=6` é a garagem. `ang=0` é por
   trás, `180` de frente.
@@ -240,6 +240,14 @@ src/
   cinema (câmeras de beira de estrada que pegam o carro passando). As duas
   presas no carro leem `uno.matrixWorld`, então ela precisa estar atualizada
   antes de `camRig.update`.
+- Celular (`src/ui/toque.js`): volante de arrastar na metade esquerda (só o
+  primeiro dedo manda, analógico, centra ao soltar) e pedaleira 2×2 na direita —
+  ACELERA, FREIO, MÃO, SENTA O PÉ — onde o dedo desliza de um pro outro sem
+  levantar (rolar do acelerador pro freio com o volante virado é o tapinha da
+  derrapada). Escreve só no `input._touch`. Deitado é o principal (no BORA o
+  Android entra em tela cheia e trava deitado); em pé tem layout próprio, e a
+  câmera guarda o campo horizontal (`fovNaTela` no camera.js). Pra testar sem
+  celular, o puppeteer emula toque (`page.emulate` com `hasTouch`).
 - O dia passa: amanhecer → dia → entardecer → noite, com chuva de vez em quando.
 - A parada pra comer em Maquiné acontece **entre etapas**: a 2 termina entrando
   na parada, a 3 começa saindo dela de barriga cheia. Ninguém para dirigindo.

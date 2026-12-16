@@ -1,0 +1,20 @@
+{
+  "name": "Toca pra Floripa",
+  "short_name": "Toca pra Floripa",
+  "description": "De Uno, de Porto Alegre a Florianópolis, com a família inteira dentro.",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#1a0f1f",
+  "theme_color": "#241825",
+  "icons": [
+    {
+      "src": "icone.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

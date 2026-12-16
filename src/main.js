@@ -17,6 +17,7 @@ import { Cameras, VISOES, CAM } from './render/camera.js'
 import { criaFarois } from './render/farois.js'
 import { Particulas, FumacaDePneu, MarcasDePneu } from './render/particulas.js'
 import { Hud, PULA_FOLGA } from './ui/hud.js'
+import { ControlesToque, ehToque } from './ui/toque.js'
 import { Dialogo, Marcos, FalasDeFora } from './ui/dialogue.js'
 import { Som } from './audio/engine.js'
 import { ESTACOES } from './data/musicas.js'
@@ -44,7 +45,8 @@ const canvas = document.getElementById('game')
 const renderer = new THREE.WebGLRenderer({
   canvas, antialias: true, powerPreference: 'high-performance',
 })
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75))
+// no celular a tela tem 3× de densidade e a GPU não: 1,5 já fica nítido
+renderer.setPixelRatio(Math.min(devicePixelRatio, ehToque() ? 1.5 : 1.75))
 renderer.outputColorSpace = THREE.SRGBColorSpace
 renderer.toneMapping = THREE.NoToneMapping
 
@@ -294,6 +296,12 @@ input.onCamera = (i) => {
   hud.avisaCamera(v)
 }
 if (camPedida !== null) camRig.troca(camPedida)
+
+// controles de toque: liga já no celular, ou no primeiro dedo que encostar
+// (tablet com teclado, notebook com tela de toque)
+const toque = new ControlesToque(input, document.getElementById('hud'))
+if (ehToque()) toque.liga()
+addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') toque.liga() }, { capture: true })
 const som = new Som()
 
 // ---------------------------------------------------------------- rádio
@@ -318,7 +326,7 @@ function mostraRadioNoMenu(info) {
     est.replaceChildren(document.createTextNode(info.estacao.nome + ' '), b)
   }
   mus.textContent = info.desligado ? 'silêncio na estrada'
-    : info.musica ? `♪ ${info.musica.nome}` : `${info.estacao.jeito} · ← → troca`
+    : info.musica ? `♪ ${info.musica.nome}` : `${info.estacao.jeito} · ◀ ▶ troca`
 }
 radio.onMusica = (info) => {
   mostraRadioNoMenu(info)
@@ -539,12 +547,26 @@ function comeca() {
   if (rodando) return
   rodando = true
   som.iniciar()
+  if (toque.ativo) deitaATela()
   menu.classList.add('saindo')
   setTimeout(() => menu.classList.add('hidden'), 500)
   hud.mostra()
   hud.avisaRadio(radio.info)
 }
 btn.addEventListener('click', comeca)
+
+/**
+ * No celular: tela cheia e deitada. O Android aceita travar a orientação só
+ * em tela cheia; o iPhone não faz nem um nem outro, e aí o jogo segue em pé
+ * (tem layout pros dois jeitos). Falhar aqui é normal e silencioso.
+ */
+function deitaATela() {
+  const raiz = document.documentElement
+  if (document.fullscreenElement || !raiz.requestFullscreen) return
+  raiz.requestFullscreen({ navigationUI: 'hide' })
+    .then(() => screen.orientation?.lock?.('landscape'))
+    .catch(() => {})
+}
 addEventListener('keydown', (e) => {
   if (!rodando && !chegou && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) {
     giraRadio(e.code === 'ArrowLeft' ? -1 : 1)
@@ -563,6 +585,6 @@ loop.start()
 
 // ---------------------------------------------------------------- atalhos de dev
 if (import.meta.env?.DEV) {
-  window.__jogo = { player, track, etapa, camRig, VISOES, CAM, TUNING, renderer, scene, transito, clima, particulas, marcas, camera, uno, som, input,
+  window.__jogo = { toque, player, track, etapa, camRig, VISOES, CAM, TUNING, renderer, scene, transito, clima, particulas, marcas, camera, uno, som, input,
     piloto: (liga) => { autoPiloto = !!liga } }
 }

@@ -34,7 +34,8 @@ export class Input {
     // fazem isso), senão o mesmo giro valeria em todo quadro.
     this.rodinha = 0
     this.mouse = { x: 0, y: 0 }     // -1..1 na janela, 0 = meio
-    this._touch = { steer: 0, acel: false, freio: false, mao: false }
+    // quem escreve aqui são os controles de toque (src/ui/toque.js)
+    this._touch = { steer: 0, acel: false, freio: false, mao: false, boost: false }
     this._padCam = false
     this._padRadio = false
 
@@ -65,8 +66,6 @@ export class Input {
     el.addEventListener('blur', this._blur)
     el.addEventListener('wheel', this._wheel, { passive: false })
     el.addEventListener('mousemove', this._mm)
-
-    this._setupTouch()
   }
 
   _isGameKey(code) {
@@ -75,38 +74,6 @@ export class Input {
   }
 
   _any(list) { for (const k of list) if (this.down.has(k)) return true; return false }
-
-  _setupTouch() {
-    const canvas = document.getElementById('game')
-    if (!canvas) return
-    const pointers = new Map()
-    const apply = () => {
-      let steer = 0, acel = false
-      for (const p of pointers.values()) {
-        if (p.y > window.innerHeight * 0.55) {
-          // metade de baixo: direção pelo lado da tela
-          steer += p.x < window.innerWidth / 2 ? -1 : 1
-        } else {
-          acel = true
-        }
-      }
-      this._touch.steer = Math.max(-1, Math.min(1, steer))
-      // no toque o acelerador fica sempre ligado — é um jogo de passear
-      this._touch.acel = pointers.size > 0 || acel
-    }
-    // só dedo e caneta: no desktop o mouse é da câmera, e um clique perdido
-    // na tela não pode sair acelerando o carro
-    const set = (e) => {
-      if (e.pointerType === 'mouse') return
-      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); apply()
-    }
-    const del = (e) => { pointers.delete(e.pointerId); apply() }
-    canvas.addEventListener('pointerdown', set)
-    canvas.addEventListener('pointermove', (e) => { if (pointers.has(e.pointerId)) set(e) })
-    canvas.addEventListener('pointerup', del)
-    canvas.addEventListener('pointercancel', del)
-    this.isTouch = matchMedia('(hover: none)').matches
-  }
 
   update() {
     let steer = 0, throttle = 0, brake = 0, boost = false, mao = false
@@ -140,13 +107,17 @@ export class Input {
     }
 
     // toque
-    if (this._touch.steer) steer += this._touch.steer
-    if (this._touch.acel) throttle = 1
+    const t = this._touch
+    if (t.steer) steer += t.steer
+    if (t.acel) throttle = 1
+    if (t.freio) brake = 1
+    if (t.boost) boost = true
+    if (t.mao) mao = true
 
     this.steer = Math.max(-1, Math.min(1, steer))
     this.throttle = Math.min(1, throttle)
     this.brake = Math.min(1, brake)
     this.boost = boost
-    this.freioMao = mao || this._touch.mao
+    this.freioMao = mao
   }
 }

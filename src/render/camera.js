@@ -52,6 +52,13 @@ export const CAM = {
   derrapaAtras: 1.05,    // o mesmo recuo, menor, quando o Uno escorrega
   derrapaAltura: 0.26,
 
+  // Tela estreita (celular em pé): o fov do three é o VERTICAL, e com ele fixo
+  // a estrada some pelos lados. Abaixo de `estreita` de proporção a câmera
+  // guarda o campo HORIZONTAL que teria nela, até `fovMaxEstreita` de vertical
+  // (passou disso vira olho de peixe e o Uno vira um grão).
+  estreita: 1.3,
+  fovMaxEstreita: 92,
+
   // rodinha do mouse
   zoomMin: 0.55,
   zoomMax: 2.8,
@@ -86,6 +93,17 @@ const _p = new THREE.Vector3()
 const _alvo = new THREE.Vector3()
 const _olhar = new THREE.Vector3()
 const _carro = new THREE.Vector3()
+
+/**
+ * O fov vertical que mostra, numa tela de proporção `aspecto`, a mesma largura
+ * de mundo que `fov` mostra numa tela de proporção `CAM.estreita`. Tela mais
+ * larga que isso fica como está.
+ */
+export function fovNaTela(fov, aspecto) {
+  if (!(aspecto > 0) || aspecto >= CAM.estreita) return fov
+  const meio = Math.atan(Math.tan(fov * Math.PI / 360) * CAM.estreita / aspecto)
+  return Math.min(CAM.fovMaxEstreita, meio * 360 / Math.PI)
+}
 
 /** barulho determinístico 0..1: o roteiro de câmeras do cinema é sempre o mesmo */
 const ruido = (n) => {
@@ -163,8 +181,9 @@ export class Cameras {
       default: this._perseguicao(dt, player, fv)
     }
 
-    if (Math.abs(this.cam.fov - this.fov) > 0.01) {
-      this.cam.fov = this.fov
+    const fov = fovNaTela(this.fov, this.cam.aspect)
+    if (Math.abs(this.cam.fov - fov) > 0.01) {
+      this.cam.fov = fov
       this.cam.updateProjectionMatrix()
     }
   }

@@ -268,8 +268,9 @@ export class Dialogo {
     let y = solta ? H - 150 : (-this._v.y * 0.5 + 0.5) * H
 
     // a borda de dentro do texto fica na âncora e ele cresce pra fora, então
-    // o clamp é por borda, não pelo meio
-    const l = this.balao.offsetWidth
+    // o clamp é por borda, não pelo meio. Entre a âncora e o texto ainda tem
+    // os 26 px da linha-guia (.balao.esq/.dir no hud.css)
+    const l = this.balao.offsetWidth + 26
     const h = this.balao.offsetHeight
     x = q.lado < 0
       ? Math.max(l + 12, Math.min(W - 12, x))
