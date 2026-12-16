@@ -146,7 +146,8 @@ rancheira), **Minuano FM** (milonga e chamamé) e **Rádio Ratoeira** (xote e
 roda do litoral catarinense) — mais o desligado. No menu, `←`/`→` giram o
 dial e já tocam; no jogo, `R` (ou o botão 2 do controle) troca, o visor
 aparece ao lado do mapa e o locutor entra com a vinheta (`radio_<id>` no
-reacoes.js). A escolha fica no `localStorage`.
+reacoes.js). Por ora a viagem sempre começa com o rádio desligado (não guarda
+a escolha).
 
 Estação é **ao vivo**: cada uma tem a sua grade correndo desde que o rádio
 ligou. Sintonizou, cai no meio da música que está no ar; saiu e voltou, ela
@@ -244,9 +245,13 @@ src/
   primeiro dedo manda, analógico, centra ao soltar) e pedaleira 2×2 na direita —
   ACELERA, FREIO, MÃO, SENTA O PÉ — onde o dedo desliza de um pro outro sem
   levantar (rolar do acelerador pro freio com o volante virado é o tapinha da
-  derrapada). Escreve só no `input._touch`. Deitado é o principal (no BORA o
-  Android entra em tela cheia e trava deitado); em pé tem layout próprio, e a
-  câmera guarda o campo horizontal (`fovNaTela` no camera.js). Pra testar sem
+  derrapada). Escreve só no `input._touch`. **Em pé é o padrão** (o usuário
+  gosta): layout próprio, e a câmera guarda o campo horizontal (`fovNaTela` no
+  camera.js). Ao lado do FM/CAM tem o botão de tela cheia, que no Android também
+  deita a tela; no iPhone ele nem aparece. No celular deitado a rota do topo
+  some (tapava o ▶▶, que mora na caixa da etapa). O painel é `.toque-painel`:
+  `.toque` é a classe do body, e o `pointer-events: none` do painel já
+  travou o menu inteiro uma vez. Pra testar sem
   celular, o puppeteer emula toque (`page.emulate` com `hasTouch`).
 - O dia passa: amanhecer → dia → entardecer → noite, com chuva de vez em quando.
 - A parada pra comer em Maquiné acontece **entre etapas**: a 2 termina entrando

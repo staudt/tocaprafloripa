@@ -530,7 +530,7 @@ html, body {
   --sa-l: env(safe-area-inset-left, 0px);
 }
 
-.toque { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+.toque-painel { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
 
 /* ---------- volante ---------- */
 .toque-volante {
@@ -567,7 +567,7 @@ html, body {
   text-shadow: 0 2px 0 rgba(0,0,0,.6), 0 0 10px rgba(0,0,0,.6);
   animation: toqueDica 1.1s ease-in-out infinite alternate;
 }
-.toque.guiou .toque-dica { display: none; }
+.toque-painel.guiou .toque-dica { display: none; }
 @keyframes toqueDica { from { opacity: .45 } to { opacity: 1 } }
 
 /* ---------- pedaleira ---------- */
@@ -631,6 +631,8 @@ html, body {
   box-shadow: 0 4px 0 rgba(0,0,0,.35);
   touch-action: manipulation;
 }
+.toque-acao.toque-tela { min-width: 42px; display: flex; align-items: center; justify-content: center; }
+.toque-acao.toque-tela.on { background: var(--amarelo); color: #2b1030; }
 .toque-acao:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,.35); }
 
 /* ---------- o HUD com dedo na tela: tudo que era de baixo sobe ---------- */
@@ -692,11 +694,12 @@ body.toque .marco-sub { font-size: 12px; }
 body.toque .cortina-titulo { font-size: clamp(34px, 8vw, 72px); text-align: center; padding: 0 16px; }
 body.toque .cortina-sub { font-size: clamp(12px, 2.4vw, 18px); text-align: center; padding: 0 16px; }
 
-/* celular deitado: a altura é pouca, a rota encolhe pro trilho só */
+/* celular deitado: não cabe a rota entre a etapa e o velocímetro (ela tapava
+   o ▶▶); some, como em pé. Tablet largo fica com ela. */
+@media (max-height: 500px), (max-width: 1000px) {
+  body.toque .hud-rota { display: none; }
+}
 @media (max-height: 500px) {
-  body.toque .hud-rota { padding: 7px 14px 6px; width: 32vw; }
-  body.toque .rota-labels { display: none; }
-  body.toque .rota-viagem { margin-top: 5px; padding-top: 5px; }
   body.toque .toque-pedais { grid-template-columns: 76px 92px; grid-template-rows: 54px 88px; }
   body.toque .hud-aviso { top: 30%; }
 }
@@ -727,12 +730,11 @@ body.toque .cortina-sub { font-size: clamp(12px, 2.4vw, 18px); text-align: cente
 }
 
 /* ---------- menu com dedo ---------- */
-.menu-ajuda-toque, .menu-vira { display: none; }
+.menu-ajuda-toque { display: none; }
 body.toque .menu-ajuda-teclado { display: none; }
 body.toque .menu-ajuda-toque { display: table; }
 body.toque .menu-btn { touch-action: manipulation; }
 @media (orientation: portrait) {
-  body.toque .menu-vira { display: block; }
   body.toque .menu-sub { letter-spacing: .14em; }
   body.toque .radio-visor { min-width: 0; width: 58vw; }
 }
@@ -743,10 +745,4 @@ body.toque .menu-btn { touch-action: manipulation; }
   .menu-radio { margin-top: 14px; }
   .menu-ajuda { margin-top: 14px; padding: 8px 20px; line-height: 1.7; font-size: 12px; }
   .menu-rodape { margin-top: 10px; }
-}
-.menu-vira {
-  margin: 16px auto 0; padding: 6px 14px; width: max-content; border-radius: 14px;
-  background: rgba(30,12,42,.6);
-  font-family: "Nunito", system-ui, sans-serif;
-  font-weight: 800; font-size: 13px; color: var(--amarelo);
 }

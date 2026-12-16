@@ -10,7 +10,7 @@
  *                    DESLIZA de um pro outro sem levantar: rolar do acelerador
  *                    pro freio e voltar, com o volante virado, é o tapinha que
  *                    atravessa o carro. SENTA O PÉ já acelera junto.
- *   topo direita     rádio e câmera. O ▶▶ de pular muda pra dentro da caixa
+ *   topo direita     rádio, câmera e tela cheia (deita, onde dá). O ▶▶ de pular muda pra dentro da caixa
  *                    da ETAPA, que é do que ele fala.
  *
  * Não sabe nada do jogo: escreve só no `input._touch`, e o Input mistura com
@@ -39,7 +39,28 @@ const PEDAIS = [
 const ACOES = [
   { id: 'radio', txt: 'FM', titulo: 'trocar a rádio' },
   { id: 'camera', txt: 'CAM', titulo: 'trocar de câmera' },
+  { id: 'tela', txt: '', titulo: 'tela cheia, deitado' },
 ]
+
+// ícone de tela cheia: quatro cantos (emoji ⛶ não existe em todo celular)
+const ICONE_TELA = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" '
+  + 'stroke-width="2.6" stroke-linecap="square"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg>'
+
+/**
+ * Em pé é o padrão. O botão de tela cheia some a barra do navegador e, onde
+ * dá (Android), deita a tela; apertar de novo volta. O iPhone não tem tela
+ * cheia pra página, então lá o botão nem aparece.
+ */
+function alternaTelaCheia() {
+  if (document.fullscreenElement) {
+    try { screen.orientation?.unlock?.() } catch { /* sem trava */ }
+    document.exitFullscreen?.().catch(() => {})
+    return
+  }
+  document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })
+    .then(() => screen.orientation?.lock?.('landscape'))
+    .catch(() => {})
+}
 
 /** É aparelho de toque? (`?toque=1` força, `?toque=0` desliga) */
 export function ehToque() {
@@ -69,7 +90,7 @@ export class ControlesToque {
     document.body.classList.add('toque')
 
     const el = document.createElement('div')
-    el.className = 'toque'
+    el.className = 'toque-painel'   // não 'toque': essa é a classe do body
     el.id = 'toque'
 
     // volante: a área inteira escuta, o trilho só aparece onde o dedão encostou
@@ -112,6 +133,16 @@ export class ControlesToque {
       b.tabIndex = -1
       b.title = a.titulo
       b.textContent = a.txt
+      if (a.id === 'tela') {
+        if (!document.fullscreenEnabled) continue
+        b.innerHTML = ICONE_TELA
+        b.classList.add('toque-tela')
+        // tela cheia só pode ser pedida num clique (gesto completo), não no pointerdown
+        b.addEventListener('click', () => { this._vibra(); alternaTelaCheia() })
+        document.addEventListener('fullscreenchange', () => b.classList.toggle('on', !!document.fullscreenElement))
+        acoes.append(b)
+        continue
+      }
       b.addEventListener('pointerdown', (e) => {
         e.preventDefault()
         e.stopPropagation()

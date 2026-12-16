@@ -306,14 +306,12 @@ const som = new Som()
 
 // ---------------------------------------------------------------- rádio
 // No menu, ← → giram o dial (e o primeiro toque já liga o som, pra ouvir a
-// estação antes de sair); no jogo, o R troca. A escolha fica guardada; quem
-// nunca escolheu começa com o rádio desligado.
+// estação antes de sair); no jogo, o R troca. A viagem sempre começa com o
+// rádio desligado (por ora não guarda a escolha); ?radio=N abre numa estação.
 const radio = som.radio
-const LEMBRA_RADIO = 'tocaprafloripa.radio'
 {
-  let ini = radioPedido
-  if (ini === null) { try { ini = Number(localStorage.getItem(LEMBRA_RADIO) ?? -1) } catch { ini = -1 } }
-  radio.estacao = Number.isFinite(ini) && ini >= -1 && ini < ESTACOES.length ? ini : 0
+  const ini = radioPedido ?? -1
+  radio.estacao = Number.isFinite(ini) && ini >= -1 && ini < ESTACOES.length ? ini : -1
 }
 function mostraRadioNoMenu(info) {
   const est = document.getElementById('radio-estacao')
@@ -337,7 +335,6 @@ mostraRadioNoMenu(radio.info)
 function giraRadio(passo) {
   som.iniciar()
   const info = passo ? radio.gira(passo) : radio.proxima()
-  try { localStorage.setItem(LEMBRA_RADIO, String(radio.estacao)) } catch { /* sem localStorage */ }
   return info
 }
 input.onRadio = () => {
@@ -548,7 +545,6 @@ function comeca() {
   if (rodando) return
   rodando = true
   som.iniciar()
-  if (toque.ativo) deitaATela()
   menu.classList.add('saindo')
   setTimeout(() => menu.classList.add('hidden'), 500)
   hud.mostra()
@@ -556,18 +552,6 @@ function comeca() {
 }
 btn.addEventListener('click', comeca)
 
-/**
- * No celular: tela cheia e deitada. O Android aceita travar a orientação só
- * em tela cheia; o iPhone não faz nem um nem outro, e aí o jogo segue em pé
- * (tem layout pros dois jeitos). Falhar aqui é normal e silencioso.
- */
-function deitaATela() {
-  const raiz = document.documentElement
-  if (document.fullscreenElement || !raiz.requestFullscreen) return
-  raiz.requestFullscreen({ navigationUI: 'hide' })
-    .then(() => screen.orientation?.lock?.('landscape'))
-    .catch(() => {})
-}
 addEventListener('keydown', (e) => {
   if (!rodando && !chegou && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) {
     giraRadio(e.code === 'ArrowLeft' ? -1 : 1)
