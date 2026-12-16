@@ -306,12 +306,13 @@ const som = new Som()
 
 // ---------------------------------------------------------------- rádio
 // No menu, ← → giram o dial (e o primeiro toque já liga o som, pra ouvir a
-// estação antes de sair); no jogo, o R troca. A escolha fica guardada.
+// estação antes de sair); no jogo, o R troca. A escolha fica guardada; quem
+// nunca escolheu começa com o rádio desligado.
 const radio = som.radio
 const LEMBRA_RADIO = 'tocaprafloripa.radio'
 {
   let ini = radioPedido
-  if (ini === null) { try { ini = Number(localStorage.getItem(LEMBRA_RADIO) ?? 0) } catch { ini = 0 } }
+  if (ini === null) { try { ini = Number(localStorage.getItem(LEMBRA_RADIO) ?? -1) } catch { ini = -1 } }
   radio.estacao = Number.isFinite(ini) && ini >= -1 && ini < ESTACOES.length ? ini : 0
 }
 function mostraRadioNoMenu(info) {

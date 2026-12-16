@@ -10,7 +10,8 @@
  *                    DESLIZA de um pro outro sem levantar: rolar do acelerador
  *                    pro freio e voltar, com o volante virado, é o tapinha que
  *                    atravessa o carro. SENTA O PÉ já acelera junto.
- *   topo direita     pular pro próximo lugar, rádio e câmera.
+ *   topo direita     rádio e câmera. O ▶▶ de pular muda pra dentro da caixa
+ *                    da ETAPA, que é do que ele fala.
  *
  * Não sabe nada do jogo: escreve só no `input._touch`, e o Input mistura com
  * teclado e controle. Os botões de ação chamam os mesmos ganchos das teclas.
@@ -36,7 +37,6 @@ const PEDAIS = [
 ]
 
 const ACOES = [
-  { id: 'pula', txt: '▶▶', titulo: 'pular pro próximo lugar' },
   { id: 'radio', txt: 'FM', titulo: 'trocar a rádio' },
   { id: 'camera', txt: 'CAM', titulo: 'trocar de câmera' },
 ]
@@ -116,14 +116,18 @@ export class ControlesToque {
         e.preventDefault()
         e.stopPropagation()
         this._vibra()
-        if (a.id === 'pula') this.input.onPula?.()
-        else if (a.id === 'radio') this.input.onRadio?.()
+        if (a.id === 'radio') this.input.onRadio?.()
         else this.input.onCamera?.(null)
       })
       acoes.append(b)
     }
 
     el.append(vol, ped, acoes)
+    // o ▶▶ (com o nome de pra onde vai) sai do trilho, que some no celular em
+    // pé, e entra na caixa da etapa
+    const pula = document.getElementById('rota-pula')
+    const caixaEtapa = this.raiz.querySelector('.hud-etapa')
+    if (pula && caixaEtapa) caixaEtapa.append(pula)
     this.raiz.append(el)
     this.el = el
     this.elVolante = vol

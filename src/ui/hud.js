@@ -100,7 +100,7 @@ export class Hud {
     l2.className = 'radio-linha2'
     if (info.desligado) {
       l1.textContent = 'RÁDIO DESLIGADO'
-      l2.textContent = 'R liga de novo'
+      l2.textContent = document.body.classList.contains('toque') ? 'FM liga de novo' : 'R liga de novo'
     } else {
       const b = document.createElement('b')
       b.textContent = info.estacao.freq

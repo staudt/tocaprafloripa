@@ -638,10 +638,25 @@ body.toque .hud-etapa { top: calc(12px + var(--sa-t)); left: calc(14px + var(--s
 body.toque .etapa-linha1 { font-size: 11px; }
 body.toque .etapa-linha1 b { font-size: 18px; }
 body.toque .etapa-linha1 .de { font-size: 12px; }
-body.toque .etapa-linha2 { font-size: 13px; margin-top: 3px; }
+body.toque .etapa-linha2 { font-size: 12px; line-height: 1.15; margin-top: 3px; }
 
 body.toque .hud-rota { top: calc(12px + var(--sa-t)); }
-body.toque .rota-pula { display: none; }   /* o ▶▶ mora nas ações */
+/* o ▶▶ mora dentro da caixa da etapa (o toque.js muda ele de lugar) */
+body.toque .hud-etapa {
+  max-width: 270px;
+  display: grid; grid-template-columns: auto auto; column-gap: 12px; align-items: center;
+}
+body.toque .hud-etapa .etapa-linha1 { grid-column: 1; grid-row: 1; }
+body.toque .hud-etapa .etapa-linha2 { grid-column: 1; grid-row: 2; }
+body.toque .hud-etapa .rota-pula {
+  position: static; grid-column: 2; grid-row: 1 / span 2;
+  max-width: 92px; padding: 6px 9px 5px;
+  transform: skewX(8deg); box-shadow: 0 3px 0 rgba(0,0,0,.35);
+  touch-action: manipulation;
+}
+body.toque .hud-etapa .rota-pula:hover { transform: skewX(8deg); background: rgba(40,24,48,.78); }
+body.toque .hud-etapa .rota-pula:active { transform: skewX(8deg) translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.35); }
+body.toque .rota-pula-nome { white-space: normal; text-align: center; line-height: 1.15; }
 
 body.toque .hud-vel {
   top: calc(12px + var(--sa-t)); right: calc(16px + var(--sa-r)); bottom: auto;
@@ -660,11 +675,11 @@ body.toque .hud-turbo {
 body.toque .turbo-label { font-size: 9px; margin-bottom: 3px; }
 
 body.toque .hud-mapa {
-  top: calc(84px + var(--sa-t)); left: calc(14px + var(--sa-l)); bottom: auto;
+  top: calc(100px + var(--sa-t)); left: calc(14px + var(--sa-l)); bottom: auto;
   width: 92px; height: 92px; border-width: 2px;
 }
 body.toque .hud-radio {
-  top: calc(96px + var(--sa-t)); left: calc(120px + var(--sa-l)); bottom: auto;
+  top: calc(112px + var(--sa-t)); left: calc(120px + var(--sa-l)); bottom: auto;
   padding: 6px 12px 7px 10px;
 }
 body.toque .radio-linha1 { font-size: 11px; }
@@ -679,7 +694,7 @@ body.toque .cortina-sub { font-size: clamp(12px, 2.4vw, 18px); text-align: cente
 
 /* celular deitado: a altura é pouca, a rota encolhe pro trilho só */
 @media (max-height: 500px) {
-  body.toque .hud-rota { padding: 7px 14px 6px; width: 36vw; }
+  body.toque .hud-rota { padding: 7px 14px 6px; width: 32vw; }
   body.toque .rota-labels { display: none; }
   body.toque .rota-viagem { margin-top: 5px; padding-top: 5px; }
   body.toque .toque-pedais { grid-template-columns: 76px 92px; grid-template-rows: 54px 88px; }
@@ -706,7 +721,7 @@ body.toque .cortina-sub { font-size: clamp(12px, 2.4vw, 18px); text-align: cente
   body.toque .marco-txt { font-size: 38px; }
   body.toque .balao { max-width: min(252px, 42vw); font-size: 14px; }
   body.toque .balao-quem { font-size: 10.5px; }
-  body.toque .hud-radio { top: calc(186px + var(--sa-t)); left: calc(14px + var(--sa-l)); }
+  body.toque .hud-radio { top: calc(204px + var(--sa-t)); left: calc(14px + var(--sa-l)); }
   body.toque .hud-camera { top: 50%; }
   body.toque .toque-pedais { grid-template-columns: 74px 88px; grid-template-rows: 58px 92px; }
 }

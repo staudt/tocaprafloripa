@@ -64,7 +64,7 @@ export class Radio {
   constructor() {
     this.ctx = null
     this.estacao = 0          // índice em ESTACOES; -1 é desligado
-    this.volume = 0.5
+    this.volume = 0.33       // fundo: a família falando tem que ganhar
     this.onMusica = null      // (info) => … quando começa música ou troca estação
     this.mudos = new Set()    // vozes caladas (vitrine de dev)
     this.atual = null
